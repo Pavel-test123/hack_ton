@@ -102,6 +102,7 @@ docker compose --env-file env/postgres.env up -d --build
 | GET | `/api/v1/drafts/{id}/pdf` | Скачать PDF проекта |
 | GET | `/api/v1/drafts/ui` | Минимальный UI генерации |
 | POST | `/api/v1/checks` | Загрузить PDF и получить отчёт проверки |
+| WS | `/api/v1/checks/ws` | Проверка PDF с прогрессом в реальном времени |
 | GET | `/api/v1/checks/{id}` | Получить отчёт проверки |
 | GET | `/api/v1/checks/{id}/json` | Скачать отчёт проверки в JSON |
 | GET | `/api/v1/checks/ui` | Минимальный UI проверки PDF |
@@ -596,6 +597,34 @@ PDF
 ---
 
 ## API проверки PDF
+
+### WebSocket-прогресс
+
+```text
+ws://127.0.0.1:8000/api/v1/checks/ws?token=dev-token&filename=document.pdf
+```
+
+1. Подключиться к WebSocket.
+2. Отправить PDF одним бинарным сообщением.
+3. Получать события:
+
+```json
+{"stage": "start", "percent": 0, "message": "Загрузка PDF"}
+{"stage": "parsed", "percent": 25, "message": "PDF распознан"}
+{"stage": "structure", "percent": 40, "message": "Проверка структуры"}
+{"stage": "references", "percent": 80, "message": "Проверка ссылок"}
+{"stage": "done", "percent": 100, "message": "Проверка завершена", "report": {}}
+```
+
+При ошибке:
+
+```json
+{"stage": "error", "percent": 100, "message": "Текст ошибки", "error": "Текст ошибки"}
+```
+
+Токен передаётся query-параметром, потому что браузерный WebSocket не умеет произвольные заголовки. После `done` отчёт сохраняется в `ReviewStore`, и его можно получить через `GET /api/v1/checks/{review_id}`.
+
+UI использует WebSocket автоматически. Если WebSocket недоступен, фронт откатывается на обычный `POST /api/v1/checks`.
 
 ### Загрузить PDF
 

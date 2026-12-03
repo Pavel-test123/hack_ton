@@ -11,12 +11,27 @@ from docflow_agent.api.depends import (
 from docflow_agent.api.errors import register_exception_handlers
 from docflow_agent.core.config import Settings
 from docflow_agent.infrastructure.review.review_store import ReviewStore
+from docflow_agent.schemas.review.review_progress_event import ReviewProgressEvent
 from docflow_agent.schemas.review.review_report import ReviewReport
 from docflow_agent.schemas.review.review_status import ReviewStatus
 
 
 class _FakeUseCase:
-    async def execute(self, data: bytes, *, source_file: str | None = None):
+    async def execute(
+        self,
+        data: bytes,
+        *,
+        source_file: str | None = None,
+        progress=None,
+    ):
+        if progress is not None:
+            await progress(
+                ReviewProgressEvent(
+                    stage="parsed",
+                    percent=50,
+                    message="PDF распознан",
+                )
+            )
         return ReviewReport(
             status=ReviewStatus.READY_FOR_REVIEW,
             summary=f"Проверен {source_file}",
@@ -73,3 +88,20 @@ def test_rejects_non_pdf_and_missing_check() -> None:
 
     assert response.status_code == 415
     assert missing.status_code == 404
+
+
+def test_websocket_streams_progress_and_report() -> None:
+    client, _store = _client()
+
+    with client.websocket_connect(
+        "/api/v1/checks/ws?token=dev-token&filename=act.pdf"
+    ) as socket:
+        socket.send_bytes(b"%PDF-1.4 test")
+        progress = socket.receive_json()
+        final = socket.receive_json()
+
+    assert progress["stage"] == "parsed"
+    assert progress["percent"] == 50
+    assert final["stage"] == "done"
+    assert final["percent"] == 100
+    assert final["report"]["status"] == "ready_for_review"

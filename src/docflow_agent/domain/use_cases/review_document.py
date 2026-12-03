@@ -1,5 +1,7 @@
 """Сборка полного отчёта проверки PDF-документа."""
 
+from collections.abc import Awaitable, Callable
+
 from ...infrastructure.llm.reference_enricher import LLMReferenceEnricher
 from ...infrastructure.parsing.pdf_act_loader import PdfActLoader
 from ...infrastructure.parsing.publication_resolver import PublicationActResolver
@@ -15,6 +17,7 @@ from ...schemas.review.review_counts import ReviewCounts
 from ...schemas.review.review_coverage import ReviewCoverage
 from ...schemas.review.review_document import ReviewDocument
 from ...schemas.review.review_finding import ReviewFinding
+from ...schemas.review.review_progress_event import ReviewProgressEvent
 from ...schemas.review.review_report import ReviewReport
 from ...schemas.review.review_status import ReviewStatus
 from ..review.lexical_checker import LexicalChecker
@@ -29,6 +32,8 @@ from ..review.structure_checker import StructureChecker
 from .detect_contradictions import DetectContradictionsUseCase
 from .detect_external_conflicts import DetectExternalConflictsUseCase
 from .review_references import ReviewReferencesUseCase
+
+ProgressCallback = Callable[[ReviewProgressEvent], Awaitable[None]]
 
 
 class ReviewDocumentUseCase:
@@ -77,27 +82,65 @@ class ReviewDocumentUseCase:
         data: bytes,
         *,
         source_file: str | None = None,
+        progress: ProgressCallback | None = None,
     ) -> ReviewReport:
+        await self._emit(progress, "start", 0, "Загрузка PDF")
         document = await self._loader.load(data, source_file=source_file)
+        await self._emit(progress, "parsed", 25, "PDF распознан")
         quality = self._gate.decide(document.parse_quality)
+        await self._emit(
+            progress,
+            "parse_quality",
+            30,
+            f"Качество парсинга: {quality.mode.value}",
+        )
         if not quality.allowed:
-            return self._blocked(document, quality)
+            report = self._blocked(document, quality)
+            await self._emit(
+                progress,
+                "blocked",
+                100,
+                "Проверка заблокирована качеством парсинга",
+            )
+            return report
 
+        await self._emit(progress, "structure", 40, "Проверка структуры")
         structure_findings = self._structure.check(document)
+        await self._emit(progress, "requirements", 50, "Проверка требований")
         requirements_report = self._requirements.check(
             document,
             self._requirements_catalog,
             structure_findings,
         )
+        await self._emit(progress, "lexical", 60, "Лексическая проверка")
         lexical_findings = self._lexical.check(document)
+        await self._emit(
+            progress,
+            "internal_contradictions",
+            70,
+            "Поиск внутренних противоречий",
+        )
         contradiction_findings = await self._contradictions.execute(document)
+        await self._emit(
+            progress,
+            "references",
+            80,
+            "Проверка ссылок на внешние акты",
+        )
         reference_infos, reference_findings = await self._reference_reviewer.execute(
             document
+        )
+        await self._emit(
+            progress,
+            "external_semantic",
+            90,
+            "Смысловая сверка с внешними нормами",
         )
         external_findings = await self._external.execute(
             document,
             self._norm_corpus.norms,
         )
+        await self._emit(progress, "scoring", 95, "Оценка и рекомендации")
 
         findings = [
             *structure_findings,
@@ -220,3 +263,19 @@ class ReviewDocumentUseCase:
             f"major {counts.major}, minor {counts.minor}. "
             f"Статус: {status.value}."
         )
+
+    async def _emit(
+        self,
+        progress: ProgressCallback | None,
+        stage: str,
+        percent: int,
+        message: str,
+    ) -> None:
+        if progress is not None:
+            await progress(
+                ReviewProgressEvent(
+                    stage=stage,
+                    percent=percent,
+                    message=message,
+                )
+            )

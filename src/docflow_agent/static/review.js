@@ -11,6 +11,9 @@ const els = {
   submit: document.getElementById("submit"),
   download: document.getElementById("download"),
   status: document.getElementById("status"),
+  progressWrap: document.getElementById("progress-wrap"),
+  progressBar: document.getElementById("progress-bar"),
+  progressLabel: document.getElementById("progress-label"),
   summary: document.getElementById("summary"),
   referencesPanel: document.getElementById("references-panel"),
   references: document.getElementById("references"),
@@ -55,40 +58,118 @@ function setBusy(busy) {
   els.submit.textContent = busy ? "Проверяю..." : "Проверить";
 }
 
+function setProgress(percent, message) {
+  const value = Math.max(0, Math.min(100, Number(percent) || 0));
+  els.progressWrap.hidden = false;
+  els.progressBar.style.width = `${value}%`;
+  els.progressLabel.textContent = `${value}% · ${message || ""}`;
+}
+
 async function upload() {
   const file = els.file.files?.[0];
   if (!file) {
     setStatus("Выберите PDF-файл", true);
     return;
   }
-  const formData = new FormData();
-  formData.append("file", file);
   setBusy(true);
-  setStatus("Загружаю и проверяю PDF... Это может занять время.");
+  state.report = null;
+  setProgress(0, "Подключаюсь...");
+  setStatus("Проверяю PDF в реальном времени...");
   try {
-    const response = await fetch("/api/v1/checks", {
-      method: "POST",
-      headers: { "X-API-Token": state.token },
-      body: formData,
-    });
-    if (!response.ok) {
-      let message = `HTTP ${response.status}`;
-      try {
-        const data = await response.json();
-        message = data.message || data.detail || message;
-      } catch {
-        // ignore non-json
-      }
-      throw new Error(message);
-    }
-    state.report = await response.json();
-    setStatus(`Проверка завершена: ${state.report.counts.total} находок`);
-    renderReport();
+    await uploadViaWebSocket(file);
   } catch (error) {
-    setStatus(`Ошибка: ${error.message}`, true);
+    setStatus(`WebSocket недоступен, пробую обычный запрос: ${error.message}`);
+    try {
+      await uploadViaHttp(file);
+    } catch (httpError) {
+      setStatus(`Ошибка: ${httpError.message}`, true);
+    }
   } finally {
     setBusy(false);
   }
+}
+
+function uploadViaWebSocket(file) {
+  return new Promise((resolve, reject) => {
+    const protocol = location.protocol === "https:" ? "wss" : "ws";
+    const url = `${protocol}://${location.host}/api/v1/checks/ws?token=${encodeURIComponent(state.token)}&filename=${encodeURIComponent(file.name)}`;
+    const socket = new WebSocket(url);
+    socket.binaryType = "arraybuffer";
+    let finished = false;
+
+    socket.onopen = async () => {
+      try {
+        socket.send(await file.arrayBuffer());
+      } catch (error) {
+        finished = true;
+        reject(error);
+        socket.close();
+      }
+    };
+
+    socket.onmessage = (event) => {
+      let data;
+      try {
+        data = JSON.parse(event.data);
+      } catch {
+        return;
+      }
+      if (data.stage === "error") {
+        finished = true;
+        reject(new Error(data.error || data.message || "Ошибка проверки"));
+        socket.close();
+        return;
+      }
+      if (data.report) {
+        finished = true;
+        state.report = data.report;
+        setProgress(100, "Готово");
+        setStatus(`Проверка завершена: ${state.report.counts.total} находок`);
+        renderReport();
+        resolve();
+        socket.close();
+        return;
+      }
+      setProgress(data.percent || 0, data.message || data.stage || "Проверка");
+    };
+
+    socket.onerror = () => {
+      if (finished) return;
+      finished = true;
+      reject(new Error("WebSocket error"));
+    };
+
+    socket.onclose = () => {
+      if (finished) return;
+      finished = true;
+      reject(new Error("WebSocket closed before report"));
+    };
+  });
+}
+
+async function uploadViaHttp(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+  setProgress(0, "Загрузка через HTTP...");
+  const response = await fetch("/api/v1/checks", {
+    method: "POST",
+    headers: { "X-API-Token": state.token },
+    body: formData,
+  });
+  if (!response.ok) {
+    let message = `HTTP ${response.status}`;
+    try {
+      const data = await response.json();
+      message = data.message || data.detail || message;
+    } catch {
+      // ignore non-json
+    }
+    throw new Error(message);
+  }
+  state.report = await response.json();
+  setProgress(100, "Готово");
+  setStatus(`Проверка завершена: ${state.report.counts.total} находок`);
+  renderReport();
 }
 
 function renderReport() {

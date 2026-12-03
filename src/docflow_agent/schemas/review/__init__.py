@@ -50,6 +50,7 @@ from .review_counts import ReviewCounts
 from .review_coverage import ReviewCoverage
 from .review_document import ReviewDocument
 from .review_finding import ReviewFinding
+from .review_progress_event import ReviewProgressEvent
 from .review_report import ReviewReport
 from .review_score import ReviewScore
 from .review_status import ReviewStatus
@@ -108,6 +109,7 @@ __all__ = [
     "ReviewCounts",
     "ReviewDocument",
     "ReviewFinding",
+    "ReviewProgressEvent",
     "ReviewReport",
     "ReviewScore",
     "ReviewStatus",

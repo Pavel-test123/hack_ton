@@ -127,6 +127,33 @@ async def test_clean_document_is_ready_for_review() -> None:
 
 
 @pytest.mark.asyncio
+async def test_use_case_emits_progress() -> None:
+    events = []
+
+    async def progress(event) -> None:
+        events.append(event)
+
+    await _use_case(_fixture("act_document_clean.json")).execute(
+        b"pdf",
+        progress=progress,
+    )
+
+    stages = {event.stage for event in events}
+    assert {
+        "start",
+        "parsed",
+        "structure",
+        "requirements",
+        "lexical",
+        "internal_contradictions",
+        "references",
+        "external_semantic",
+        "scoring",
+    } <= stages
+    assert all(0 <= event.percent <= 100 for event in events)
+
+
+@pytest.mark.asyncio
 async def test_contradiction_document_is_blocked() -> None:
     report = await _use_case(
         _fixture("act_document_contradiction.json")

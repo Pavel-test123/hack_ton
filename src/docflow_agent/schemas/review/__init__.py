@@ -34,7 +34,12 @@ from .parse_quality_status import ParseQualityStatus
 from .recommendation import Recommendation
 from .recommendation_priority import RecommendationPriority
 from .recommendation_status import RecommendationStatus
+from .reference_batch import ReferenceBatch
+from .reference_batch_item import ReferenceBatchItem
+from .reference_enrichment import ReferenceEnrichment
+from .reference_enrichment_batch import ReferenceEnrichmentBatch
 from .reference_info import ReferenceInfo
+from .reference_source_type import ReferenceSourceType
 from .requirement import Requirement
 from .requirement_check import RequirementCheck
 from .requirement_status import RequirementStatus
@@ -87,7 +92,12 @@ __all__ = [
     "Recommendation",
     "RecommendationPriority",
     "RecommendationStatus",
+    "ReferenceBatch",
+    "ReferenceBatchItem",
+    "ReferenceEnrichment",
+    "ReferenceEnrichmentBatch",
     "ReferenceInfo",
+    "ReferenceSourceType",
     "Requirement",
     "RequirementCheck",
     "RequirementStatus",

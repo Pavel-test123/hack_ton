@@ -158,6 +158,17 @@ function renderReferences() {
     found: "найдено",
     not_found: "не найдено",
   };
+  const legalStatusLabels = {
+    active: "действует",
+    repealed: "отменён",
+    unknown: "статус не подтверждён",
+  };
+  const sourceTypeLabels = {
+    official: "официальный источник",
+    commercial: "коммерческая база",
+    llm_inference: "предположение LLM",
+    none: "источник не указан",
+  };
   els.references.innerHTML = items
     .map((item) => {
       const status = item.found_in_registry ? "found" : "not_found";
@@ -166,12 +177,32 @@ function renderReferences() {
         item.official_url_kind === "publication"
           ? "Карточка на publication.pravo.gov.ru"
           : "Официальный поиск";
+      const legalStatus = item.status
+        ? `<span class="badge ${item.status === "repealed" ? "critical" : item.status === "active" ? "info" : "major"}">${escapeHtml(legalStatusLabels[item.status] || item.status)}</span>`
+        : "";
+      const actual =
+        item.actual === true
+          ? '<span class="badge info">актуально</span>'
+          : item.actual === false
+            ? '<span class="badge critical">не актуально</span>'
+            : "";
+      const sourceType = item.source_type
+        ? `<span class="badge">${escapeHtml(sourceTypeLabels[item.source_type] || item.source_type)}</span>`
+        : "";
+      const confidence =
+        item.confidence !== null && item.confidence !== undefined
+          ? `<span class="badge">уверенность ${Math.round(item.confidence * 100)}%</span>`
+          : "";
       return `
         <article class="reference">
           <div class="reference-head">
             <span class="badge ${cls}">${escapeHtml(statusLabels[status])}</span>
             <strong>${escapeHtml(item.act_type)}${item.date_text ? ` от ${escapeHtml(item.date_text)}` : ""}${item.number ? ` № ${escapeHtml(item.number)}` : ""}</strong>
+            ${legalStatus}
+            ${actual}
             ${item.edition ? `<span class="badge">${escapeHtml(item.edition)}</span>` : ""}
+            ${sourceType}
+            ${confidence}
           </div>
           ${item.title ? `<p>${escapeHtml(item.title)}</p>` : ""}
           ${item.issuer ? `<p class="muted">${escapeHtml(item.issuer)}</p>` : ""}

@@ -1,5 +1,6 @@
 """Сборка полного отчёта проверки PDF-документа."""
 
+from ...infrastructure.llm.reference_enricher import LLMReferenceEnricher
 from ...infrastructure.parsing.pdf_act_loader import PdfActLoader
 from ...infrastructure.parsing.publication_resolver import PublicationActResolver
 from ...schemas.review.act_document import ActDocument
@@ -68,6 +69,7 @@ class ReviewDocumentUseCase:
         self._reference_reviewer = reference_reviewer or ReviewReferencesUseCase(
             reference_extractor,
             PublicationActResolver(),
+            enricher=LLMReferenceEnricher(),
         )
 
     async def execute(

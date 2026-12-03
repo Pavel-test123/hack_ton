@@ -2,6 +2,7 @@
 
 import asyncio
 
+from ...infrastructure.llm.reference_enricher import LLMReferenceEnricher
 from ...infrastructure.parsing.publication_resolver import PublicationActResolver
 from ...schemas.review.act_document import ActDocument
 from ...schemas.review.evidence_source import EvidenceSource
@@ -11,7 +12,9 @@ from ...schemas.review.normative_reference import NormativeReference
 from ...schemas.review.reference_info import ReferenceInfo
 from ...schemas.review.review_category import ReviewCategory
 from ...schemas.review.review_finding import ReviewFinding
+from ..review.reference_batch_builder import ReferenceBatchBuilder
 from ..review.reference_extractor import ReferenceExtractor
+from ..review.reference_merger import ReferenceMerger
 
 
 class ReviewReferencesUseCase:
@@ -23,10 +26,16 @@ class ReviewReferencesUseCase:
         resolver: PublicationActResolver,
         *,
         concurrency: int = 5,
+        enricher: LLMReferenceEnricher | None = None,
+        batch_builder: ReferenceBatchBuilder | None = None,
+        merger: ReferenceMerger | None = None,
     ) -> None:
         self._extractor = extractor
         self._resolver = resolver
         self._semaphore = asyncio.Semaphore(concurrency)
+        self._enricher = enricher
+        self._batch_builder = batch_builder or ReferenceBatchBuilder()
+        self._merger = merger or ReferenceMerger()
 
     async def execute(
         self,
@@ -45,6 +54,10 @@ class ReviewReferencesUseCase:
                 *(resolve_one(reference) for reference in references)
             )
         )
+        if self._enricher is not None:
+            batch = self._batch_builder.build(references, infos)
+            enrichments = await self._enricher.enrich(batch)
+            infos = self._merger.merge(infos, enrichments)
         findings: list[ReviewFinding] = []
         for reference, info in zip(references, infos, strict=True):
             if not reference.number or reference.date is None:

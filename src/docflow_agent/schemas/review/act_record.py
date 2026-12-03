@@ -21,3 +21,4 @@ class ActRecord(BaseModel):
     actual_to: date_type | None = None
     source_url: str | None = None
     region: str | None = None
+    notes: str | None = None

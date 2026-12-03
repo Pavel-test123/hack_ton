@@ -107,7 +107,7 @@ def test_registry_catalog_and_lookup() -> None:
     record = registry.find(reference)
 
     assert catalog.version == "v0"
-    assert len(catalog.acts) == 5
+    assert len(catalog.acts) == 6
     assert record is not None
     assert record.number == "149-ФЗ"
 
@@ -150,6 +150,25 @@ def test_repealed_reference_is_critical() -> None:
     assert findings[0].type == "REFERENCE_REPEALED"
     assert findings[0].severity.value == "critical"
     assert findings[0].requires_legal_review is True
+
+
+def test_known_repealed_rasporyazhenie_100r_is_found() -> None:
+    catalog = ActRegistryCatalog().load()
+    registry = ActRegistry(catalog.acts)
+    reference = _reference(
+        act_type="Распоряжение",
+        number="100-Р",
+        date_value=date(2009, 4, 23),
+        date_text="23 апреля 2009 года",
+        title="Об образовании рабочей группы по делам казачества",
+    )
+    checker = ReferenceChecker(registry, today=date(2026, 12, 4))
+
+    findings = checker.check([reference])
+
+    assert findings[0].type == "REFERENCE_REPEALED"
+    assert "Об образовании рабочей группы" in findings[0].explanation
+    assert "утратил силу" in findings[0].explanation
 
 
 def test_outdated_and_future_editions() -> None:

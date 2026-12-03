@@ -67,15 +67,16 @@ class ReferenceChecker:
             ]
 
         if record.status is ActStatus.REPEALED:
+            explanation = f"Акт «{record.title}» имеет статус «отменён»."
+            if record.notes:
+                explanation = f"{explanation} {record.notes}"
             return [
                 self._finding(
                     reference,
                     code="REFERENCE_REPEALED",
                     severity=FindingSeverity.CRITICAL,
                     title="Ссылка на отменённый акт",
-                    explanation=(
-                        f"Акт «{record.title}» имеет статус «отменён»."
-                    ),
+                    explanation=explanation,
                     recommendation="Заменить ссылку на действующий акт.",
                 )
             ]

@@ -1,5 +1,7 @@
 from docflow_agent.domain.review.recommendation_builder import RecommendationBuilder
 from docflow_agent.domain.review.review_scorer import ReviewScorer
+from docflow_agent.schemas.review.evidence_source import EvidenceSource
+from docflow_agent.schemas.review.finding_evidence import FindingEvidence
 from docflow_agent.schemas.review.finding_severity import FindingSeverity
 from docflow_agent.schemas.review.parse_quality_decision import ParseQualityDecision
 from docflow_agent.schemas.review.parse_quality_mode import ParseQualityMode
@@ -15,13 +17,26 @@ def _finding(
     *,
     category: ReviewCategory = ReviewCategory.STRUCTURE,
     severity: FindingSeverity = FindingSeverity.MAJOR,
+    path: str | None = None,
 ) -> ReviewFinding:
+    evidence = (
+        [
+            FindingEvidence(
+                source=EvidenceSource.DOCUMENT,
+                quote="Тестовая цитата.",
+                path=path,
+            )
+        ]
+        if path
+        else []
+    )
     return ReviewFinding(
         id=finding_id,
         category=category,
         type="test",
         severity=severity,
         title="Тестовая находка",
+        evidence=evidence,
         recommendation="Исправить тестовую находку.",
     )
 
@@ -110,3 +125,27 @@ def test_counts_and_recommendation_priorities() -> None:
     assert recommendations[1].priority is RecommendationPriority.IMPORTANT
     assert recommendations[2].priority is RecommendationPriority.MINOR
     assert recommendations[3].priority is RecommendationPriority.QUESTION
+
+
+def test_recommendations_deduplicate_same_action_and_merge_targets() -> None:
+    findings = [
+        _finding(
+            "F-1",
+            category=ReviewCategory.LEXICAL,
+            severity=FindingSeverity.INFO,
+            path="/preamble",
+        ),
+        _finding(
+            "F-2",
+            category=ReviewCategory.LEXICAL,
+            severity=FindingSeverity.INFO,
+            path="/clauses/1",
+        ),
+    ]
+
+    recommendations = RecommendationBuilder().build(findings)
+
+    assert len(recommendations) == 1
+    assert recommendations[0].finding_ids == ["F-1", "F-2"]
+    assert recommendations[0].targets == ["/preamble", "/clauses/1"]
+    assert recommendations[0].target == "/preamble; /clauses/1"

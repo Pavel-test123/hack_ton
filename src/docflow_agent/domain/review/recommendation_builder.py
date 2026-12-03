@@ -20,30 +20,63 @@ _ORDER: dict[FindingSeverity, int] = {
 
 
 class RecommendationBuilder:
-    """Превращает находки в упорядоченный список действий."""
+    """Группирует одинаковые действия и объединяет их цели."""
 
     def build(self, findings: list[ReviewFinding]) -> list[Recommendation]:
         ordered = sorted(
             findings,
             key=lambda item: _ORDER.get(item.severity, 9),
         )
+        groups: dict[tuple[RecommendationPriority, str, bool], list[ReviewFinding]] = {}
+        for finding in ordered:
+            action = self._action(finding)
+            priority = _PRIORITY.get(
+                finding.severity,
+                RecommendationPriority.IMPORTANT,
+            )
+            key = (priority, action.casefold(), finding.requires_legal_review)
+            groups.setdefault(key, []).append(finding)
+
         recommendations: list[Recommendation] = []
-        for index, finding in enumerate(ordered, start=1):
-            target = None
-            if finding.evidence:
-                target = finding.evidence[0].path or finding.evidence[0].unit_id
+        for index, ((priority, _, requires_legal_review), items) in enumerate(
+            groups.items(),
+            start=1,
+        ):
+            targets = self._targets(items)
             recommendations.append(
                 Recommendation(
                     id=f"REC-{index:03d}",
-                    finding_id=finding.id,
-                    priority=_PRIORITY.get(
-                        finding.severity,
-                        RecommendationPriority.IMPORTANT,
-                    ),
-                    action=finding.recommendation or finding.title,
-                    target=target,
-                    rationale=finding.explanation,
-                    requires_legal_review=finding.requires_legal_review,
+                    finding_id=items[0].id,
+                    finding_ids=[item.id for item in items],
+                    priority=priority,
+                    action=self._action(items[0]),
+                    target="; ".join(targets) if targets else None,
+                    targets=targets,
+                    rationale=self._rationale(items),
+                    requires_legal_review=requires_legal_review,
                 )
             )
         return recommendations
+
+    def _action(self, finding: ReviewFinding) -> str:
+        return (finding.recommendation or finding.title).strip()
+
+    def _targets(self, findings: list[ReviewFinding]) -> list[str]:
+        targets = [
+            target
+            for finding in findings
+            for target in (
+                evidence.path or evidence.unit_id
+                for evidence in finding.evidence
+            )
+            if target
+        ]
+        return list(dict.fromkeys(targets))
+
+    def _rationale(self, findings: list[ReviewFinding]) -> str | None:
+        values = [
+            finding.explanation
+            for finding in findings
+            if finding.explanation
+        ]
+        return values[0] if values else None

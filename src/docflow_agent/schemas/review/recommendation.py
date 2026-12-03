@@ -11,9 +11,11 @@ class Recommendation(BaseModel):
 
     id: str = Field(min_length=1)
     finding_id: str | None = None
+    finding_ids: list[str] = Field(default_factory=list)
     priority: RecommendationPriority = RecommendationPriority.IMPORTANT
     action: str = Field(min_length=1)
     target: str | None = None
+    targets: list[str] = Field(default_factory=list)
     rationale: str | None = None
     suggested_text: str | None = None
     requires_legal_review: bool = False

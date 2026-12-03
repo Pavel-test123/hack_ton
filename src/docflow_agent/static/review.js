@@ -217,14 +217,20 @@ function renderRecommendations() {
     return;
   }
   els.recommendations.innerHTML = items
-    .map(
-      (item) => `
+    .map((item) => {
+      const targets = (item.targets || (item.target ? [item.target] : [])).filter(Boolean);
+      const merged =
+        (item.finding_ids || []).length > 1
+          ? `<span class="muted"> · объединено находок: ${item.finding_ids.length}</span>`
+          : "";
+      return `
         <li>
           <span class="priority">${escapeHtml(item.priority)}${item.requires_legal_review ? " · нужна проверка юриста" : ""}</span><br>
           ${escapeHtml(item.action)}
-          ${item.target ? `<span class="muted"> · ${escapeHtml(item.target)}</span>` : ""}
-        </li>`,
-    )
+          ${targets.map((target) => `<span class="muted"> · ${escapeHtml(target)}</span>`).join("")}
+          ${merged}
+        </li>`;
+    })
     .join("");
 }
 

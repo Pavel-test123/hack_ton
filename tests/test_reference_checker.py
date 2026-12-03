@@ -58,6 +58,66 @@ def test_extracts_reference_from_clean_fixture() -> None:
     assert reference.page_from == 1
 
 
+def test_extracts_incomplete_reference_without_date_and_number() -> None:
+    document = ActDocument(
+        units=[
+            ActUnit(
+                id="u-1",
+                kind=ActUnitKind.PREAMBLE,
+                text=(
+                    "В соответствии с Федеральным законом "
+                    "«Об информации, информационных технологиях и о защите информации» "
+                    "установить порядок."
+                ),
+                page_from=1,
+                path="/preamble",
+            )
+        ]
+    )
+
+    references = ReferenceExtractor().extract(document)
+
+    assert len(references) == 1
+    assert references[0].act_type == "Федеральный закон"
+    assert references[0].number is None
+    assert references[0].date is None
+    assert references[0].title == (
+        "Об информации, информационных технологиях и о защите информации"
+    )
+
+
+def test_same_full_reference_is_listed_once() -> None:
+    text = (
+        "В соответствии с Федеральным законом от 27 июля 2006 года "
+        "№ 149-ФЗ «Об информации, информационных технологиях и о защите "
+        "информации» установить порядок."
+    )
+    document = ActDocument(
+        units=[
+            ActUnit(
+                id="u-1",
+                kind=ActUnitKind.PREAMBLE,
+                text=text,
+                page_from=1,
+                path="/preamble",
+            ),
+            ActUnit(
+                id="u-2",
+                kind=ActUnitKind.CLAUSE,
+                number="1",
+                text=text,
+                page_from=2,
+                path="/clauses/0",
+            ),
+        ]
+    )
+
+    references = ReferenceExtractor().extract(document)
+
+    assert len(references) == 1
+    assert references[0].number == "149-ФЗ"
+
+
 def test_extracts_dotted_date_and_ocr_number() -> None:
     document = ActDocument(
         units=[

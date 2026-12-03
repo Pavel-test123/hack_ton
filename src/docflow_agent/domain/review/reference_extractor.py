@@ -4,6 +4,7 @@ import re
 from datetime import date
 
 from ...schemas.review.act_document import ActDocument
+from ...schemas.review.act_unit import ActUnit
 from ...schemas.review.normative_reference import NormativeReference
 
 _REFERENCE_RE = re.compile(
@@ -18,6 +19,13 @@ _REFERENCE_RE = re.compile(
     re.IGNORECASE,
 )
 _TITLE_RE = re.compile(r"«([^»]+)»")
+_INCOMPLETE_REFERENCE_RE = re.compile(
+    r"(?P<act_type>федеральн\w*\s+(?:конституционн\w*\s+)?закон\w*|"
+    r"закон\w*|указ\w*|постановлени\w*|распоряжени\w*|приказ\w*)"
+    r"(?P<body>[^.;]{0,180}?)"
+    r"(?P<title>«[^»]+»)",
+    re.IGNORECASE,
+)
 _DOTTED_DATE_RE = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})")
 _RUSSIAN_DATE_RE = re.compile(r"(\d{1,2})\s+([а-яё]+)\s+(\d{4})", re.IGNORECASE)
 _MONTHS: dict[str, int] = {
@@ -37,37 +45,128 @@ _MONTHS: dict[str, int] = {
 
 
 class ReferenceExtractor:
-    """Находит полные ссылки вида «акт от даты № номер»."""
+    """Находит полные и неполные ссылки на внешние акты."""
 
     def extract(self, document: ActDocument) -> list[NormativeReference]:
         references: list[NormativeReference] = []
-        seen: set[tuple[str | None, str, str | None]] = set()
 
         for unit in document.units:
-            for match in _REFERENCE_RE.finditer(unit.text):
-                number = self._normalize_number(match.group("number"))
-                date_text = match.group("date").strip()
-                key = (unit.id, number, date_text)
-                if key in seen:
+            full_matches = list(_REFERENCE_RE.finditer(unit.text))
+            for match in full_matches:
+                references.append(self._full_reference(unit, match))
+            for match in _INCOMPLETE_REFERENCE_RE.finditer(unit.text):
+                if any(
+                    self._overlaps(match, full_match)
+                    for full_match in full_matches
+                ):
                     continue
-                seen.add(key)
+                title_match = _TITLE_RE.search(match.group("title"))
+                if title_match is None:
+                    continue
                 references.append(
-                    NormativeReference(
-                        id=f"REF-{len(references) + 1:03d}",
-                        act_type=self._normalize_type(match.group("act_type")),
-                        number=number,
-                        date=self._parse_date(date_text),
-                        date_text=date_text,
-                        title=self._title(match),
-                        issuer=self._issuer(match.group("body")),
-                        unit_id=unit.id,
-                        path=unit.path or None,
-                        page_from=unit.page_from,
-                        page_to=unit.page_to,
-                        quote=self._quote(unit.text, match.start(), match.end()),
-                    )
+                    self._incomplete_reference(unit, match, title_match)
                 )
-        return references
+        return self._deduplicate(references)
+
+    def _full_reference(
+        self,
+        unit: ActUnit,
+        match: re.Match[str],
+    ) -> NormativeReference:
+        number = self._normalize_number(match.group("number"))
+        date_text = match.group("date").strip()
+        return NormativeReference(
+            id="REF-000",
+            act_type=self._normalize_type(match.group("act_type")),
+            number=number,
+            date=self._parse_date(date_text),
+            date_text=date_text,
+            title=self._title(match),
+            issuer=self._issuer(match.group("body")),
+            unit_id=unit.id,
+            path=unit.path or None,
+            page_from=unit.page_from,
+            page_to=unit.page_to,
+            quote=self._quote(unit.text, match.start(), match.end()),
+        )
+
+    def _incomplete_reference(
+        self,
+        unit: ActUnit,
+        match: re.Match[str],
+        title_match: re.Match[str],
+    ) -> NormativeReference:
+        return NormativeReference(
+            id="REF-000",
+            act_type=self._normalize_type(match.group("act_type")),
+            number=None,
+            date=None,
+            date_text=None,
+            title=title_match.group(1).strip(),
+            issuer=self._issuer(match.group("body")),
+            unit_id=unit.id,
+            path=unit.path or None,
+            page_from=unit.page_from,
+            page_to=unit.page_to,
+            quote=self._quote(unit.text, match.start(), match.end()),
+        )
+
+    def _overlaps(
+        self,
+        first: re.Match[str],
+        second: re.Match[str],
+    ) -> bool:
+        return first.start() < second.end() and first.end() > second.start()
+
+    def _deduplicate(
+        self,
+        references: list[NormativeReference],
+    ) -> list[NormativeReference]:
+        full_keys = {
+            (
+                reference.act_type.casefold(),
+                self._normalize_title(reference.title),
+            )
+            for reference in references
+            if reference.number and reference.date_text and reference.title
+        }
+        filtered = [
+            reference
+            for reference in references
+            if not (
+                not reference.number
+                and not reference.date_text
+                and reference.title
+                and (
+                    reference.act_type.casefold(),
+                    self._normalize_title(reference.title),
+                )
+                in full_keys
+            )
+        ]
+        unique: list[NormativeReference] = []
+        seen: set[tuple[str, str, str, str]] = set()
+        for reference in filtered:
+            key = (
+                reference.act_type.casefold(),
+                reference.number or "",
+                reference.date_text or "",
+                self._normalize_title(reference.title),
+            )
+            if key in seen:
+                continue
+            seen.add(key)
+            unique.append(
+                reference.model_copy(
+                    update={"id": f"REF-{len(unique) + 1:03d}"}
+                )
+            )
+        return unique
+
+    def _normalize_title(self, value: str | None) -> str:
+        if not value:
+            return ""
+        return re.sub(r"\W+", " ", value.casefold()).strip()
 
     def _normalize_type(self, value: str) -> str:
         text = value.casefold()

@@ -51,6 +51,18 @@ def test_bad_ocr_fixture_flags_type_and_missing_metadata() -> None:
     assert "SIGNATURE_MISSING" in codes
 
 
+def test_missing_signature_is_info_not_major() -> None:
+    document = _fixture("act_document_contradiction.json")
+
+    findings = StructureChecker().check(document)
+    finding = next(
+        item for item in findings if item.type == "SIGNATURE_MISSING"
+    )
+
+    assert finding.severity is FindingSeverity.INFO
+    assert finding.requires_legal_review is False
+
+
 def test_title_trailing_period_is_minor() -> None:
     document = _fixture("act_document_clean.json")
     document.metadata.title = f"{document.metadata.title}."

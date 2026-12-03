@@ -217,6 +217,37 @@ def test_ocr_clause_numbers_i_and_cyrillic_z() -> None:
     assert not any(finding.type == "CLAUSE_NUMBER_GAP" for finding in findings)
 
 
+def test_ocr_kind_line_and_signature_are_parsed() -> None:
+    pages = [
+        "\n".join(
+            [
+                "УКАЗ ГУБЕРНАТОРА КАЛИНИНГРАДСКОЙ ОБЛАСТИ "
+                "от С5 мая 2025 г. N2 46—у",
+                "Калининград",
+                "О внесении изменений в Указ Губернатора",
+                "В соответствии со статьей 7 постановляю:",
+                "1. Внести изменения.",
+                "2 2. Указ вступает в силу. "
+                "Губернатор Калининградской област А.С. Беспрозванных",
+            ]
+        )
+    ]
+
+    document = ActDocumentNormalizer().normalize(pages)
+
+    assert document.metadata.printed_kind == "УКАЗ"
+    assert document.metadata.issuer == "Губернатор Калининградской области"
+    assert document.metadata.registration_number == "46"
+    assert any(
+        unit.kind is ActUnitKind.SIGNATURE for unit in document.units
+    )
+    findings = StructureChecker().check(document)
+    assert not any(finding.type == "KIND_MISSING" for finding in findings)
+    assert not any(
+        finding.type == "SIGNATURE_MISSING" for finding in findings
+    )
+
+
 def test_long_line_keeps_chapter_heading_intact() -> None:
     page = (
         "ПОСТАНОВЛЕНИЕ от 3 декабря 2026 г. № 12-п "

@@ -554,13 +554,19 @@ class StructureChecker:
             self._add(
                 findings,
                 code="SIGNATURE_MISSING",
-                severity=FindingSeverity.MAJOR,
+                severity=FindingSeverity.INFO,
                 title="Не найдена подпись",
-                explanation="В документе не найден блок подписи уполномоченного лица.",
-                recommendation="Проверить наличие должности и расшифровки подписи.",
+                explanation=(
+                    "В копии или скане блок подписи может отсутствовать. "
+                    "Для проекта акта подпись проверяется по оригиналу."
+                ),
+                recommendation=(
+                    "Проверить наличие должности и расшифровки подписи "
+                    "в оригинале документа."
+                ),
                 requirement_id="R07",
                 evidence=self._tail_evidence(document),
-                requires_legal_review=True,
+                requires_legal_review=False,
             )
             return
         for unit in signatures:

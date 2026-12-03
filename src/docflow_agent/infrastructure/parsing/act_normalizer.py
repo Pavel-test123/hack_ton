@@ -42,6 +42,12 @@ _OCR_SUBPARAGRAPH_RE = re.compile(r"^([iіl|зчs])\)\s+(.*)$", re.IGNORECASE)
 _OCR_CLAUSE_SPLIT_RE = re.compile(
     r"(?=(?<!\w)[iIіІl|ЗзЧчSs][.)]\s)"
 )
+_PAGE_NUMBER_PREFIX_RE = re.compile(r"^\d{1,3}\s+(?=\d+\.\s)")
+_SIGNATURE_SPLIT_RE = re.compile(
+    r"(?=(?<!\w)(?:Губернатор|Временно исполняющий обязанности Губернатора|"
+    r"Председатель Правительства)\b)",
+    re.IGNORECASE,
+)
 _OCR_CLAUSE_NUMBERS: dict[str, str] = {
     "i": "1",
     "і": "1",
@@ -166,17 +172,23 @@ class ActDocumentNormalizer:
         return lines
 
     def _split_embedded(self, raw_line: str) -> list[str]:
-        text = raw_line.strip()
+        text = _PAGE_NUMBER_PREFIX_RE.sub("", raw_line.strip())
         if not text:
             return []
+        signed_parts = [
+            part.strip()
+            for part in _SIGNATURE_SPLIT_RE.split(text)
+            if part.strip()
+        ]
         if len(text) < 200:
-            return [text]
+            return signed_parts
 
         parts: list[str] = []
-        for block in _EMBEDDED_BOUNDARY_RE.split(text):
-            for kind_block in _KIND_SPLIT_RE.split(block):
-                for title_block in _TITLE_SPLIT_RE.split(kind_block):
-                    parts.extend(_OCR_CLAUSE_SPLIT_RE.split(title_block))
+        for signed_part in signed_parts:
+            for block in _EMBEDDED_BOUNDARY_RE.split(signed_part):
+                for kind_block in _KIND_SPLIT_RE.split(block):
+                    for title_block in _TITLE_SPLIT_RE.split(kind_block):
+                        parts.extend(_OCR_CLAUSE_SPLIT_RE.split(title_block))
         merged: list[str] = []
         for part in (item.strip() for item in parts if item.strip()):
             if merged and _HEADING_PREFIX_RE.match(merged[-1]):
@@ -217,7 +229,7 @@ class ActDocumentNormalizer:
     def _find_kind_index(self, lines: list[tuple[int, str]]) -> int | None:
         for index, (_, text) in enumerate(lines[:30]):
             normalized = self._normalize(text)
-            if len(normalized) <= 60 and _KIND_RE.match(normalized):
+            if _KIND_RE.match(normalized):
                 return index
         return None
 
@@ -645,6 +657,18 @@ class ActDocumentNormalizer:
             _CLAUSE_RE.match(normalized) or _OCR_CLAUSE_RE.match(normalized)
         )
 
+    def _kind_value(self, value: str) -> str:
+        match = _KIND_RE.match(self._normalize(value))
+        return match.group(1).upper() if match else value.strip()
+
+    def _issuer_from_text(self, value: str) -> str | None:
+        normalized = self._normalize(value)
+        if "губернатор" in normalized and "калининградской" in normalized:
+            return "Губернатор Калининградской области"
+        if "правительство" in normalized and "калининградской" in normalized:
+            return "Правительство Калининградской области"
+        return None
+
     def _ocr_clause_number(self, value: str) -> str:
         return _OCR_CLAUSE_NUMBERS.get(value.casefold(), value)
 
@@ -779,9 +803,8 @@ class ActDocumentNormalizer:
         issuer = self._join_lines(lines, 0, header_end) or None
         if issuer is None:
             for _, text in lines[:10]:
-                normalized = self._normalize(text)
-                if "правительство" in normalized or "губернатор" in normalized:
-                    issuer = text
+                issuer = self._issuer_from_text(text)
+                if issuer is not None:
                     break
 
         document_date: str | None = None
@@ -801,7 +824,11 @@ class ActDocumentNormalizer:
 
         return ActMetadata(
             issuer=issuer,
-            printed_kind=lines[kind_index][1] if kind_index is not None else None,
+            printed_kind=(
+                self._kind_value(lines[kind_index][1])
+                if kind_index is not None
+                else None
+            ),
             document_date=document_date,
             registration_number=registration_number,
             place=lines[place_index][1] if place_index is not None else None,

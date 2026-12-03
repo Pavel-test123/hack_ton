@@ -13,6 +13,8 @@ from ...infrastructure.postgres.models.draft import Draft
 from ...infrastructure.postgres.repositories.draft_repository import DraftRepository
 from ...schemas.drafts.draft_document import DraftDocument
 from ..drafts.draft_validator import DraftValidator
+from ..drafts.legal_basis_validator import LegalBasisValidator
+from ..drafts.legal_context_resolver import LegalContextResolver
 
 
 class ReviseDraftUseCase:
@@ -26,6 +28,8 @@ class ReviseDraftUseCase:
         generator: DraftGenerator,
         validator: DraftValidator,
         renderer: DraftPdfRenderer,
+        legal_resolver: LegalContextResolver | None = None,
+        legal_validator: LegalBasisValidator | None = None,
     ) -> None:
         self._database = database
         self._settings = settings
@@ -33,6 +37,8 @@ class ReviseDraftUseCase:
         self._generator = generator
         self._validator = validator
         self._renderer = renderer
+        self._legal_resolver = legal_resolver
+        self._legal_validator = legal_validator
 
     async def execute(
         self,
@@ -47,13 +53,23 @@ class ReviseDraftUseCase:
             raise DraftNotFound()
 
         current = DraftDocument.model_validate(draft.payload)
+        legal_context = None
+        if self._legal_resolver is not None:
+            legal_context = await self._legal_resolver.resolve_for_revision(
+                current,
+                instruction,
+                answers=answers,
+            )
         revised = await self._generator.revise(
             document=current,
             instruction=instruction,
             answers=answers,
+            legal_context=legal_context,
         )
         profile = self._catalog.get_profile(revised.document_type)
         document = self._validator.apply(revised, profile=profile)
+        if self._legal_validator is not None and legal_context is not None:
+            document = self._legal_validator.apply(document, legal_context)
         status = "needs_input" if document.missing_fields else "ready"
 
         pdf_path = (self._settings.draft_storage_dir / f"{draft.id}.pdf").resolve()

@@ -14,7 +14,6 @@ from ...infrastructure.postgres.models.document import Document
 from ...infrastructure.postgres.repositories.document_repository import DocumentRepository
 from ..analysis.document_analysis import DocumentAnalysis
 from ..analysis.heuristic_document_analyzer import HeuristicDocumentAnalyzer
-from ..analysis.importance_classifier import ImportanceClassifier
 from .analysis_stats import AnalysisStats
 
 logger = get_logger(__name__)
@@ -29,13 +28,11 @@ class AnalyzeDocumentUseCase:
         settings: Settings,
         heuristic: HeuristicDocumentAnalyzer,
         llm: LLMDocumentAnalyzer,
-        classifier: ImportanceClassifier | None = None,
     ) -> None:
         self._database = database
         self._settings = settings
         self._heuristic = heuristic
         self._llm = llm
-        self._classifier = classifier or ImportanceClassifier()
 
     async def analyze(self, document_id: UUID) -> Document | None:
         """Анализирует документ и сохраняет результат."""
@@ -104,21 +101,7 @@ class AnalyzeDocumentUseCase:
                 region=document.region,
             )
 
-        assessment = self._classifier.classify(
-            title=document.title,
-            text=text,
-            doc_type=document.doc_type,
-            authority=document.authority,
-            region=document.region,
-        )
-        return analysis.model_copy(
-            update={
-                "importance": assessment.level,
-                "importance_score": assessment.score,
-                "importance_type": assessment.importance_type,
-                "importance_reason": assessment.reason,
-            }
-        )
+        return analysis
 
     async def _mark_failed(self, document_id: UUID, error: str) -> None:
         try:

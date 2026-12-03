@@ -9,6 +9,7 @@ from .draft_type import DraftType
 from .executor import Executor
 from .explanatory_note import ExplanatoryNote
 from .legal_base import LegalBase
+from .legal_context import LegalContext
 from .missing_field import MissingField
 from .review_flag import ReviewFlag
 from .signature_block import SignatureBlock
@@ -40,3 +41,4 @@ class DraftDocument(BaseModel):
     source_facts: list[SourceFact] = Field(default_factory=list)
     missing_fields: list[MissingField] = Field(default_factory=list)
     review_flags: list[ReviewFlag] = Field(default_factory=list)
+    legal_context: LegalContext | None = None

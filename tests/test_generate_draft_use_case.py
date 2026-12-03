@@ -52,7 +52,7 @@ class FakeGenerator:
     def __init__(self, catalog: DraftTemplateCatalog) -> None:
         self._catalog = catalog
 
-    async def generate(self, request, *, answers=None):
+    async def generate(self, request, *, answers=None, legal_context=None):
         template = self._catalog.get_template(request.document_type)
         template.update(
             {

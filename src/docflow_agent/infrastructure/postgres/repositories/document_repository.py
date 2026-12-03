@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from uuid import UUID
 
-from sqlalchemy import func, literal_column, select, update
+from sqlalchemy import func, literal_column, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -154,6 +154,31 @@ class DocumentRepository:
         stmt = select(Document).where(Document.id == document_id)
         return (await self._session.execute(stmt)).scalar_one_or_none()
 
+    async def find_by_number(
+        self,
+        number: str,
+        *,
+        document_date: date | None = None,
+        limit: int = 10,
+    ) -> list[Document]:
+        """Ищет акт по номеру; цифры используются как широкий фильтр."""
+        normalized = number.casefold().replace("№", "").strip()
+        digits = "".join(char for char in normalized if char.isdigit())
+        pattern = f"%{digits}%" if digits else f"%{normalized}%"
+        stmt = select(Document).where(
+            Document.number.is_not(None),
+            Document.number.ilike(pattern),
+        )
+        if document_date is not None:
+            stmt = stmt.where(
+                or_(
+                    Document.document_date == document_date,
+                    Document.publish_date == document_date,
+                )
+            )
+        stmt = stmt.limit(limit)
+        return list((await self._session.execute(stmt)).scalars())
+
     async def search(self, query: str, *, limit: int = 20) -> list[Document]:
         query = (query or "").strip()
         if not query:
@@ -175,3 +200,8 @@ class DocumentRepository:
     async def count(self) -> int:
         stmt = select(func.count()).select_from(Document)
         return (await self._session.execute(stmt)).scalar_one()
+
+    async def importance_counts(self) -> dict[str, int]:
+        stmt = select(Document.importance, func.count()).group_by(Document.importance)
+        rows = (await self._session.execute(stmt)).all()
+        return {(importance or "pending"): count for importance, count in rows}

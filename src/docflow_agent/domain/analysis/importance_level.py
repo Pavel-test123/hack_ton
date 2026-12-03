@@ -10,6 +10,14 @@ class ImportanceLevel(StrEnum):
     IMPORTANT = "important"
     INFORMATIONAL = "informational"
 
+    @classmethod
+    def from_score(cls, score: int) -> "ImportanceLevel":
+        if score >= 85:
+            return cls.CRITICAL
+        if score >= 55:
+            return cls.IMPORTANT
+        return cls.INFORMATIONAL
+
     @property
     def title_ru(self) -> str:
         """Человекочитаемое название уровня."""

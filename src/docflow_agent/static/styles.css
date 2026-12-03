@@ -104,6 +104,34 @@ main { padding: 22px 28px 48px; max-width: 1440px; margin: 0 auto; }
 }
 .status.error { color: var(--critical); }
 
+.live {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+.live-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.live-actions { display: flex; gap: 8px; }
+.ws-status { font-size: 12px; font-weight: 700; }
+.ws-status.online { color: var(--informational); }
+.ws-status.offline { color: var(--muted); }
+.ws-status.error { color: var(--critical); }
+.ws-log {
+  margin: 8px 0 0;
+  max-height: 160px;
+  overflow: auto;
+  color: #b9c8de;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));

@@ -37,6 +37,8 @@ const els = {
   missingCount: document.getElementById("missing-count"),
   missingList: document.getElementById("missing-list"),
   answersBtn: document.getElementById("answers-btn"),
+  legalBlock: document.getElementById("legal-block"),
+  legalContext: document.getElementById("legal-context"),
   instruction: document.getElementById("instruction"),
   reviseBtn: document.getElementById("revise-btn"),
   jsonView: document.getElementById("json-view"),
@@ -233,7 +235,81 @@ function renderDraft() {
     .join("");
 
   els.jsonView.textContent = JSON.stringify(draft.payload, null, 2);
+  renderLegalContext(draft.payload?.legal_context);
   syncButtons();
+}
+
+function renderLegalContext(context) {
+  if (!context) {
+    els.legalBlock.classList.add("hidden");
+    return;
+  }
+  els.legalBlock.classList.remove("hidden");
+
+  const parts = [];
+  const references = context.references || [];
+  if (references.length) {
+    parts.push('<div class="legal-title">Ссылки из запроса</div>');
+    for (const check of references) {
+      const reference = check.reference || {};
+      const label =
+        reference.raw ||
+        reference.title ||
+        reference.number ||
+        reference.act_type ||
+        "без реквизитов";
+      const status = check.status || "not_found";
+      const statusLabel =
+        status === "found"
+          ? "Найден"
+          : status === "similar"
+            ? "Похожие"
+            : "Не найден";
+      parts.push(
+        `<div class="legal-item ${escapeHtml(status)}">
+          <div class="legal-status">${escapeHtml(statusLabel)}</div>
+          <div class="legal-ref">${escapeHtml(label)}</div>
+          ${check.matched_act ? actHtml(check.matched_act) : ""}
+          ${(check.similar_acts || []).map(actHtml).join("")}
+          ${check.note ? `<div class="act-meta">${escapeHtml(check.note)}</div>` : ""}
+        </div>`
+      );
+    }
+  }
+
+  const similar = context.similar_acts || [];
+  if (similar.length) {
+    parts.push('<div class="legal-title">Похожие акты в реестре</div>');
+    parts.push(`<div class="legal-item similar">${similar.map(actHtml).join("")}</div>`);
+  }
+
+  if ((context.notes || []).length) {
+    parts.push(
+      `<ul class="legal-notes">${context.notes
+        .map((note) => `<li>${escapeHtml(note)}</li>`)
+        .join("")}</ul>`
+    );
+  }
+
+  if (!parts.length) {
+    parts.push('<div class="hint">Проверка выполнена, совпадений нет.</div>');
+  }
+  els.legalContext.innerHTML = parts.join("");
+}
+
+function actHtml(act) {
+  const meta = [act.act_type, act.number, act.date, act.issuer]
+    .filter(Boolean)
+    .map(escapeHtml)
+    .join(" · ");
+  const link = act.source_url
+    ? `<a href="${escapeHtml(act.source_url)}" target="_blank" rel="noopener">источник</a>`
+    : "";
+  return `<div class="act">
+    <div class="act-title">${escapeHtml(act.title)}</div>
+    <div class="act-meta">${meta}</div>
+    ${link}
+  </div>`;
 }
 
 async function sendAnswers() {

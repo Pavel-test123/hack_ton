@@ -51,6 +51,18 @@
     </section>
 
     <div id="status" class="status" role="status"></div>
+
+    <section class="live">
+      <div class="live-head">
+        <span id="ws-status" class="ws-status offline">Live: выключен</span>
+        <div class="live-actions">
+          <button id="ws-connect" class="btn">Подключиться</button>
+          <button id="ws-clear" class="btn">Очистить</button>
+        </div>
+      </div>
+      <pre id="ws-log" class="ws-log" aria-live="polite"></pre>
+    </section>
+
     <section id="list" class="grid" aria-live="polite"></section>
   </main>
 

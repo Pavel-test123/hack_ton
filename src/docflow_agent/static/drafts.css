@@ -154,6 +154,29 @@ body {
 .missing-item .question { margin: 4px 0 8px; font-size: 13px; }
 .missing-item input { width: 100%; }
 
+.legal-context { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.legal-title { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.legal-item {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.legal-item.found { border-left-color: var(--informational); }
+.legal-item.similar { border-left-color: var(--important); }
+.legal-item.missing { border-left-color: var(--critical); }
+.legal-status { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.legal-item.found .legal-status { color: var(--informational); }
+.legal-item.similar .legal-status { color: var(--important); }
+.legal-item.missing .legal-status { color: var(--critical); }
+.legal-ref { margin: 4px 0 8px; font-size: 13px; }
+.act { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+.act-title { font-size: 13px; line-height: 1.4; }
+.act-meta { color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+.act a { color: #9cc0ff; font-size: 11.5px; }
+.legal-notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+
 pre {
   margin: 12px 0 0;
   padding: 12px;

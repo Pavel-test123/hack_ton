@@ -11,7 +11,7 @@ from .importance_level import ImportanceLevel
 from .importance_type import ImportanceType
 
 CRITICAL_THRESHOLD = 85
-IMPORTANT_THRESHOLD = 50
+IMPORTANT_THRESHOLD = 55
 
 _AMOUNT_RE = re.compile(r"\d[\d\s.,]*(?:млн|млрд|тыс|руб)", re.IGNORECASE)
 
@@ -257,8 +257,4 @@ class ImportanceClassifier:
         return 84
 
     def _level_for_score(self, score: int) -> ImportanceLevel:
-        if score >= CRITICAL_THRESHOLD:
-            return ImportanceLevel.CRITICAL
-        if score >= IMPORTANT_THRESHOLD:
-            return ImportanceLevel.IMPORTANT
-        return ImportanceLevel.INFORMATIONAL
+        return ImportanceLevel.from_score(score)

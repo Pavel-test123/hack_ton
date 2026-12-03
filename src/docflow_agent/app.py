@@ -19,6 +19,7 @@ from .api.errors import register_exception_handlers
 from .api.health_check.health_check_router import router as health_router
 from .api.metrics import router as metrics_router
 from .api.search import router as search_router
+from .api.ws import router as ws_router
 from .core.config import Settings, get_settings
 from .core.logger import get_logger, setup_logging
 from .core.providers.setup import make_async_container
@@ -69,6 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(checks_router)
     app.include_router(search_router)
     app.include_router(metrics_router)
+    app.include_router(ws_router)
 
     static_dir = Path(__file__).parent / "static"
     app.mount("/static", StaticFiles(directory=static_dir), name="static")

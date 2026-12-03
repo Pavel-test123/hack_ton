@@ -11,6 +11,7 @@ from ...core.exceptions.draft_generation_error import DraftGenerationError
 from ...schemas.drafts.draft_create_request import DraftCreateRequest
 from ...schemas.drafts.draft_document import DraftDocument
 from ...schemas.drafts.draft_profile import DraftProfile
+from ...schemas.drafts.legal_context import LegalContext
 from ..llm.client import LLMClient
 from ..llm.prompts.draft_generation import (
     DRAFT_SYSTEM_PROMPT,
@@ -38,6 +39,7 @@ class DraftGenerator:
         request: DraftCreateRequest,
         *,
         answers: dict[str, str] | None = None,
+        legal_context: LegalContext | None = None,
     ) -> DraftDocument:
         self._ensure_llm_configured()
         profile = self._catalog.get_profile(request.document_type)
@@ -47,6 +49,7 @@ class DraftGenerator:
             template=template,
             request=request,
             answers=answers,
+            legal_context=legal_context,
         )
         raw = await self._client.complete_json(
             system_prompt=DRAFT_SYSTEM_PROMPT,
@@ -56,11 +59,13 @@ class DraftGenerator:
             raw,
             profile=profile,
             draft_year=request.draft_year,
+            legal_context=legal_context,
         )
         return await self._validate_or_repair(
             payload,
             profile=profile,
             draft_year=request.draft_year,
+            legal_context=legal_context,
         )
 
     async def revise(
@@ -69,6 +74,7 @@ class DraftGenerator:
         document: DraftDocument,
         instruction: str,
         answers: dict[str, str] | None = None,
+        legal_context: LegalContext | None = None,
     ) -> DraftDocument:
         self._ensure_llm_configured()
         profile = self._catalog.get_profile(document.document_type)
@@ -79,6 +85,7 @@ class DraftGenerator:
             current_payload=document.model_dump(mode="json"),
             instruction=instruction,
             answers=answers,
+            legal_context=legal_context,
         )
         raw = await self._client.complete_json(
             system_prompt=DRAFT_SYSTEM_PROMPT,
@@ -88,11 +95,13 @@ class DraftGenerator:
             raw,
             profile=profile,
             draft_year=document.draft_year,
+            legal_context=legal_context,
         )
         return await self._validate_or_repair(
             payload,
             profile=profile,
             draft_year=document.draft_year,
+            legal_context=legal_context,
         )
 
     async def _validate_or_repair(
@@ -101,14 +110,22 @@ class DraftGenerator:
         *,
         profile: DraftProfile,
         draft_year: int | None,
+        legal_context: LegalContext | None = None,
     ) -> DraftDocument:
         try:
             return DraftDocument.model_validate(payload)
         except ValidationError as exc:
+            context_block = (
+                "\n\nПравовой контекст:\n"
+                + legal_context.model_dump_json(indent=2)
+                if legal_context is not None
+                else ""
+            )
             repair_prompt = (
                 "Предыдущий JSON не прошёл валидацию.\n"
                 f"JSON:\n{json.dumps(payload, ensure_ascii=False)}\n"
                 f"Ошибки:\n{exc}\n"
+                f"{context_block}\n"
                 "Верни исправленный полный JSON строго по шаблону."
             )
             repaired = await self._client.complete_json(
@@ -119,6 +136,7 @@ class DraftGenerator:
                 repaired,
                 profile=profile,
                 draft_year=draft_year,
+                legal_context=legal_context,
             )
             try:
                 return DraftDocument.model_validate(repaired_payload)
@@ -139,6 +157,7 @@ class DraftGenerator:
         *,
         profile: DraftProfile,
         draft_year: int | None,
+        legal_context: LegalContext | None = None,
     ) -> dict[str, Any]:
         payload = dict(raw)
         payload["schema_version"] = "0.1.0"
@@ -166,4 +185,6 @@ class DraftGenerator:
         for key in ("signature_block", "executor", "explanatory_note"):
             if not isinstance(payload.get(key), dict):
                 payload[key] = {}
+        if legal_context is not None:
+            payload["legal_context"] = legal_context.model_dump(mode="json")
         return payload

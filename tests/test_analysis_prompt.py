@@ -14,6 +14,13 @@ def test_detailed_summary_prompt_is_structured() -> None:
     assert "## На что обратить внимание" in DOCUMENT_ANALYSIS_SYSTEM_PROMPT
 
 
+def test_prompt_contains_scoring_dimensions() -> None:
+    assert "legal_force" in DOCUMENT_ANALYSIS_SYSTEM_PROMPT
+    assert "impact_scope" in DOCUMENT_ANALYSIS_SYSTEM_PROMPT
+    assert "subject_significance" in DOCUMENT_ANALYSIS_SYSTEM_PROMPT
+    assert "critical_evidence" in DOCUMENT_ANALYSIS_SYSTEM_PROMPT
+
+
 def test_prompt_contains_full_text() -> None:
     prompt = build_document_analysis_prompt(
         title="Тестовый документ",
@@ -40,13 +47,21 @@ def test_prompt_marks_missing_text() -> None:
     assert "не извлечён" in prompt
 
 
-def test_llm_payload_accepts_structured_summary() -> None:
+def test_llm_payload_accepts_scoring_dimensions() -> None:
     payload = LLMAnalysisPayload.model_validate(
         {
-            "importance": "important",
-            "importance_score": 70,
+            "dimensions": {
+                "legal_force": 20,
+                "impact_scope": 15,
+                "subject_significance": 15,
+                "consequences": 10,
+                "urgency": 5,
+                "novelty": 6,
+                "obligations": 5,
+            },
             "importance_type": "financial",
             "importance_reason": "тарифы",
+            "critical_evidence": [],
             "short_summary": "Установлены тарифы.",
             "detailed_summary": (
                 "## О документе\nПриказ.\n"
@@ -59,4 +74,5 @@ def test_llm_payload_accepts_structured_summary() -> None:
     )
 
     assert payload.importance_type is ImportanceType.FINANCIAL
+    assert payload.dimensions.total() == 76
     assert payload.detailed_summary.startswith("## О документе")

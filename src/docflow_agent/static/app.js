@@ -21,6 +21,8 @@ const state = {
   documents: [],
   token: localStorage.getItem("docflow_token") || "dev-token",
   loading: false,
+  ws: null,
+  wsConnected: false,
 };
 
 const els = {
@@ -34,6 +36,10 @@ const els = {
   stats: document.getElementById("stats"),
   status: document.getElementById("status"),
   list: document.getElementById("list"),
+  wsStatus: document.getElementById("ws-status"),
+  wsConnect: document.getElementById("ws-connect"),
+  wsClear: document.getElementById("ws-clear"),
+  wsLog: document.getElementById("ws-log"),
 };
 
 function escapeHtml(value) {
@@ -61,6 +67,144 @@ function setBusy(busy) {
   state.loading = busy;
   for (const button of [els.refresh, els.sync, els.analyze]) {
     button.disabled = busy;
+  }
+}
+
+function setWsStatus(text, mode) {
+  els.wsStatus.textContent = text;
+  els.wsStatus.className = `ws-status ${mode}`;
+}
+
+function logWs(message) {
+  const time = new Date().toLocaleTimeString("ru-RU");
+  els.wsLog.textContent += `[${time}] ${message}\n`;
+  const lines = els.wsLog.textContent.split("\n");
+  if (lines.length > 80) {
+    els.wsLog.textContent = lines.slice(-80).join("\n");
+  }
+  els.wsLog.scrollTop = els.wsLog.scrollHeight;
+}
+
+function wsUrl() {
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  return `${protocol}//${window.location.host}/api/v1/ws?token=${encodeURIComponent(state.token)}`;
+}
+
+function connectWs() {
+  if (state.ws) {
+    state.ws.close();
+    state.ws = null;
+  }
+  setWsStatus("Live: подключение...", "offline");
+  logWs("Подключаюсь к WebSocket...");
+  const ws = new WebSocket(wsUrl());
+  state.ws = ws;
+
+  ws.onopen = () => {
+    state.wsConnected = true;
+    setWsStatus("Live: подключён", "online");
+    els.wsConnect.textContent = "Отключиться";
+    logWs("WebSocket подключён");
+    sendWs({ action: "stats" });
+  };
+
+  ws.onmessage = (event) => {
+    let payload;
+    try {
+      payload = JSON.parse(event.data);
+    } catch {
+      logWs(`Неизвестное сообщение: ${event.data}`);
+      return;
+    }
+    handleWsEvent(payload);
+  };
+
+  ws.onerror = () => {
+    setWsStatus("Live: ошибка", "error");
+    setBusy(false);
+    logWs("Ошибка WebSocket");
+  };
+
+  ws.onclose = (event) => {
+    state.wsConnected = false;
+    state.ws = null;
+    setBusy(false);
+    setWsStatus("Live: выключен", "offline");
+    els.wsConnect.textContent = "Подключиться";
+    if (event.code === 1008) {
+      logWs("WebSocket отключён: неверный API-токен");
+    } else {
+      logWs(`WebSocket отключён (код ${event.code})`);
+    }
+  };
+}
+
+function sendWs(payload) {
+  if (!state.ws || state.ws.readyState !== WebSocket.OPEN) {
+    logWs("WebSocket не подключён");
+    return false;
+  }
+  state.ws.send(JSON.stringify(payload));
+  return true;
+}
+
+function handleWsEvent(payload) {
+  switch (payload.type) {
+    case "connected":
+      logWs(`Сервер: ${payload.app}`);
+      break;
+    case "stats":
+      logWs(
+        `Статистика: всего ${payload.total}, ` +
+          `critical ${payload.importance?.critical || 0}, ` +
+          `important ${payload.importance?.important || 0}, ` +
+          `informational ${payload.importance?.informational || 0}`
+      );
+      break;
+    case "sync_started":
+      setBusy(true);
+      logWs("Синхронизация запущена");
+      break;
+    case "sync_finished":
+      setBusy(false);
+      logWs(`Синхронизация завершена: ${JSON.stringify(payload.stats)}`);
+      load();
+      break;
+    case "analysis_started":
+      setBusy(true);
+      logWs(`Анализ запущен: ${payload.total} документов`);
+      break;
+    case "analysis_progress":
+      logWs(
+        `[${payload.processed}/${payload.total}] ${payload.external_id} · ` +
+          `${payload.importance || "?"} ${payload.importance_score ?? "—"} · ` +
+          `${payload.title || ""}`
+      );
+      break;
+    case "analysis_error":
+      logWs(`Ошибка ${payload.external_id}: ${payload.message}`);
+      break;
+    case "analysis_finished":
+      setBusy(false);
+      logWs(
+        `Анализ завершён: обработано ${payload.analyzed}, ошибок ${payload.failed}`
+      );
+      load();
+      break;
+    case "documents_updated":
+      load();
+      break;
+    case "busy":
+      logWs(`Занято: ${payload.message}`);
+      break;
+    case "error":
+      logWs(`Ошибка: ${payload.message}`);
+      break;
+    case "pong":
+      logWs("pong");
+      break;
+    default:
+      logWs(`Событие: ${JSON.stringify(payload)}`);
   }
 }
 
@@ -255,7 +399,12 @@ function renderList() {
     .join("");
 }
 
-async function runAction(path, label) {
+async function runAction(path, label, wsPayload) {
+  if (wsPayload && sendWs(wsPayload)) {
+    setStatus(`${label} через WebSocket... Следи за Live-событиями.`);
+    return;
+  }
+
   setBusy(true);
   setStatus(`${label}... Это может занять несколько минут.`);
   try {
@@ -274,16 +423,31 @@ els.token.addEventListener("change", () => {
   state.token = els.token.value.trim();
   localStorage.setItem("docflow_token", state.token);
   load();
+  connectWs();
 });
 els.refresh.addEventListener("click", load);
 els.search.addEventListener("input", renderList);
 els.importance.addEventListener("change", renderList);
 els.type.addEventListener("change", renderList);
 els.sync.addEventListener("click", () =>
-  runAction("/api/v1/documents/sync", "Синхронизация")
+  runAction("/api/v1/documents/sync", "Синхронизация", { action: "sync" })
 );
 els.analyze.addEventListener("click", () =>
-  runAction("/api/v1/documents/analyze-pending?limit=100", "Анализ документов")
+  runAction("/api/v1/documents/analyze-pending?limit=100", "Анализ документов", {
+    action: "analyze",
+    limit: 100,
+  })
 );
+els.wsConnect.addEventListener("click", () => {
+  if (state.wsConnected) {
+    state.ws?.close();
+  } else {
+    connectWs();
+  }
+});
+els.wsClear.addEventListener("click", () => {
+  els.wsLog.textContent = "";
+});
 
 load();
+connectWs();

@@ -9,6 +9,8 @@ from ...domain.analysis.heuristic_document_analyzer import HeuristicDocumentAnal
 from ...domain.analysis.importance_classifier import ImportanceClassifier
 from ...domain.analysis.text_summarizer import TextSummarizer
 from ...domain.drafts.draft_validator import DraftValidator
+from ...domain.drafts.legal_basis_validator import LegalBasisValidator
+from ...domain.drafts.legal_context_resolver import LegalContextResolver
 from ...domain.review.act_registry import ActRegistry
 from ...domain.review.claim_extractor import ClaimExtractor
 from ...domain.review.contradiction_candidate_generator import (
@@ -42,6 +44,10 @@ from ...domain.use_cases.ingest_document import IngestDocumentUseCase
 from ...domain.use_cases.review_document import ReviewDocumentUseCase
 from ...domain.use_cases.revise_draft import ReviseDraftUseCase
 from ...infrastructure.drafts.draft_generator import DraftGenerator
+from ...infrastructure.drafts.legal_reference_extractor import (
+    LegalReferenceExtractor,
+)
+from ...infrastructure.drafts.legal_registry import LegalRegistry
 from ...infrastructure.drafts.pdf_renderer import DraftPdfRenderer
 from ...infrastructure.drafts.template_catalog import DraftTemplateCatalog
 from ...infrastructure.http.client import HttpClient
@@ -139,9 +145,8 @@ class AppProvider(Provider):
         settings: Settings,
         heuristic: HeuristicDocumentAnalyzer,
         llm: LLMDocumentAnalyzer,
-        classifier: ImportanceClassifier,
     ) -> AnalyzeDocumentUseCase:
-        return AnalyzeDocumentUseCase(database, settings, heuristic, llm, classifier)
+        return AnalyzeDocumentUseCase(database, settings, heuristic, llm)
 
     @provide(scope=Scope.APP)
     def draft_catalog(self) -> DraftTemplateCatalog:
@@ -161,6 +166,30 @@ class AppProvider(Provider):
         return DraftGenerator(client, catalog, settings)
 
     @provide(scope=Scope.APP)
+    def legal_reference_extractor(
+        self,
+        client: LLMClient,
+        settings: Settings,
+    ) -> LegalReferenceExtractor:
+        return LegalReferenceExtractor(client, settings)
+
+    @provide(scope=Scope.APP)
+    def legal_registry(self, database: Database) -> LegalRegistry:
+        return LegalRegistry(database)
+
+    @provide(scope=Scope.APP)
+    def legal_context_resolver(
+        self,
+        extractor: LegalReferenceExtractor,
+        registry: LegalRegistry,
+    ) -> LegalContextResolver:
+        return LegalContextResolver(extractor, registry)
+
+    @provide(scope=Scope.APP)
+    def legal_basis_validator(self) -> LegalBasisValidator:
+        return LegalBasisValidator()
+
+    @provide(scope=Scope.APP)
     def draft_pdf_renderer(
         self,
         settings: Settings,
@@ -177,6 +206,8 @@ class AppProvider(Provider):
         generator: DraftGenerator,
         validator: DraftValidator,
         renderer: DraftPdfRenderer,
+        legal_resolver: LegalContextResolver,
+        legal_validator: LegalBasisValidator,
     ) -> GenerateDraftUseCase:
         return GenerateDraftUseCase(
             database,
@@ -185,6 +216,8 @@ class AppProvider(Provider):
             generator,
             validator,
             renderer,
+            legal_resolver,
+            legal_validator,
         )
 
     @provide(scope=Scope.APP)
@@ -196,6 +229,8 @@ class AppProvider(Provider):
         generator: DraftGenerator,
         validator: DraftValidator,
         renderer: DraftPdfRenderer,
+        legal_resolver: LegalContextResolver,
+        legal_validator: LegalBasisValidator,
     ) -> ReviseDraftUseCase:
         return ReviseDraftUseCase(
             database,
@@ -204,6 +239,8 @@ class AppProvider(Provider):
             generator,
             validator,
             renderer,
+            legal_resolver,
+            legal_validator,
         )
 
     @provide(scope=Scope.APP)

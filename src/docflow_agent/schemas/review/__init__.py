@@ -34,6 +34,7 @@ from .parse_quality_status import ParseQualityStatus
 from .recommendation import Recommendation
 from .recommendation_priority import RecommendationPriority
 from .recommendation_status import RecommendationStatus
+from .reference_info import ReferenceInfo
 from .requirement import Requirement
 from .requirement_check import RequirementCheck
 from .requirement_status import RequirementStatus
@@ -86,6 +87,7 @@ __all__ = [
     "Recommendation",
     "RecommendationPriority",
     "RecommendationStatus",
+    "ReferenceInfo",
     "Requirement",
     "RequirementCheck",
     "RequirementStatus",

@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 from pydantic import BaseModel, ConfigDict, Field
 
 from .recommendation import Recommendation
+from .reference_info import ReferenceInfo
 from .review_counts import ReviewCounts
 from .review_coverage import ReviewCoverage
 from .review_document import ReviewDocument
@@ -28,5 +29,6 @@ class ReviewReport(BaseModel):
     scores: ReviewScore = Field(default_factory=ReviewScore)
     counts: ReviewCounts = Field(default_factory=ReviewCounts)
     findings: list[ReviewFinding] = Field(default_factory=list)
+    references: list[ReferenceInfo] = Field(default_factory=list)
     recommendations: list[Recommendation] = Field(default_factory=list)
     coverage: ReviewCoverage = Field(default_factory=ReviewCoverage)

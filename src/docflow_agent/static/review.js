@@ -12,6 +12,8 @@ const els = {
   download: document.getElementById("download"),
   status: document.getElementById("status"),
   summary: document.getElementById("summary"),
+  referencesPanel: document.getElementById("references-panel"),
+  references: document.getElementById("references"),
   findingsPanel: document.getElementById("findings-panel"),
   findings: document.getElementById("findings"),
   filters: document.getElementById("filters"),
@@ -92,6 +94,7 @@ async function upload() {
 function renderReport() {
   if (!state.report) return;
   renderSummary();
+  renderReferences();
   renderFindings();
   renderRecommendations();
   renderCoverage();
@@ -141,6 +144,61 @@ function renderSummary() {
         </div>`,
     )
     .join("");
+}
+
+function renderReferences() {
+  const items = state.report.references || [];
+  els.referencesPanel.hidden = false;
+  if (!items.length) {
+    els.references.innerHTML =
+      '<div class="empty">Ссылок на внешние акты не найдено</div>';
+    return;
+  }
+  const statusLabels = {
+    active: "действует",
+    repealed: "отменён",
+    unknown: "статус не подтверждён",
+    not_found: "не найден в реестре",
+  };
+  els.references.innerHTML = items
+    .map((item) => {
+      const status = item.found_in_registry ? item.status || "unknown" : "not_found";
+      const cls =
+        status === "repealed"
+          ? "critical"
+          : status === "active"
+            ? "info"
+            : "major";
+      const linkLabel =
+        item.official_url_kind === "search"
+          ? "Официальный поиск"
+          : "Официальный источник";
+      return `
+        <article class="reference">
+          <div class="reference-head">
+            <span class="badge ${cls}">${escapeHtml(statusLabels[status] || status)}</span>
+            <strong>${escapeHtml(item.act_type)}${item.date_text ? ` от ${escapeHtml(item.date_text)}` : ""}${item.number ? ` № ${escapeHtml(item.number)}` : ""}</strong>
+            ${item.edition ? `<span class="badge">${escapeHtml(item.edition)}</span>` : ""}
+          </div>
+          ${item.title ? `<p>${escapeHtml(item.title)}</p>` : ""}
+          ${item.issuer ? `<p class="muted">${escapeHtml(item.issuer)}</p>` : ""}
+          ${item.notes ? `<p class="muted">${escapeHtml(item.notes)}</p>` : ""}
+          <p>
+            <a href="${escapeHtml(safeUrl(item.official_url))}" target="_blank" rel="noopener">
+              ${escapeHtml(linkLabel)}
+            </a>
+            ${item.path ? `<span class="muted"> · ${escapeHtml(item.path)}</span>` : ""}
+          </p>
+          <div class="evidence">
+            <blockquote>${escapeHtml(item.quote)}</blockquote>
+          </div>
+        </article>`;
+    })
+    .join("");
+}
+
+function safeUrl(value) {
+  return /^https?:\/\//i.test(String(value || "")) ? value : "#";
 }
 
 function renderFilters() {

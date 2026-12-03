@@ -28,6 +28,7 @@ from ...domain.review.parse_quality_gate import ParseQualityGate
 from ...domain.review.recommendation_builder import RecommendationBuilder
 from ...domain.review.reference_checker import ReferenceChecker
 from ...domain.review.reference_extractor import ReferenceExtractor
+from ...domain.review.reference_info_builder import ReferenceInfoBuilder
 from ...domain.review.requirements_checker import RequirementsChecker
 from ...domain.review.review_scorer import ReviewScorer
 from ...domain.review.structure_checker import StructureChecker
@@ -295,6 +296,13 @@ class AppProvider(Provider):
         return ReferenceChecker(registry)
 
     @provide(scope=Scope.APP)
+    def reference_info_builder(
+        self,
+        registry: ActRegistry,
+    ) -> ReferenceInfoBuilder:
+        return ReferenceInfoBuilder(registry)
+
+    @provide(scope=Scope.APP)
     def norm_corpus_document(self) -> NormCorpusDocument:
         return NormCorpusCatalog().load()
 
@@ -350,6 +358,7 @@ class AppProvider(Provider):
         contradictions: DetectContradictionsUseCase,
         reference_extractor: ReferenceExtractor,
         reference_checker: ReferenceChecker,
+        reference_info_builder: ReferenceInfoBuilder,
         external: DetectExternalConflictsUseCase,
         norm_corpus: NormCorpusDocument,
         scorer: ReviewScorer,
@@ -365,6 +374,7 @@ class AppProvider(Provider):
             contradictions,
             reference_extractor,
             reference_checker,
+            reference_info_builder,
             external,
             norm_corpus,
             scorer,

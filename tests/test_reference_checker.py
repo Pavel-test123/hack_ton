@@ -4,6 +4,7 @@ from pathlib import Path
 from docflow_agent.domain.review.act_registry import ActRegistry
 from docflow_agent.domain.review.reference_checker import ReferenceChecker
 from docflow_agent.domain.review.reference_extractor import ReferenceExtractor
+from docflow_agent.domain.review.reference_info_builder import ReferenceInfoBuilder
 from docflow_agent.infrastructure.rules.act_registry_catalog import (
     ActRegistryCatalog,
 )
@@ -169,6 +170,60 @@ def test_known_repealed_rasporyazhenie_100r_is_found() -> None:
     assert findings[0].type == "REFERENCE_REPEALED"
     assert "Об образовании рабочей группы" in findings[0].explanation
     assert "утратил силу" in findings[0].explanation
+
+
+def test_reference_info_marks_repealed_and_builds_official_search_url() -> None:
+    registry = ActRegistry(ActRegistryCatalog().load().acts)
+    reference = _reference(
+        act_type="Распоряжение",
+        number="100-Р",
+        date_value=date(2009, 4, 23),
+        date_text="23 апреля 2009 года",
+        title="Об образовании рабочей группы по делам казачества",
+    )
+
+    info = ReferenceInfoBuilder(registry).build([reference])[0]
+
+    assert info.found_in_registry is True
+    assert info.status is ActStatus.REPEALED
+    assert info.official_url_kind == "search"
+    assert info.official_url.startswith("https://publication.pravo.gov.ru/search?q=")
+    assert info.notes and "утратил силу" in info.notes
+
+
+def test_reference_info_prefers_registry_source_url() -> None:
+    registry = ActRegistry(ActRegistryCatalog().load().acts)
+    reference = _reference(
+        act_type="Указ",
+        number="58-У",
+        date_value=date(2024, 6, 28),
+        date_text="28 июня 2024 года",
+    )
+
+    info = ReferenceInfoBuilder(registry).build([reference])[0]
+
+    assert info.found_in_registry is True
+    assert info.official_url_kind == "registry"
+    assert (
+        info.official_url
+        == "https://publication.pravo.gov.ru/document/3900202406280006"
+    )
+
+
+def test_reference_info_not_found_still_has_official_search_url() -> None:
+    registry = ActRegistry(ActRegistryCatalog().load().acts)
+    reference = _reference(
+        number="404",
+        date_value=date(2020, 1, 1),
+        date_text="1 января 2020 года",
+    )
+
+    info = ReferenceInfoBuilder(registry).build([reference])[0]
+
+    assert info.found_in_registry is False
+    assert info.status is None
+    assert info.official_url_kind == "search"
+    assert info.official_url.startswith("https://publication.pravo.gov.ru/search?q=")
 
 
 def test_outdated_and_future_editions() -> None:

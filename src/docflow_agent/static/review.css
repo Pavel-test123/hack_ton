@@ -142,3 +142,21 @@
   color: var(--muted);
   text-align: center;
 }
+
+.references { display: grid; gap: 10px; margin-top: 12px; }
+.reference {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.reference-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.reference p { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
+.reference a { color: var(--accent); }
+.reference .evidence { margin-top: 10px; }

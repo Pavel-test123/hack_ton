@@ -13,6 +13,7 @@ from .parse_quality_gate import ParseQualityGate
 from .recommendation_builder import RecommendationBuilder
 from .reference_checker import ReferenceChecker
 from .reference_extractor import ReferenceExtractor
+from .reference_info_builder import ReferenceInfoBuilder
 from .requirements_checker import RequirementsChecker
 from .review_scorer import ReviewScorer
 from .structure_checker import StructureChecker
@@ -31,6 +32,7 @@ __all__ = [
     "RecommendationBuilder",
     "ReferenceChecker",
     "ReferenceExtractor",
+    "ReferenceInfoBuilder",
     "RequirementsChecker",
     "ReviewScorer",
     "StructureChecker",

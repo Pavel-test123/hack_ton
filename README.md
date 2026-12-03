@@ -660,6 +660,7 @@ curl http://127.0.0.1:8000/api/v1/checks/{review_id}/json \
     "total": 9
   },
   "findings": [],
+  "references": [],
   "recommendations": [],
   "coverage": {}
 }
@@ -711,6 +712,49 @@ curl http://127.0.0.1:8000/api/v1/checks/{review_id}/json \
 ```
 
 Правило проекта: **нет цитаты и места — нет находки**.
+
+### Ссылки на документы
+
+В `ReviewReport` есть отдельный список `references` — все внешние акты, на которые ссылается проверяемый документ.
+
+Пример:
+
+```json
+{
+  "id": "REF-003",
+  "act_type": "Распоряжение",
+  "number": "100-Р",
+  "date": "2009-04-23",
+  "date_text": "23 апреля 2009 года",
+  "title": "Об образовании рабочей группы по делам казачества при Губернаторе Калининградской области",
+  "registry_title": "Об образовании рабочей группы по делам казачества при Губернаторе Калининградской области",
+  "issuer": "Губернатор Калининградской области",
+  "found_in_registry": true,
+  "status": "repealed",
+  "edition": null,
+  "notes": "По данным правовых баз утратил силу; требуется сверка с официальным источником.",
+  "official_url": "https://publication.pravo.gov.ru/search?q=...",
+  "official_url_kind": "search",
+  "unit_id": "unit-12",
+  "path": "/clauses/1/paragraphs/0",
+  "page_from": 1,
+  "quote": "..."
+}
+```
+
+Статусы:
+
+- `active` — действует;
+- `repealed` — отменён;
+- `unknown` — статус не подтверждён;
+- `found_in_registry=false` — акта нет в локальном реестре.
+
+`official_url`:
+
+- если в реестре есть точный `source_url`, используется он (`official_url_kind="registry"`);
+- иначе формируется ссылка на официальный поиск `publication.pravo.gov.ru` (`official_url_kind="search"`).
+
+В UI появился отдельный блок «Ссылки на документы» со статусом и ссылкой на официальный источник.
 
 ---
 

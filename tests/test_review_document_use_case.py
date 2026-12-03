@@ -19,6 +19,7 @@ from docflow_agent.domain.review.parse_quality_gate import ParseQualityGate
 from docflow_agent.domain.review.recommendation_builder import RecommendationBuilder
 from docflow_agent.domain.review.reference_checker import ReferenceChecker
 from docflow_agent.domain.review.reference_extractor import ReferenceExtractor
+from docflow_agent.domain.review.reference_info_builder import ReferenceInfoBuilder
 from docflow_agent.domain.review.requirements_checker import RequirementsChecker
 from docflow_agent.domain.review.review_scorer import ReviewScorer
 from docflow_agent.domain.review.structure_checker import StructureChecker
@@ -57,6 +58,7 @@ def _fixture(name: str) -> ActDocument:
 
 
 def _use_case(document: ActDocument) -> ReviewDocumentUseCase:
+    registry = ActRegistry(ActRegistryCatalog().load().acts)
     return ReviewDocumentUseCase(
         loader=_FakeLoader(document),
         gate=ParseQualityGate(),
@@ -71,9 +73,8 @@ def _use_case(document: ActDocument) -> ReviewDocumentUseCase:
             HeuristicContradictionJudge(),
         ),
         reference_extractor=ReferenceExtractor(),
-        reference_checker=ReferenceChecker(
-            ActRegistry(ActRegistryCatalog().load().acts)
-        ),
+        reference_checker=ReferenceChecker(registry),
+        reference_info_builder=ReferenceInfoBuilder(registry),
         external=DetectExternalConflictsUseCase(
             ClaimExtractor(),
             NormRetriever(),
@@ -94,6 +95,10 @@ async def test_clean_document_is_ready_for_review() -> None:
     assert report.scores.overall == 100
     assert report.counts.total >= 1
     assert report.coverage.external_checked is True
+    assert report.references
+    assert report.references[0].official_url.startswith(
+        "https://publication.pravo.gov.ru/"
+    )
 
 
 @pytest.mark.asyncio

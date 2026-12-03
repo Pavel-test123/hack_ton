@@ -20,6 +20,7 @@ from ..review.parse_quality_gate import ParseQualityGate
 from ..review.recommendation_builder import RecommendationBuilder
 from ..review.reference_checker import ReferenceChecker
 from ..review.reference_extractor import ReferenceExtractor
+from ..review.reference_info_builder import ReferenceInfoBuilder
 from ..review.requirements_checker import RequirementsChecker
 from ..review.review_scorer import ReviewScorer
 from ..review.structure_checker import StructureChecker
@@ -41,6 +42,7 @@ class ReviewDocumentUseCase:
         contradictions: DetectContradictionsUseCase,
         reference_extractor: ReferenceExtractor,
         reference_checker: ReferenceChecker,
+        reference_info_builder: ReferenceInfoBuilder,
         external: DetectExternalConflictsUseCase,
         norm_corpus: NormCorpusDocument,
         scorer: ReviewScorer,
@@ -55,6 +57,7 @@ class ReviewDocumentUseCase:
         self._contradictions = contradictions
         self._reference_extractor = reference_extractor
         self._reference_checker = reference_checker
+        self._reference_info_builder = reference_info_builder
         self._external = external
         self._norm_corpus = norm_corpus
         self._scorer = scorer
@@ -81,6 +84,7 @@ class ReviewDocumentUseCase:
         contradiction_findings = await self._contradictions.execute(document)
         references = self._reference_extractor.extract(document)
         reference_findings = self._reference_checker.check(references)
+        reference_infos = self._reference_info_builder.build(references)
         external_findings = await self._external.execute(
             document,
             self._norm_corpus.norms,
@@ -106,6 +110,7 @@ class ReviewDocumentUseCase:
             scores=scores,
             counts=counts,
             findings=findings,
+            references=reference_infos,
             recommendations=self._recommendations.build(findings),
             coverage=self._coverage(document, quality, external_checked=True),
         )

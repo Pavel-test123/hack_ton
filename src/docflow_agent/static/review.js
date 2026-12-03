@@ -155,33 +155,27 @@ function renderReferences() {
     return;
   }
   const statusLabels = {
-    active: "действует",
-    repealed: "отменён",
-    unknown: "статус не подтверждён",
-    not_found: "не найден в реестре",
+    found: "найдено",
+    not_found: "не найдено",
   };
   els.references.innerHTML = items
     .map((item) => {
-      const status = item.found_in_registry ? item.status || "unknown" : "not_found";
-      const cls =
-        status === "repealed"
-          ? "critical"
-          : status === "active"
-            ? "info"
-            : "major";
+      const status = item.found_in_registry ? "found" : "not_found";
+      const cls = status === "found" ? "info" : "major";
       const linkLabel =
-        item.official_url_kind === "search"
-          ? "Официальный поиск"
-          : "Официальный источник";
+        item.official_url_kind === "publication"
+          ? "Карточка на publication.pravo.gov.ru"
+          : "Официальный поиск";
       return `
         <article class="reference">
           <div class="reference-head">
-            <span class="badge ${cls}">${escapeHtml(statusLabels[status] || status)}</span>
+            <span class="badge ${cls}">${escapeHtml(statusLabels[status])}</span>
             <strong>${escapeHtml(item.act_type)}${item.date_text ? ` от ${escapeHtml(item.date_text)}` : ""}${item.number ? ` № ${escapeHtml(item.number)}` : ""}</strong>
             ${item.edition ? `<span class="badge">${escapeHtml(item.edition)}</span>` : ""}
           </div>
           ${item.title ? `<p>${escapeHtml(item.title)}</p>` : ""}
           ${item.issuer ? `<p class="muted">${escapeHtml(item.issuer)}</p>` : ""}
+          ${item.source ? `<p class="muted">Источник: ${escapeHtml(item.source)}</p>` : ""}
           ${item.notes ? `<p class="muted">${escapeHtml(item.notes)}</p>` : ""}
           <p>
             <a href="${escapeHtml(safeUrl(item.official_url))}" target="_blank" rel="noopener">

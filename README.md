@@ -717,37 +717,40 @@ curl http://127.0.0.1:8000/api/v1/checks/{review_id}/json \
 
 В `ReviewReport` есть отдельный список `references` — все внешние акты, на которые ссылается проверяемый документ.
 
+Каждая ссылка проверяется на `publication.pravo.gov.ru`. Локальный реестр в этой проверке не используется.
+
 Пример:
 
 ```json
 {
-  "id": "REF-003",
-  "act_type": "Распоряжение",
-  "number": "100-Р",
-  "date": "2009-04-23",
-  "date_text": "23 апреля 2009 года",
-  "title": "Об образовании рабочей группы по делам казачества при Губернаторе Калининградской области",
-  "registry_title": "Об образовании рабочей группы по делам казачества при Губернаторе Калининградской области",
-  "issuer": "Губернатор Калининградской области",
+  "id": "REF-001",
+  "act_type": "Федеральный закон",
+  "number": "149-ФЗ",
+  "date": "2006-07-27",
+  "date_text": "27 июля 2006 года",
+  "title": "Об информации, информационных технологиях и о защите информации",
+  "issuer": null,
   "found_in_registry": true,
-  "status": "repealed",
+  "status": null,
   "edition": null,
-  "notes": "По данным правовых баз утратил силу; требуется сверка с официальным источником.",
-  "official_url": "https://publication.pravo.gov.ru/search?q=...",
-  "official_url_kind": "search",
+  "notes": "Найдено на publication.pravo.gov.ru.",
+  "official_url": "https://publication.pravo.gov.ru/document/0001200607270014",
+  "official_url_kind": "publication",
+  "source": "publication.pravo.gov.ru",
   "unit_id": "unit-12",
-  "path": "/clauses/1/paragraphs/0",
+  "path": "/preamble",
   "page_from": 1,
   "quote": "..."
 }
 ```
 
-Статусы:
+Поля:
 
-- `active` — действует;
-- `repealed` — отменён;
-- `unknown` — статус не подтверждён;
-- `found_in_registry=false` — акта нет в локальном реестре.
+- `found_in_registry` — историческое имя; означает «найдено на внешнем источнике»;
+- `status` — не проверяется и всегда `null`;
+- `source` — источник проверки;
+- `official_url` — карточка документа, если найден, иначе официальный поиск;
+- `official_url_kind` — `publication` или `search`.
 
 Extractor извлекает:
 
@@ -756,12 +759,15 @@ Extractor извлекает:
 
 Повторные упоминания одного и того же акта схлопываются в одну запись. Для неполной ссылки проверка выдаёт `REFERENCE_INCOMPLETE`.
 
-`official_url`:
+Если акт не найден на портале, в отчёте будет:
 
-- если в реестре есть точный `source_url`, используется он (`official_url_kind="registry"`);
-- иначе формируется ссылка на официальный поиск `publication.pravo.gov.ru` (`official_url_kind="search"`).
+```text
+не найдено
+На publication.pravo.gov.ru не найдено.
+Проверить по другому официальному источнику.
+```
 
-В UI появился отдельный блок «Ссылки на документы» со статусом и ссылкой на официальный источник.
+В UI есть блок «Ссылки на документы» с отметкой «найдено / не найдено», источником и ссылкой на официальный ресурс.
 
 ---
 
@@ -914,20 +920,31 @@ DEFINITION_CONFLICT
 ### Внешние ссылки
 
 ```text
-REFERENCE_NOT_FOUND
-REFERENCE_REPEALED
-REFERENCE_OUTDATED
-REFERENCE_NOT_YET_ACTIVE
-REFERENCE_DETAILS_MISMATCH
-REFERENCE_INCOMPLETE
-REFERENCE_NOT_VERIFIED
+REFERENCE_NOT_FOUND       info
+REFERENCE_NOT_VERIFIED    info
+REFERENCE_INCOMPLETE      minor
 ```
 
-Реестр актов лежит в:
+Проверка идёт через API `publication.pravo.gov.ru`:
+
+- `Number` + `NumberSearchType=0` — точный номер;
+- `DocumentDateFrom` / `DocumentDateTo` — дата;
+- `Name` — название.
+
+Если документ найден — в отчёт попадает официальная карточка:
 
 ```text
-src/docflow_agent/infrastructure/rules/acts.json
+https://publication.pravo.gov.ru/document/{eoNumber}
 ```
+
+Если не найден:
+
+```text
+На publication.pravo.gov.ru не найдено.
+Ссылка на официальный поиск.
+```
+
+Статус «действует / отменён» и редакция не проверяются: портал официального опубликования не отдаёт эти сведения через API.
 
 ### Смысловая сверка
 

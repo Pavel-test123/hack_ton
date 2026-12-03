@@ -24,6 +24,7 @@ class ReferenceInfo(BaseModel):
     notes: str | None = None
     official_url: str
     official_url_kind: str = "search"
+    source: str = "publication.pravo.gov.ru"
     unit_id: str | None = None
     path: str | None = None
     page_from: int = Field(default=1, ge=1)

@@ -41,7 +41,31 @@ from docflow_agent.infrastructure.rules.requirements_catalog import (
 )
 from docflow_agent.schemas.review.act_document import ActDocument
 from docflow_agent.schemas.review.parse_quality_status import ParseQualityStatus
+from docflow_agent.schemas.review.reference_info import ReferenceInfo
 from docflow_agent.schemas.review.review_status import ReviewStatus
+
+
+class _FakeReferenceReviewer:
+    async def execute(self, document: ActDocument):
+        return (
+            [
+                ReferenceInfo(
+                    id="REF-001",
+                    act_type="Федеральный закон",
+                    number="149-ФЗ",
+                    date_text="27 июля 2006 года",
+                    title="Об информации",
+                    found_in_registry=True,
+                    official_url=(
+                        "https://publication.pravo.gov.ru/document/0001200607270014"
+                    ),
+                    official_url_kind="publication",
+                    source="publication.pravo.gov.ru",
+                    quote="Федеральный закон от 27 июля 2006 года № 149-ФЗ",
+                )
+            ],
+            [],
+        )
 
 
 class _FakeLoader:
@@ -84,6 +108,7 @@ def _use_case(document: ActDocument) -> ReviewDocumentUseCase:
         norm_corpus=NormCorpusCatalog().load(),
         scorer=ReviewScorer(),
         recommendations=RecommendationBuilder(),
+        reference_reviewer=_FakeReferenceReviewer(),
     )
 
 

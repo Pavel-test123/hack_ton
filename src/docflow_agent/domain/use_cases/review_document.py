@@ -1,6 +1,7 @@
 """Сборка полного отчёта проверки PDF-документа."""
 
 from ...infrastructure.parsing.pdf_act_loader import PdfActLoader
+from ...infrastructure.parsing.publication_resolver import PublicationActResolver
 from ...schemas.review.act_document import ActDocument
 from ...schemas.review.finding_severity import FindingSeverity
 from ...schemas.review.norm_corpus_document import NormCorpusDocument
@@ -26,6 +27,7 @@ from ..review.review_scorer import ReviewScorer
 from ..review.structure_checker import StructureChecker
 from .detect_contradictions import DetectContradictionsUseCase
 from .detect_external_conflicts import DetectExternalConflictsUseCase
+from .review_references import ReviewReferencesUseCase
 
 
 class ReviewDocumentUseCase:
@@ -47,6 +49,7 @@ class ReviewDocumentUseCase:
         norm_corpus: NormCorpusDocument,
         scorer: ReviewScorer,
         recommendations: RecommendationBuilder,
+        reference_reviewer: ReviewReferencesUseCase | None = None,
     ) -> None:
         self._loader = loader
         self._gate = gate
@@ -62,6 +65,10 @@ class ReviewDocumentUseCase:
         self._norm_corpus = norm_corpus
         self._scorer = scorer
         self._recommendations = recommendations
+        self._reference_reviewer = reference_reviewer or ReviewReferencesUseCase(
+            reference_extractor,
+            PublicationActResolver(),
+        )
 
     async def execute(
         self,
@@ -82,9 +89,9 @@ class ReviewDocumentUseCase:
         )
         lexical_findings = self._lexical.check(document)
         contradiction_findings = await self._contradictions.execute(document)
-        references = self._reference_extractor.extract(document)
-        reference_findings = self._reference_checker.check(references)
-        reference_infos = self._reference_info_builder.build(references)
+        reference_infos, reference_findings = await self._reference_reviewer.execute(
+            document
+        )
         external_findings = await self._external.execute(
             document,
             self._norm_corpus.norms,
@@ -200,8 +207,8 @@ class ReviewDocumentUseCase:
         return ReviewCoverage(
             checks=checks,
             external_checked=external_checked,
-            corpus_version=self._norm_corpus.version,
-            corpus_acts=self._reference_checker.acts_count(),
+            corpus_version="publication.pravo.gov.ru",
+            corpus_acts=0,
             limitations=list(dict.fromkeys(limitations)),
         )
 

@@ -72,6 +72,8 @@ def _info(found: bool, reference: NormativeReference) -> ReferenceInfo:
 async def test_resolver_returns_official_card_url() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.params.get("Number") == "149-ФЗ"
+        assert request.url.params.get("DocumentDateFrom") == "27.07.2006"
+        assert request.url.params.get("DocumentDateTo") == "27.07.2006"
         return httpx.Response(
             200,
             json={

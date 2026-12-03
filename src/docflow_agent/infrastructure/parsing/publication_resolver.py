@@ -17,11 +17,13 @@ class PublicationActResolver:
     def __init__(
         self,
         *,
-        base_url: str = "https://publication.pravo.gov.ru",
+        base_url: str = "http://publication.pravo.gov.ru",
+        link_base: str = "https://publication.pravo.gov.ru",
         client: httpx.AsyncClient | None = None,
         timeout: float = 15.0,
     ) -> None:
         self._base_url = base_url.rstrip("/")
+        self._link_base = link_base.rstrip("/")
         self._client = client
         self._timeout = timeout
         self._cache: dict[tuple[str, str, str], ReferenceInfo] = {}
@@ -70,8 +72,8 @@ class PublicationActResolver:
             params["Number"] = reference.number
             params["NumberSearchType"] = 0
         if reference.date:
-            params["DocumentDateFrom"] = reference.date.isoformat()
-            params["DocumentDateTo"] = reference.date.isoformat()
+            params["DocumentDateFrom"] = reference.date.strftime("%d.%m.%Y")
+            params["DocumentDateTo"] = reference.date.strftime("%d.%m.%Y")
         elif reference.title:
             params["Name"] = reference.title
 
@@ -157,7 +159,7 @@ class PublicationActResolver:
             status=None,
             edition=None,
             notes="Найдено на publication.pravo.gov.ru.",
-            official_url=f"{self._base_url}/document/{eo_number}",
+            official_url=f"{self._link_base}/document/{eo_number}",
             official_url_kind="publication",
             source="publication.pravo.gov.ru",
             unit_id=reference.unit_id,

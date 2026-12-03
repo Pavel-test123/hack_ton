@@ -37,6 +37,20 @@ _ARTICLE_RE = re.compile(
 )
 _SUBCLAUSE_RE = re.compile(r"^(\d+)\.(\d+)[.)]?\s+(.*)$")
 _CLAUSE_RE = re.compile(r"^(\d+)\.\s+(.*)$")
+_OCR_CLAUSE_RE = re.compile(r"^([iіl|зчs])\.\s+(.*)$", re.IGNORECASE)
+_OCR_SUBPARAGRAPH_RE = re.compile(r"^([iіl|зчs])\)\s+(.*)$", re.IGNORECASE)
+_OCR_CLAUSE_SPLIT_RE = re.compile(
+    r"(?=(?<!\w)[iIіІl|ЗзЧчSs][.)]\s)"
+)
+_OCR_CLAUSE_NUMBERS: dict[str, str] = {
+    "i": "1",
+    "і": "1",
+    "l": "1",
+    "|": "1",
+    "з": "3",
+    "ч": "4",
+    "s": "5",
+}
 _SUBPARAGRAPH_RE = re.compile(r"^(\d+)\)\s+(.*)$")
 _ATTACHMENT_RE = re.compile(r"^приложение(?:\s+№?\s*\d+)?\b", re.IGNORECASE)
 _SIGNATURE_RE = re.compile(
@@ -161,7 +175,8 @@ class ActDocumentNormalizer:
         parts: list[str] = []
         for block in _EMBEDDED_BOUNDARY_RE.split(text):
             for kind_block in _KIND_SPLIT_RE.split(block):
-                parts.extend(_TITLE_SPLIT_RE.split(kind_block))
+                for title_block in _TITLE_SPLIT_RE.split(kind_block):
+                    parts.extend(_OCR_CLAUSE_SPLIT_RE.split(title_block))
         merged: list[str] = []
         for part in (item.strip() for item in parts if item.strip()):
             if merged and _HEADING_PREFIX_RE.match(merged[-1]):
@@ -273,7 +288,7 @@ class ActDocumentNormalizer:
                 if (
                     not _PREAMBLE_RE.match(normalized)
                     and not _FORMULA_RE.search(normalized)
-                    and not _CLAUSE_RE.match(normalized)
+                    and not self._is_clause_start(normalized)
                     and not _CHAPTER_RE.match(normalized)
                 ):
                     title_start = index
@@ -288,7 +303,7 @@ class ActDocumentNormalizer:
             if (
                 _PREAMBLE_RE.match(normalized)
                 or _FORMULA_RE.search(normalized)
-                or _CLAUSE_RE.match(normalized)
+                or self._is_clause_start(normalized)
                 or _CHAPTER_RE.match(normalized)
                 or _ATTACHMENT_RE.match(normalized)
             ):
@@ -324,7 +339,7 @@ class ActDocumentNormalizer:
                 preamble_end = index + 1
                 break
             if index > preamble_start and (
-                _CLAUSE_RE.match(normalized)
+                self._is_clause_start(normalized)
                 or _CHAPTER_RE.match(normalized)
                 or _ATTACHMENT_RE.match(normalized)
             ):
@@ -548,11 +563,19 @@ class ActDocumentNormalizer:
                 continue
 
             clause = _CLAUSE_RE.match(normalized)
-            if clause and not _DATE_DOTTED_START_RE.match(normalized):
+            ocr_clause = _OCR_CLAUSE_RE.match(normalized)
+            if (clause or ocr_clause) and not _DATE_DOTTED_START_RE.match(
+                normalized
+            ):
+                number = (
+                    clause.group(1)
+                    if clause
+                    else self._ocr_clause_number(ocr_clause.group(1))
+                )
                 unit = self._make_unit(
                     ids=ids,
                     kind=ActUnitKind.CLAUSE,
-                    number=clause.group(1),
+                    number=number,
                     text=line,
                     page=page,
                     parent_id=(
@@ -569,11 +592,17 @@ class ActDocumentNormalizer:
                 continue
 
             subparagraph = _SUBPARAGRAPH_RE.match(normalized)
-            if subparagraph:
+            ocr_subparagraph = _OCR_SUBPARAGRAPH_RE.match(normalized)
+            if subparagraph or ocr_subparagraph:
+                number = (
+                    subparagraph.group(1)
+                    if subparagraph
+                    else self._ocr_clause_number(ocr_subparagraph.group(1))
+                )
                 unit = self._make_unit(
                     ids=ids,
                     kind=ActUnitKind.PARAGRAPH,
-                    number=subparagraph.group(1),
+                    number=number,
                     text=line,
                     page=page,
                     parent_id=(
@@ -610,6 +639,14 @@ class ActDocumentNormalizer:
                 current_unit = unit
 
         return units
+
+    def _is_clause_start(self, normalized: str) -> bool:
+        return bool(
+            _CLAUSE_RE.match(normalized) or _OCR_CLAUSE_RE.match(normalized)
+        )
+
+    def _ocr_clause_number(self, value: str) -> str:
+        return _OCR_CLAUSE_NUMBERS.get(value.casefold(), value)
 
     def _make_unit(
         self,

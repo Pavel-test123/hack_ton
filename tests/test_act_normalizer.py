@@ -1,6 +1,7 @@
 from docflow_agent.domain.review.document_type_classifier import (
     DocumentTypeClassifier,
 )
+from docflow_agent.domain.review.structure_checker import StructureChecker
 from docflow_agent.infrastructure.parsing.act_normalizer import ActDocumentNormalizer
 from docflow_agent.schemas.drafts.draft_type import DraftType
 from docflow_agent.schemas.review.act_unit_kind import ActUnitKind
@@ -183,6 +184,37 @@ def test_splits_long_ocr_line_without_line_breaks() -> None:
     assert ActUnitKind.SIGNATURE in kinds
     assert document.metadata.registration_number == "61"
     assert document.metadata.title == "Об установлении правил делопроизводства"
+
+
+def test_ocr_clause_numbers_i_and_cyrillic_z() -> None:
+    pages = [
+        "\n".join(
+            [
+                "УКАЗ",
+                "от 24 апреля 2025 г. № 42-у",
+                "Калининград",
+                "Об установлении ограничительных мероприятий",
+                "В соответствии с частью второй статьи 17 Закона "
+                "Российской Федерации постановляю:",
+                "I. Установить ограничительные мероприятия.",
+                "2. Определить:",
+                "1) эпизоотическим очагом считать территорию.",
+                "З) зоной наблюдения считать территорию.",
+                "З. Запретить проведение мероприятий.",
+                "4. Осуществить необходимые действия.",
+                "5. Указ вступает в силу со дня опубликования.",
+            ]
+        )
+    ]
+
+    document = ActDocumentNormalizer().normalize(pages)
+
+    clauses = [
+        unit for unit in document.units if unit.kind is ActUnitKind.CLAUSE
+    ]
+    assert [unit.number for unit in clauses] == ["1", "2", "3", "4", "5"]
+    findings = StructureChecker().check(document)
+    assert not any(finding.type == "CLAUSE_NUMBER_GAP" for finding in findings)
 
 
 def test_long_line_keeps_chapter_heading_intact() -> None:

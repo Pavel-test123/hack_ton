@@ -1,0 +1,138 @@
+from pathlib import Path
+
+import pytest
+
+from docflow_agent.domain.review.act_registry import ActRegistry
+from docflow_agent.domain.review.claim_extractor import ClaimExtractor
+from docflow_agent.domain.review.contradiction_candidate_generator import (
+    ContradictionCandidateGenerator,
+)
+from docflow_agent.domain.review.heuristic_contradiction_judge import (
+    HeuristicContradictionJudge,
+)
+from docflow_agent.domain.review.heuristic_external_conflict_judge import (
+    HeuristicExternalConflictJudge,
+)
+from docflow_agent.domain.review.lexical_checker import LexicalChecker
+from docflow_agent.domain.review.norm_retriever import NormRetriever
+from docflow_agent.domain.review.parse_quality_gate import ParseQualityGate
+from docflow_agent.domain.review.recommendation_builder import RecommendationBuilder
+from docflow_agent.domain.review.reference_checker import ReferenceChecker
+from docflow_agent.domain.review.reference_extractor import ReferenceExtractor
+from docflow_agent.domain.review.requirements_checker import RequirementsChecker
+from docflow_agent.domain.review.review_scorer import ReviewScorer
+from docflow_agent.domain.review.structure_checker import StructureChecker
+from docflow_agent.domain.use_cases.detect_contradictions import (
+    DetectContradictionsUseCase,
+)
+from docflow_agent.domain.use_cases.detect_external_conflicts import (
+    DetectExternalConflictsUseCase,
+)
+from docflow_agent.domain.use_cases.review_document import ReviewDocumentUseCase
+from docflow_agent.infrastructure.rules.act_registry_catalog import (
+    ActRegistryCatalog,
+)
+from docflow_agent.infrastructure.rules.norm_corpus_catalog import (
+    NormCorpusCatalog,
+)
+from docflow_agent.infrastructure.rules.requirements_catalog import (
+    RequirementsCatalog,
+)
+from docflow_agent.schemas.review.act_document import ActDocument
+from docflow_agent.schemas.review.parse_quality_status import ParseQualityStatus
+from docflow_agent.schemas.review.review_status import ReviewStatus
+
+
+class _FakeLoader:
+    def __init__(self, document: ActDocument) -> None:
+        self._document = document
+
+    async def load(self, data: bytes, *, source_file: str | None = None):
+        return self._document
+
+
+def _fixture(name: str) -> ActDocument:
+    path = Path(__file__).parent / "fixtures" / "review" / name
+    return ActDocument.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def _use_case(document: ActDocument) -> ReviewDocumentUseCase:
+    return ReviewDocumentUseCase(
+        loader=_FakeLoader(document),
+        gate=ParseQualityGate(),
+        structure=StructureChecker(),
+        requirements=RequirementsChecker(),
+        requirements_catalog=RequirementsCatalog().load(),
+        lexical=LexicalChecker(),
+        contradictions=DetectContradictionsUseCase(
+            ClaimExtractor(),
+            ContradictionCandidateGenerator(),
+            HeuristicContradictionJudge(),
+            HeuristicContradictionJudge(),
+        ),
+        reference_extractor=ReferenceExtractor(),
+        reference_checker=ReferenceChecker(
+            ActRegistry(ActRegistryCatalog().load().acts)
+        ),
+        external=DetectExternalConflictsUseCase(
+            ClaimExtractor(),
+            NormRetriever(),
+            HeuristicExternalConflictJudge(),
+            HeuristicExternalConflictJudge(),
+        ),
+        norm_corpus=NormCorpusCatalog().load(),
+        scorer=ReviewScorer(),
+        recommendations=RecommendationBuilder(),
+    )
+
+
+@pytest.mark.asyncio
+async def test_clean_document_is_ready_for_review() -> None:
+    report = await _use_case(_fixture("act_document_clean.json")).execute(b"pdf")
+
+    assert report.status is ReviewStatus.READY_FOR_REVIEW
+    assert report.scores.overall == 100
+    assert report.counts.total >= 1
+    assert report.coverage.external_checked is True
+
+
+@pytest.mark.asyncio
+async def test_contradiction_document_is_blocked() -> None:
+    report = await _use_case(
+        _fixture("act_document_contradiction.json")
+    ).execute(b"pdf")
+
+    assert report.status is ReviewStatus.BLOCKED
+    assert report.counts.critical >= 1
+    assert report.recommendations
+    assert any(
+        finding.category.value == "internal_contradiction"
+        for finding in report.findings
+    )
+
+
+@pytest.mark.asyncio
+async def test_bad_ocr_returns_blocked_report_without_checks() -> None:
+    report = await _use_case(_fixture("act_document_bad_ocr.json")).execute(b"pdf")
+
+    assert report.status is ReviewStatus.BLOCKED
+    assert report.scores.overall == 0
+    assert report.counts.total == 1
+    assert report.findings[0].type == "PARSE_QUALITY_BLOCKED"
+    assert report.coverage.external_checked is False
+
+
+@pytest.mark.asyncio
+async def test_limited_quality_caps_score_and_status() -> None:
+    document = _fixture("act_document_clean.json")
+    document.parse_quality.status = ParseQualityStatus.PARTIAL
+    document.parse_quality.text_coverage = 0.5
+
+    report = await _use_case(document).execute(b"pdf")
+
+    assert report.status is ReviewStatus.NEEDS_WORK
+    assert report.scores.overall <= 70
+    assert any(
+        finding.type == "PARSE_QUALITY_LIMITED"
+        for finding in report.findings
+    )

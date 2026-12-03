@@ -1,0 +1,102 @@
+{
+  "schema_version": "0.1.0",
+  "document_type": "government_resolution",
+  "type_confidence": 0.94,
+  "type_evidence": [
+    "ПОСТАНОВЛЕНИЕ",
+    "Правительство Калининградской области",
+    "постановляет"
+  ],
+  "metadata": {
+    "issuer": "Правительство Калининградской области",
+    "printed_kind": "ПОСТАНОВЛЕНИЕ",
+    "document_date": "3 декабря 2026 г.",
+    "registration_number": null,
+    "place": "Калининград",
+    "title": "Об утверждении порядка предоставления отчётности",
+    "preamble": "Правительство Калининградской области постановляет:",
+    "source_file": "contradiction-example.pdf",
+    "source_hash": "sha256:contradiction-example",
+    "source_url": null,
+    "language": "ru"
+  },
+  "units": [
+    {
+      "id": "u-title",
+      "kind": "title",
+      "number": null,
+      "text": "Об утверждении порядка предоставления отчётности",
+      "page_from": 1,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/title",
+      "children_ids": [],
+      "confidence": 0.99,
+      "bbox": [80.0, 160.0, 515.0, 200.0]
+    },
+    {
+      "id": "u-clause-3",
+      "kind": "clause",
+      "number": "3",
+      "text": "Отчёт предоставляется ежеквартально в срок до 10 числа месяца, следующего за отчётным кварталом.",
+      "page_from": 1,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/clauses/2",
+      "children_ids": [],
+      "confidence": 0.98,
+      "bbox": [80.0, 240.0, 515.0, 280.0]
+    },
+    {
+      "id": "u-clause-7",
+      "kind": "clause",
+      "number": "7",
+      "text": "Отчёт предоставляется ежемесячно в срок до 5 числа месяца, следующего за отчётным.",
+      "page_from": 2,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/clauses/6",
+      "children_ids": [],
+      "confidence": 0.98,
+      "bbox": [80.0, 100.0, 515.0, 140.0]
+    },
+    {
+      "id": "u-clause-9",
+      "kind": "clause",
+      "number": "9",
+      "text": "Постановление вступает в силу с 1 марта 2027 года.",
+      "page_from": 2,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/clauses/8",
+      "children_ids": [],
+      "confidence": 0.98,
+      "bbox": [80.0, 160.0, 515.0, 185.0]
+    },
+    {
+      "id": "u-clause-12",
+      "kind": "clause",
+      "number": "12",
+      "text": "Постановление вступает в силу с 1 апреля 2027 года.",
+      "page_from": 2,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/clauses/11",
+      "children_ids": [],
+      "confidence": 0.98,
+      "bbox": [80.0, 220.0, 515.0, 245.0]
+    }
+  ],
+  "tables": [],
+  "attachments": [],
+  "parse_quality": {
+    "status": "ok",
+    "ocr_used": false,
+    "engine": "pypdf",
+    "pages_total": 2,
+    "pages_with_text": 2,
+    "text_coverage": 1.0,
+    "low_confidence_units": 0,
+    "warnings": []
+  }
+}

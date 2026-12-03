@@ -1,0 +1,62 @@
+{
+  "schema_version": "0.1.0",
+  "document_type": null,
+  "type_confidence": 0.15,
+  "type_evidence": ["ПОСТАНОВЛЕНИЕ распознано неуверенно"],
+  "metadata": {
+    "issuer": null,
+    "printed_kind": null,
+    "document_date": null,
+    "registration_number": null,
+    "place": null,
+    "title": null,
+    "preamble": null,
+    "source_file": "bad-ocr-example.pdf",
+    "source_hash": "sha256:bad-ocr-example",
+    "source_url": null,
+    "language": "ru"
+  },
+  "units": [
+    {
+      "id": "u-1",
+      "kind": "other",
+      "number": null,
+      "text": "ПРАВИТЕЛЬСТВО КАЈШНИНГРАДСКОЙ ОБЛАСТИ ПОСТАНОВЛЕНИЕ N2 61",
+      "page_from": 1,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/raw/0",
+      "children_ids": [],
+      "confidence": 0.31,
+      "bbox": [40.0, 30.0, 555.0, 100.0]
+    },
+    {
+      "id": "u-2",
+      "kind": "other",
+      "number": null,
+      "text": "З. Организщия и ведение делопроизводства осуществляется структурным подразделением",
+      "page_from": 1,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/raw/1",
+      "children_ids": [],
+      "confidence": 0.24,
+      "bbox": [80.0, 200.0, 515.0, 240.0]
+    }
+  ],
+  "tables": [],
+  "attachments": [],
+  "parse_quality": {
+    "status": "failed",
+    "ocr_used": true,
+    "engine": "winocr",
+    "pages_total": 11,
+    "pages_with_text": 3,
+    "text_coverage": 0.21,
+    "low_confidence_units": 2,
+    "warnings": [
+      "Низкое качество OCR: проверять документ по оригиналу нельзя",
+      "На страницах 4–11 текст не распознан"
+    ]
+  }
+}

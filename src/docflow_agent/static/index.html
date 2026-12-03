@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DocFlow Agent — документы</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>DocFlow Agent</h1>
+      <p>Документы Калининградской области · важность и сводки</p>
+    </div>
+    <div class="top-actions">
+      <a class="btn" href="/api/v1/checks/ui">Проверка PDF</a>
+      <label class="token">
+        <span>API-токен</span>
+        <input id="token" type="password" autocomplete="off" spellcheck="false">
+      </label>
+      <button id="refresh" class="btn">Обновить</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="stats" class="stats" aria-label="Статистика"></section>
+
+    <section class="toolbar">
+      <input id="search" class="search" type="search" placeholder="Поиск по названию, номеру, органу, сводке...">
+      <select id="importance" class="select" aria-label="Важность">
+        <option value="">Любая важность</option>
+        <option value="critical">Критическая</option>
+        <option value="important">Важная</option>
+        <option value="informational">Информационная</option>
+      </select>
+      <select id="type" class="select" aria-label="Тип">
+        <option value="">Любой тип</option>
+        <option value="strategic">Стратегический</option>
+        <option value="normative">Нормативный</option>
+        <option value="financial">Финансовый</option>
+        <option value="social">Социальный</option>
+        <option value="organizational">Организационный</option>
+        <option value="personnel">Кадровый</option>
+        <option value="operational">Операционный</option>
+        <option value="informational">Информационный</option>
+        <option value="technical">Технический</option>
+        <option value="other">Иной</option>
+      </select>
+      <button id="sync" class="btn btn-accent">Синхронизировать</button>
+      <button id="analyze" class="btn">Анализировать</button>
+    </section>
+
+    <div id="status" class="status" role="status"></div>
+    <section id="list" class="grid" aria-live="polite"></section>
+  </main>
+
+  <template id="card-template">
+    <article class="card">
+      <div class="badges"></div>
+      <h2 class="title"></h2>
+      <p class="meta"></p>
+      <p class="short"></p>
+      <details class="details">
+        <summary>Подробная сводка</summary>
+        <p class="detailed"></p>
+      </details>
+      <div class="links"></div>
+    </article>
+  </template>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

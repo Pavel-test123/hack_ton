@@ -1,0 +1,32 @@
+"""Итоговый JSON-отчёт проверки документа."""
+
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from .recommendation import Recommendation
+from .review_counts import ReviewCounts
+from .review_coverage import ReviewCoverage
+from .review_document import ReviewDocument
+from .review_finding import ReviewFinding
+from .review_score import ReviewScore
+from .review_status import ReviewStatus
+
+
+class ReviewReport(BaseModel):
+    """Контракт между проверками, API и минимальным фронтом."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    schema_version: str = "0.1.0"
+    review_id: UUID = Field(default_factory=uuid4)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    status: ReviewStatus = ReviewStatus.NEEDS_WORK
+    summary: str | None = None
+    document: ReviewDocument = Field(default_factory=ReviewDocument)
+    scores: ReviewScore = Field(default_factory=ReviewScore)
+    counts: ReviewCounts = Field(default_factory=ReviewCounts)
+    findings: list[ReviewFinding] = Field(default_factory=list)
+    recommendations: list[Recommendation] = Field(default_factory=list)
+    coverage: ReviewCoverage = Field(default_factory=ReviewCoverage)

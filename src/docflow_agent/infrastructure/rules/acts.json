@@ -1,0 +1,71 @@
+{
+  "version": "v0",
+  "checked_on": "2026-12-03",
+  "acts": [
+    {
+      "act_type": "Федеральный закон",
+      "number": "149-ФЗ",
+      "date": "2006-07-27",
+      "title": "Об информации, информационных технологиях и о защите информации",
+      "issuer": "Государственная Дума",
+      "status": "active",
+      "edition": "ред. от 08.08.2024",
+      "actual_from": "2024-08-08",
+      "actual_to": null,
+      "source_url": "https://publication.pravo.gov.ru/",
+      "region": "Российская Федерация"
+    },
+    {
+      "act_type": "Постановление",
+      "number": "477",
+      "date": "2009-06-15",
+      "title": "Об утверждении Правил делопроизводства в федеральных органах исполнительной власти",
+      "issuer": "Правительство Российской Федерации",
+      "status": "active",
+      "edition": null,
+      "actual_from": null,
+      "actual_to": null,
+      "source_url": "https://publication.pravo.gov.ru/",
+      "region": "Российская Федерация"
+    },
+    {
+      "act_type": "Указ",
+      "number": "58-у",
+      "date": "2024-06-28",
+      "title": "Об утверждении инструкции по делопроизводству в исполнительных органах государственной власти Калининградской области",
+      "issuer": "Губернатор Калининградской области",
+      "status": "active",
+      "edition": null,
+      "actual_from": null,
+      "actual_to": null,
+      "source_url": "https://publication.pravo.gov.ru/document/3900202406280006",
+      "region": "Калининградская область"
+    },
+    {
+      "act_type": "Указ",
+      "number": "50-у",
+      "date": "2026-06-05",
+      "title": "О внесении изменений в указ Губернатора Калининградской области от 28 июня 2024 года № 58-у",
+      "issuer": "Губернатор Калининградской области",
+      "status": "active",
+      "edition": null,
+      "actual_from": null,
+      "actual_to": null,
+      "source_url": "https://publication.pravo.gov.ru/document/3900202606050001",
+      "region": "Калининградская область"
+    },
+    {
+      "act_type": "Постановление",
+      "number": "61",
+      "date": "2017-02-16",
+      "title": "Об установлении правил делопроизводства в исполнительных органах государственной власти Калининградской области",
+      "issuer": "Правительство Калининградской области",
+      "status": "active",
+      "edition": null,
+      "actual_from": null,
+      "actual_to": null,
+      "source_url": null,
+      "region": "Калининградская область"
+    }
+  ]
+}

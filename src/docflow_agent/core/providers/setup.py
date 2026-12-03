@@ -1,0 +1,415 @@
+"""Dishka-провайдеры и сборка контейнера зависимостей."""
+
+from collections.abc import AsyncIterator
+
+from dishka import AsyncContainer, Provider, Scope, provide
+from dishka import make_async_container as make_dishka_container
+
+from ...domain.analysis.heuristic_document_analyzer import HeuristicDocumentAnalyzer
+from ...domain.analysis.importance_classifier import ImportanceClassifier
+from ...domain.analysis.text_summarizer import TextSummarizer
+from ...domain.drafts.draft_validator import DraftValidator
+from ...domain.review.act_registry import ActRegistry
+from ...domain.review.claim_extractor import ClaimExtractor
+from ...domain.review.contradiction_candidate_generator import (
+    ContradictionCandidateGenerator,
+)
+from ...domain.review.document_type_classifier import DocumentTypeClassifier
+from ...domain.review.heuristic_contradiction_judge import (
+    HeuristicContradictionJudge,
+)
+from ...domain.review.heuristic_external_conflict_judge import (
+    HeuristicExternalConflictJudge,
+)
+from ...domain.review.lexical_checker import LexicalChecker
+from ...domain.review.norm_retriever import NormRetriever
+from ...domain.review.parse_quality_assessor import ParseQualityAssessor
+from ...domain.review.parse_quality_gate import ParseQualityGate
+from ...domain.review.recommendation_builder import RecommendationBuilder
+from ...domain.review.reference_checker import ReferenceChecker
+from ...domain.review.reference_extractor import ReferenceExtractor
+from ...domain.review.requirements_checker import RequirementsChecker
+from ...domain.review.review_scorer import ReviewScorer
+from ...domain.review.structure_checker import StructureChecker
+from ...domain.use_cases.analyze_document import AnalyzeDocumentUseCase
+from ...domain.use_cases.detect_contradictions import DetectContradictionsUseCase
+from ...domain.use_cases.detect_external_conflicts import (
+    DetectExternalConflictsUseCase,
+)
+from ...domain.use_cases.generate_draft import GenerateDraftUseCase
+from ...domain.use_cases.ingest_document import IngestDocumentUseCase
+from ...domain.use_cases.review_document import ReviewDocumentUseCase
+from ...domain.use_cases.revise_draft import ReviseDraftUseCase
+from ...infrastructure.drafts.draft_generator import DraftGenerator
+from ...infrastructure.drafts.pdf_renderer import DraftPdfRenderer
+from ...infrastructure.drafts.template_catalog import DraftTemplateCatalog
+from ...infrastructure.http.client import HttpClient
+from ...infrastructure.llm.client import LLMClient
+from ...infrastructure.llm.contradiction_judge import LLMContradictionJudge
+from ...infrastructure.llm.document_analyzer import LLMDocumentAnalyzer
+from ...infrastructure.llm.external_conflict_judge import LLMExternalConflictJudge
+from ...infrastructure.parsing.act_normalizer import ActDocumentNormalizer
+from ...infrastructure.parsing.govru import GovRuSource
+from ...infrastructure.parsing.pdf_act_loader import PdfActLoader
+from ...infrastructure.parsing.pravo import PravoSource
+from ...infrastructure.postgres.database import Database
+from ...infrastructure.review.review_store import ReviewStore
+from ...infrastructure.rules.act_registry_catalog import ActRegistryCatalog
+from ...infrastructure.rules.norm_corpus_catalog import NormCorpusCatalog
+from ...infrastructure.rules.requirements_catalog import RequirementsCatalog
+from ...infrastructure.storage.local import LocalFileStorage
+from ...schemas.review.act_registry_document import ActRegistryDocument
+from ...schemas.review.norm_corpus_document import NormCorpusDocument
+from ...schemas.review.requirements_document import RequirementsDocument
+from ..config import Settings, get_settings
+from ..scheduler import PeriodicSyncScheduler
+
+
+class AppProvider(Provider):
+    def __init__(self, settings: Settings) -> None:
+        super().__init__()
+        self._settings = settings
+
+    @provide(scope=Scope.APP)
+    def settings(self) -> Settings:
+        return self._settings
+
+    @provide(scope=Scope.APP)
+    async def http_client(self, settings: Settings) -> AsyncIterator[HttpClient]:
+        client = HttpClient(settings)
+        try:
+            yield client
+        finally:
+            await client.close()
+
+    @provide(scope=Scope.APP)
+    async def database(self, settings: Settings) -> AsyncIterator[Database]:
+        database = Database(settings.database_url, echo=settings.debug)
+        if settings.auto_create_tables:
+            await database.create_all()
+        try:
+            yield database
+        finally:
+            await database.dispose()
+
+    @provide(scope=Scope.APP)
+    def storage(self, settings: Settings) -> LocalFileStorage:
+        return LocalFileStorage(settings.storage_dir)
+
+    @provide(scope=Scope.APP)
+    async def llm_client(self, settings: Settings) -> AsyncIterator[LLMClient]:
+        client = LLMClient(settings)
+        try:
+            yield client
+        finally:
+            await client.close()
+
+    @provide(scope=Scope.APP)
+    def importance_classifier(self) -> ImportanceClassifier:
+        return ImportanceClassifier()
+
+    @provide(scope=Scope.APP)
+    def text_summarizer(self, settings: Settings) -> TextSummarizer:
+        return TextSummarizer(
+            max_sentences=settings.summary_max_sentences,
+            max_chars=settings.summary_max_chars,
+        )
+
+    @provide(scope=Scope.APP)
+    def heuristic_analyzer(
+        self,
+        classifier: ImportanceClassifier,
+        summarizer: TextSummarizer,
+    ) -> HeuristicDocumentAnalyzer:
+        return HeuristicDocumentAnalyzer(classifier, summarizer)
+
+    @provide(scope=Scope.APP)
+    def llm_analyzer(
+        self,
+        client: LLMClient,
+        settings: Settings,
+    ) -> LLMDocumentAnalyzer:
+        return LLMDocumentAnalyzer(client, settings)
+
+    @provide(scope=Scope.APP)
+    def analyze_use_case(
+        self,
+        database: Database,
+        settings: Settings,
+        heuristic: HeuristicDocumentAnalyzer,
+        llm: LLMDocumentAnalyzer,
+        classifier: ImportanceClassifier,
+    ) -> AnalyzeDocumentUseCase:
+        return AnalyzeDocumentUseCase(database, settings, heuristic, llm, classifier)
+
+    @provide(scope=Scope.APP)
+    def draft_catalog(self) -> DraftTemplateCatalog:
+        return DraftTemplateCatalog()
+
+    @provide(scope=Scope.APP)
+    def draft_validator(self) -> DraftValidator:
+        return DraftValidator()
+
+    @provide(scope=Scope.APP)
+    def draft_generator(
+        self,
+        client: LLMClient,
+        catalog: DraftTemplateCatalog,
+        settings: Settings,
+    ) -> DraftGenerator:
+        return DraftGenerator(client, catalog, settings)
+
+    @provide(scope=Scope.APP)
+    def draft_pdf_renderer(
+        self,
+        settings: Settings,
+        catalog: DraftTemplateCatalog,
+    ) -> DraftPdfRenderer:
+        return DraftPdfRenderer(settings, catalog)
+
+    @provide(scope=Scope.APP)
+    def generate_draft_use_case(
+        self,
+        database: Database,
+        settings: Settings,
+        catalog: DraftTemplateCatalog,
+        generator: DraftGenerator,
+        validator: DraftValidator,
+        renderer: DraftPdfRenderer,
+    ) -> GenerateDraftUseCase:
+        return GenerateDraftUseCase(
+            database,
+            settings,
+            catalog,
+            generator,
+            validator,
+            renderer,
+        )
+
+    @provide(scope=Scope.APP)
+    def revise_draft_use_case(
+        self,
+        database: Database,
+        settings: Settings,
+        catalog: DraftTemplateCatalog,
+        generator: DraftGenerator,
+        validator: DraftValidator,
+        renderer: DraftPdfRenderer,
+    ) -> ReviseDraftUseCase:
+        return ReviseDraftUseCase(
+            database,
+            settings,
+            catalog,
+            generator,
+            validator,
+            renderer,
+        )
+
+    @provide(scope=Scope.APP)
+    def act_document_normalizer(self) -> ActDocumentNormalizer:
+        return ActDocumentNormalizer()
+
+    @provide(scope=Scope.APP)
+    def document_type_classifier(self) -> DocumentTypeClassifier:
+        return DocumentTypeClassifier()
+
+    @provide(scope=Scope.APP)
+    def parse_quality_assessor(self) -> ParseQualityAssessor:
+        return ParseQualityAssessor()
+
+    @provide(scope=Scope.APP)
+    def parse_quality_gate(self) -> ParseQualityGate:
+        return ParseQualityGate()
+
+    @provide(scope=Scope.APP)
+    def pdf_act_loader(
+        self,
+        normalizer: ActDocumentNormalizer,
+        classifier: DocumentTypeClassifier,
+        assessor: ParseQualityAssessor,
+        settings: Settings,
+    ) -> PdfActLoader:
+        return PdfActLoader(normalizer, classifier, assessor, settings)
+
+    @provide(scope=Scope.APP)
+    def claim_extractor(self) -> ClaimExtractor:
+        return ClaimExtractor()
+
+    @provide(scope=Scope.APP)
+    def contradiction_candidate_generator(
+        self,
+    ) -> ContradictionCandidateGenerator:
+        return ContradictionCandidateGenerator()
+
+    @provide(scope=Scope.APP)
+    def heuristic_contradiction_judge(self) -> HeuristicContradictionJudge:
+        return HeuristicContradictionJudge()
+
+    @provide(scope=Scope.APP)
+    def llm_contradiction_judge(
+        self,
+        client: LLMClient,
+    ) -> LLMContradictionJudge:
+        return LLMContradictionJudge(client)
+
+    @provide(scope=Scope.APP)
+    def detect_contradictions_use_case(
+        self,
+        extractor: ClaimExtractor,
+        generator: ContradictionCandidateGenerator,
+        judge: LLMContradictionJudge,
+        fallback: HeuristicContradictionJudge,
+    ) -> DetectContradictionsUseCase:
+        return DetectContradictionsUseCase(extractor, generator, judge, fallback)
+
+    @provide(scope=Scope.APP)
+    def structure_checker(self) -> StructureChecker:
+        return StructureChecker()
+
+    @provide(scope=Scope.APP)
+    def requirements_document(self) -> RequirementsDocument:
+        return RequirementsCatalog().load()
+
+    @provide(scope=Scope.APP)
+    def requirements_checker(self) -> RequirementsChecker:
+        return RequirementsChecker()
+
+    @provide(scope=Scope.APP)
+    def lexical_checker(self) -> LexicalChecker:
+        return LexicalChecker()
+
+    @provide(scope=Scope.APP)
+    def act_registry_document(self) -> ActRegistryDocument:
+        return ActRegistryCatalog().load()
+
+    @provide(scope=Scope.APP)
+    def act_registry(self, document: ActRegistryDocument) -> ActRegistry:
+        return ActRegistry(document.acts)
+
+    @provide(scope=Scope.APP)
+    def reference_extractor(self) -> ReferenceExtractor:
+        return ReferenceExtractor()
+
+    @provide(scope=Scope.APP)
+    def reference_checker(self, registry: ActRegistry) -> ReferenceChecker:
+        return ReferenceChecker(registry)
+
+    @provide(scope=Scope.APP)
+    def norm_corpus_document(self) -> NormCorpusDocument:
+        return NormCorpusCatalog().load()
+
+    @provide(scope=Scope.APP)
+    def norm_retriever(self) -> NormRetriever:
+        return NormRetriever()
+
+    @provide(scope=Scope.APP)
+    def heuristic_external_conflict_judge(
+        self,
+    ) -> HeuristicExternalConflictJudge:
+        return HeuristicExternalConflictJudge()
+
+    @provide(scope=Scope.APP)
+    def llm_external_conflict_judge(
+        self,
+        client: LLMClient,
+    ) -> LLMExternalConflictJudge:
+        return LLMExternalConflictJudge(client)
+
+    @provide(scope=Scope.APP)
+    def detect_external_conflicts_use_case(
+        self,
+        extractor: ClaimExtractor,
+        retriever: NormRetriever,
+        judge: LLMExternalConflictJudge,
+        fallback: HeuristicExternalConflictJudge,
+    ) -> DetectExternalConflictsUseCase:
+        return DetectExternalConflictsUseCase(
+            extractor,
+            retriever,
+            judge,
+            fallback,
+        )
+
+    @provide(scope=Scope.APP)
+    def review_scorer(self) -> ReviewScorer:
+        return ReviewScorer()
+
+    @provide(scope=Scope.APP)
+    def recommendation_builder(self) -> RecommendationBuilder:
+        return RecommendationBuilder()
+
+    @provide(scope=Scope.APP)
+    def review_document_use_case(
+        self,
+        loader: PdfActLoader,
+        gate: ParseQualityGate,
+        structure: StructureChecker,
+        requirements: RequirementsChecker,
+        requirements_catalog: RequirementsDocument,
+        lexical: LexicalChecker,
+        contradictions: DetectContradictionsUseCase,
+        reference_extractor: ReferenceExtractor,
+        reference_checker: ReferenceChecker,
+        external: DetectExternalConflictsUseCase,
+        norm_corpus: NormCorpusDocument,
+        scorer: ReviewScorer,
+        recommendations: RecommendationBuilder,
+    ) -> ReviewDocumentUseCase:
+        return ReviewDocumentUseCase(
+            loader,
+            gate,
+            structure,
+            requirements,
+            requirements_catalog,
+            lexical,
+            contradictions,
+            reference_extractor,
+            reference_checker,
+            external,
+            norm_corpus,
+            scorer,
+            recommendations,
+        )
+
+    @provide(scope=Scope.APP)
+    def review_store(self) -> ReviewStore:
+        return ReviewStore()
+
+    @provide(scope=Scope.APP)
+    def pravo_source(self, http: HttpClient, settings: Settings) -> PravoSource:
+        return PravoSource(http, settings)
+
+    @provide(scope=Scope.APP)
+    def govru_source(self, http: HttpClient, settings: Settings) -> GovRuSource:
+        return GovRuSource(http, settings)
+
+    @provide(scope=Scope.APP)
+    def ingest_use_case(
+        self,
+        database: Database,
+        storage: LocalFileStorage,
+        pravo: PravoSource,
+        govru: GovRuSource,
+        settings: Settings,
+        analysis: AnalyzeDocumentUseCase,
+    ) -> IngestDocumentUseCase:
+        return IngestDocumentUseCase(
+            database,
+            storage,
+            pravo,
+            govru,
+            settings,
+            analysis,
+        )
+
+    @provide(scope=Scope.APP)
+    def scheduler(
+        self,
+        use_case: IngestDocumentUseCase,
+        settings: Settings,
+    ) -> PeriodicSyncScheduler:
+        return PeriodicSyncScheduler(use_case, settings.sync_interval_seconds)
+
+
+def make_async_container(settings: Settings | None = None) -> AsyncContainer:
+    return make_dishka_container(AppProvider(settings or get_settings()))

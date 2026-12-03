@@ -1,0 +1,182 @@
+{
+  "schema_version": "0.1.0",
+  "stage": "draft",
+  "document_type": "governor_order",
+  "draft_year": 2026,
+  "issuer": "Губернатор Калининградской области",
+  "place": "Калининград",
+  "document_date": null,
+  "registration_number": null,
+  "title": null,
+  "preamble": null,
+  "legal_bases": [],
+  "clauses": [
+    {
+      "id": "clause-1",
+      "number": 1,
+      "kind": "other",
+      "text": null,
+      "executor": null,
+      "deadline": null,
+      "attachment_ids": [],
+      "subclauses": []
+    }
+  ],
+  "attachments": [],
+  "amendments": [],
+  "signature_block": {
+    "position": null,
+    "name": null,
+    "acting_authority_source": null,
+    "signature_evidence": null
+  },
+  "executor": {
+    "full_name": null,
+    "phone": null,
+    "department": null
+  },
+  "explanatory_note": {
+    "title": null,
+    "checks": {
+      "basis_and_essence": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "initiating_documents": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "consequences": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "legislature_participation": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "municipal_association": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "regulatory_impact_applicability": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "public_consultations": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "regulatory_impact_conclusion": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "membership_changes": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "nonstandard_effective_date": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "legal_gap": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "preliminary_legal_review": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "normative_character": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "class_rank": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "legal_department_conclusion": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "audit_chamber_letter": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "public_discussion_results": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "changes_after_discussion": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      },
+      "prosecutor_submission": {
+        "status": "unknown",
+        "text": null,
+        "evidence_ids": []
+      }
+    },
+    "signer_position": null,
+    "signer_name": null,
+    "executor_name": null,
+    "executor_phone": null
+  },
+  "source_facts": [],
+  "missing_fields": [
+    {
+      "path": "/title",
+      "question": "Каков предмет проекта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/0/text",
+      "question": "Какое решение нужно принять?",
+      "blocks_review": true
+    },
+    {
+      "path": "/legal_bases",
+      "question": "Каковы проверенные правовые основания и полномочия?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor",
+      "question": "Кто исполнитель, каковы его ФИО и телефон?",
+      "blocks_review": true
+    },
+    {
+      "path": "/explanatory_note",
+      "question": "Укажите основания, суть, последствия и оцените применимость пунктов чек-листа.",
+      "blocks_review": true
+    }
+  ],
+  "review_flags": [
+    {
+      "code": "LEGAL_REVIEW_REQUIRED",
+      "message": "Проверить вид акта, полномочия, основания, вступление в силу, опубликование и комплектность по Регламенту.",
+      "resolved": false
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DocFlow Agent — генератор проектов актов</title>
+  <link rel="stylesheet" href="/static/drafts.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Генератор проектов актов</h1>
+      <p>4 профиля · DeepSeek · JSON · PDF</p>
+    </div>
+    <div class="top-actions">
+      <a class="back" href="/">← Документы</a>
+      <label class="token">
+        <span>API-токен</span>
+        <input id="token" type="password" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel">
+      <h2>1. Параметры проекта</h2>
+      <form id="create-form">
+        <div class="field">
+          <label for="document-type">Тип акта</label>
+          <select id="document-type" required></select>
+          <small id="profile-hint" class="hint"></small>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="draft-year">Год проекта</label>
+            <input id="draft-year" type="number" min="2020" max="2100" step="1">
+          </div>
+          <div class="field">
+            <label for="deadline">Срок сдачи / исполнения</label>
+            <input id="deadline" type="text" placeholder="например, до 20.12.2026">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="prompt">Что должно быть в документе <span class="req">*</span></label>
+          <textarea id="prompt" rows="5" required
+            placeholder="Опиши суть поручения: что утвердить, кого касается, какие сроки, суммы и ограничения известны."></textarea>
+        </div>
+
+        <div class="field">
+          <label for="title">Заголовок, если уже известен</label>
+          <input id="title" type="text" maxlength="1000" placeholder="О внесении изменений в порядок...">
+        </div>
+
+        <div class="field">
+          <label for="legal-bases">Правовые основания</label>
+          <textarea id="legal-bases" rows="3"
+            placeholder="Бюджетный кодекс РФ; Устав Калининградской области; постановление № ..."></textarea>
+        </div>
+
+        <div class="field">
+          <label for="extra-requirements">Дополнительные требования</label>
+          <textarea id="extra-requirements" rows="3"
+            placeholder="Например: добавить пункт о контроле, не менять структуру, подготовить приложение."></textarea>
+        </div>
+
+        <h3>Исполнитель и подписант</h3>
+        <div class="row">
+          <div class="field">
+            <label for="executor-name">ФИО исполнителя</label>
+            <input id="executor-name" type="text" placeholder="Иванов Иван Иванович">
+          </div>
+          <div class="field">
+            <label for="executor-phone">Телефон исполнителя</label>
+            <input id="executor-phone" type="text" placeholder="+7 (4012) 00-00-00">
+          </div>
+        </div>
+        <div class="field">
+          <label for="executor-department">Подразделение исполнителя</label>
+          <input id="executor-department" type="text" placeholder="Министерство финансов">
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="signer-position">Должность подписанта</label>
+            <input id="signer-position" type="text" placeholder="Губернатор Калининградской области">
+          </div>
+          <div class="field">
+            <label for="signer-name">ФИО подписанта</label>
+            <input id="signer-name" type="text" placeholder="И.И. Иванов">
+          </div>
+        </div>
+
+        <button id="create-btn" class="btn btn-accent" type="submit">Сгенерировать проект</button>
+      </form>
+    </section>
+
+    <section class="panel result">
+      <h2>2. Результат</h2>
+      <div id="status" class="status" role="status"></div>
+      <div id="empty" class="empty">Заполни форму и нажми «Сгенерировать проект».</div>
+
+      <div id="draft" class="draft hidden">
+        <div class="draft-head">
+          <div>
+            <div class="badges">
+              <span id="badge-status" class="badge"></span>
+              <span id="badge-version" class="badge type"></span>
+              <span id="badge-type" class="badge type"></span>
+            </div>
+            <h3 id="draft-title"></h3>
+          </div>
+          <div class="actions">
+            <button id="pdf-btn" class="btn" type="button">Скачать PDF</button>
+            <button id="json-btn" class="btn" type="button">Скачать JSON</button>
+          </div>
+        </div>
+
+        <details id="missing-block" class="block" open>
+          <summary>Недостающие поля <span id="missing-count" class="count"></span></summary>
+          <div id="missing-list" class="missing-list"></div>
+          <button id="answers-btn" class="btn" type="button">Отправить ответы</button>
+        </details>
+
+        <div class="block">
+          <h3>Доработка</h3>
+          <textarea id="instruction" rows="3"
+            placeholder="Например: добавь пункт о контроле и укажи срок исполнения."></textarea>
+          <button id="revise-btn" class="btn" type="button">Доработать</button>
+        </div>
+
+        <details class="block">
+          <summary>JSON проекта</summary>
+          <pre id="json-view"></pre>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/drafts.js"></script>
+</body>
+</html>

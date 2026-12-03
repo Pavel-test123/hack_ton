@@ -1,0 +1,114 @@
+"""Зависимости FastAPI."""
+
+from collections.abc import AsyncIterator
+from typing import Annotated
+
+from dishka import AsyncContainer
+from fastapi import Depends, Header, Request
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from ..core.config import Settings
+from ..core.exceptions.unauthorized import Unauthorized
+from ..core.scheduler import PeriodicSyncScheduler
+from ..domain.use_cases.analyze_document import AnalyzeDocumentUseCase
+from ..domain.use_cases.generate_draft import GenerateDraftUseCase
+from ..domain.use_cases.review_document import ReviewDocumentUseCase
+from ..domain.use_cases.revise_draft import ReviseDraftUseCase
+from ..infrastructure.drafts.template_catalog import DraftTemplateCatalog
+from ..infrastructure.postgres.database import Database
+from ..infrastructure.postgres.repositories.document_repository import DocumentRepository
+from ..infrastructure.postgres.repositories.draft_repository import DraftRepository
+from ..infrastructure.review.review_store import ReviewStore
+
+
+def get_container(request: Request) -> AsyncContainer:
+    container = getattr(request.app.state, "container", None)
+    if container is None:
+        raise RuntimeError("DI-контейнер не инициализирован")
+    return container
+
+
+async def get_settings_dep(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> Settings:
+    return await container.get(Settings)
+
+
+async def get_current_user(
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+    x_api_token: Annotated[str | None, Header(alias="X-API-Token")] = None,
+    authorization: Annotated[str | None, Header()] = None,
+) -> str:
+    """Единственная точка идентификации пользователя."""
+    if not settings.api_token:
+        return "local-user"
+
+    token = x_api_token
+    if not token and authorization and authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+
+    if token != settings.api_token:
+        raise Unauthorized()
+    return "api-user"
+
+
+async def get_session(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> AsyncIterator[AsyncSession]:
+    database: Database = await container.get(Database)
+    async with database.session() as session:
+        yield session
+
+
+async def get_repository(
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> DocumentRepository:
+    return DocumentRepository(session)
+
+
+async def get_draft_repository(
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> DraftRepository:
+    return DraftRepository(session)
+
+
+async def get_draft_catalog(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> DraftTemplateCatalog:
+    return await container.get(DraftTemplateCatalog)
+
+
+async def get_generate_draft_use_case(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> GenerateDraftUseCase:
+    return await container.get(GenerateDraftUseCase)
+
+
+async def get_revise_draft_use_case(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> ReviseDraftUseCase:
+    return await container.get(ReviseDraftUseCase)
+
+
+async def get_scheduler(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> PeriodicSyncScheduler:
+    return await container.get(PeriodicSyncScheduler)
+
+
+async def get_analysis_use_case(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> AnalyzeDocumentUseCase:
+    return await container.get(AnalyzeDocumentUseCase)
+
+
+async def get_review_use_case(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> ReviewDocumentUseCase:
+    return await container.get(ReviewDocumentUseCase)
+
+
+async def get_review_store(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> ReviewStore:
+    return await container.get(ReviewStore)

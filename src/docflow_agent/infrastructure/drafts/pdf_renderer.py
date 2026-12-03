@@ -1,0 +1,322 @@
+"""Сборка PDF проекта правового акта по требованиям к оформлению."""
+
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen.canvas import Canvas
+from reportlab.platypus import (
+    PageBreak,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
+from reportlab.platypus.doctemplate import BaseDocTemplate
+
+from ...core.config import Settings
+from ...core.exceptions.draft_render_error import DraftRenderError
+from ...schemas.drafts.draft_document import DraftDocument
+from ...schemas.drafts.draft_profile import DraftProfile
+from .template_catalog import DraftTemplateCatalog
+
+_FONT_CANDIDATES: dict[str, tuple[str, ...]] = {
+    "regular": (
+        "C:/Windows/Fonts/times.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
+    ),
+    "bold": (
+        "C:/Windows/Fonts/timesbd.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+    ),
+    "italic": (
+        "C:/Windows/Fonts/timesi.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf",
+    ),
+    "bold_italic": (
+        "C:/Windows/Fonts/timesbi.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSerif-BoldItalic.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-BoldItalic.ttf",
+    ),
+}
+
+
+class DraftPdfRenderer:
+    """Рисует A4-документ с полями, шрифтом и нумерацией по инструкции."""
+
+    def __init__(self, settings: Settings, catalog: DraftTemplateCatalog) -> None:
+        self._settings = settings
+        self._catalog = catalog
+        self._font_name = "DraftSerif"
+        self._font_bold = "DraftSerif-Bold"
+        self._register_fonts()
+
+    def render(self, document: DraftDocument, output_path: Path) -> None:
+        profile = self._catalog.get_profile(document.document_type)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+
+        try:
+            doc = SimpleDocTemplate(
+                str(output_path),
+                pagesize=A4,
+                leftMargin=30 * mm,
+                rightMargin=10 * mm,
+                topMargin=20 * mm,
+                bottomMargin=20 * mm,
+                title=document.title or profile.label,
+                author=profile.issuer,
+            )
+            story = self._build_story(document, profile)
+            doc.build(
+                story,
+                onFirstPage=self._draw_page_number,
+                onLaterPages=self._draw_page_number,
+            )
+        except Exception as exc:  # noqa: BLE001
+            raise DraftRenderError(f"Ошибка вёрстки PDF: {exc}") from exc
+
+    def _build_story(
+        self,
+        document: DraftDocument,
+        profile: DraftProfile,
+    ) -> list[object]:
+        body = ParagraphStyle(
+            "Body",
+            fontName=self._font_name,
+            fontSize=14,
+            leading=14,
+            firstLineIndent=12.5 * mm,
+            alignment=TA_LEFT,
+            spaceAfter=0,
+        )
+        header = ParagraphStyle(
+            "Header",
+            fontName=self._font_bold,
+            fontSize=14,
+            leading=16,
+            alignment=TA_CENTER,
+        )
+        title = ParagraphStyle(
+            "Title",
+            fontName=self._font_bold,
+            fontSize=14,
+            leading=16,
+            alignment=TA_CENTER,
+            spaceBefore=4 * mm,
+            spaceAfter=4 * mm,
+        )
+        signature = ParagraphStyle(
+            "Signature",
+            fontName=self._font_name,
+            fontSize=14,
+            leading=16,
+            alignment=TA_LEFT,
+        )
+        executor = ParagraphStyle(
+            "Executor",
+            fontName=self._font_name,
+            fontSize=8,
+            leading=10,
+            alignment=TA_LEFT,
+        )
+        attachment_title = ParagraphStyle(
+            "AttachmentTitle",
+            fontName=self._font_bold,
+            fontSize=14,
+            leading=16,
+            alignment=TA_CENTER,
+            spaceAfter=4 * mm,
+        )
+
+        story: list[object] = [
+            self._paragraph(profile.issuer.upper(), header),
+            self._paragraph(profile.printed_kind, header),
+            Spacer(1, 5 * mm),
+            self._place_and_year(document),
+            self._paragraph(document.title or "ПРОЕКТ", title),
+        ]
+
+        if document.preamble:
+            story.append(self._paragraph(document.preamble, body))
+        elif document.legal_bases:
+            story.append(self._paragraph(self._legal_bases_preamble(document), body))
+
+        if profile.operative_formula and not self._has_operative_formula(
+            document.preamble,
+            profile.operative_formula,
+        ):
+            story.append(self._paragraph(profile.operative_formula, body))
+
+        for clause in document.clauses:
+            text = f"{clause.number}. {clause.text or ''}".strip()
+            story.append(self._paragraph(text, body))
+            for subclause in clause.subclauses:
+                sub_text = f"{subclause.number}) {subclause.text or ''}".strip()
+                story.append(
+                    self._paragraph(
+                        sub_text,
+                        ParagraphStyle(
+                            "Subclause",
+                            parent=body,
+                            firstLineIndent=0,
+                            leftIndent=12.5 * mm,
+                        ),
+                    )
+                )
+
+        if document.amendments:
+            story.append(Spacer(1, 4 * mm))
+            for amendment in document.amendments:
+                parts = [
+                    amendment.act,
+                    amendment.revision,
+                    amendment.unit,
+                    amendment.operation,
+                    amendment.new_text,
+                ]
+                text = " ".join(part for part in parts if part)
+                if text:
+                    story.append(self._paragraph(text, body))
+
+        story.extend(self._signature_story(document, signature))
+        story.append(Spacer(1, 6 * mm))
+        executor_line = self._executor_line(document)
+        if executor_line:
+            story.append(self._paragraph(executor_line, executor))
+
+        for attachment in document.attachments:
+            story.append(PageBreak())
+            story.append(
+                self._paragraph(
+                    attachment.mark or "ПРИЛОЖЕНИЕ",
+                    attachment_title,
+                )
+            )
+            if attachment.title:
+                story.append(self._paragraph(attachment.title, title))
+            if attachment.text:
+                story.append(self._paragraph(attachment.text, body))
+        return story
+
+    def _signature_story(
+        self,
+        document: DraftDocument,
+        style: ParagraphStyle,
+    ) -> list[object]:
+        block = document.signature_block
+        if not block.position and not block.name:
+            return []
+        left = block.position or ""
+        right = f"____________ / {block.name}" if block.name else "____________"
+        right_style = ParagraphStyle("Right", parent=style, alignment=TA_RIGHT)
+        table = Table(
+            [
+                [
+                    self._paragraph(left, style),
+                    self._paragraph(right, right_style),
+                ]
+            ],
+            colWidths=[100 * mm, 70 * mm],
+        )
+        table.setStyle(
+            TableStyle(
+                [
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                ]
+            )
+        )
+        return [Spacer(1, 3 * 14), table]
+
+    def _place_and_year(self, document: DraftDocument) -> Table:
+        style = ParagraphStyle(
+            "Place",
+            fontName=self._font_name,
+            fontSize=14,
+            leading=16,
+            alignment=TA_LEFT,
+        )
+        return Table(
+            [
+                [
+                    self._paragraph(document.place, style),
+                    self._paragraph(str(document.draft_year), style),
+                ]
+            ],
+            colWidths=[120 * mm, 50 * mm],
+        )
+
+    def _executor_line(self, document: DraftDocument) -> str:
+        executor = document.executor
+        parts = [executor.full_name, executor.phone, executor.department]
+        value = ", ".join(part for part in parts if part)
+        return f"Исполнитель: {value}" if value else ""
+
+    def _legal_bases_preamble(self, document: DraftDocument) -> str:
+        bases = []
+        for base in document.legal_bases:
+            parts = [base.kind, base.date, base.number, base.title]
+            value = " ".join(part for part in parts if part)
+            if value:
+                bases.append(value)
+        if not bases:
+            return ""
+        return f"В соответствии с {'; '.join(bases)}."
+
+    def _has_operative_formula(
+        self,
+        preamble: str | None,
+        formula: str,
+    ) -> bool:
+        if not preamble:
+            return False
+        return preamble.rstrip().lower().endswith(formula.rstrip().lower())
+
+    def _paragraph(self, text: str, style: ParagraphStyle) -> Paragraph:
+        escaped = escape(text).replace("\n", "<br/>")
+        return Paragraph(escaped, style)
+
+    def _draw_page_number(self, canvas: Canvas, doc: BaseDocTemplate) -> None:
+        if doc.page <= 1:
+            return
+        canvas.saveState()
+        canvas.setFont(self._font_name, 12)
+        canvas.drawCentredString(A4[0] / 2, A4[1] - 10 * mm, str(doc.page))
+        canvas.restoreState()
+
+    def _register_fonts(self) -> None:
+        custom = self._settings.draft_font_path
+        regular = self._find_font("regular", custom)
+        bold = self._find_font("bold", None) or regular
+        italic = self._find_font("italic", None) or regular
+        bold_italic = self._find_font("bold_italic", None) or bold
+
+        pdfmetrics.registerFont(TTFont(self._font_name, regular))
+        pdfmetrics.registerFont(TTFont(self._font_bold, bold))
+        pdfmetrics.registerFont(TTFont("DraftSerif-Italic", italic))
+        pdfmetrics.registerFont(TTFont("DraftSerif-BoldItalic", bold_italic))
+
+    def _find_font(self, kind: str, custom: str | None) -> str | None:
+        candidates = ((custom,) if custom and kind == "regular" else ()) + _FONT_CANDIDATES[kind]
+        for candidate in candidates:
+            path = Path(candidate)
+            if path.exists():
+                return str(path)
+        if kind == "regular":
+            raise DraftRenderError(
+                "Не найден TTF-шрифт с поддержкой кириллицы. "
+                "Укажите DRAFT_FONT_PATH."
+            )
+        return None

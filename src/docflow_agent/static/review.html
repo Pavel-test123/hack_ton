@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DocFlow Agent — проверка PDF</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/review.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>DocFlow Agent</h1>
+      <p>Проверка PDF-акта: структура, язык, противоречия и ссылки</p>
+    </div>
+    <div class="top-actions">
+      <a class="btn" href="/">Документы</a>
+      <label class="token">
+        <span>API-токен</span>
+        <input id="token" type="password" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <section class="upload-card">
+      <h2>Загрузить PDF</h2>
+      <p class="muted">
+        Поддерживаются четыре типа актов. Скан распознаётся через OCR,
+        качество распознавания показывается в отчёте.
+      </p>
+      <form id="upload-form">
+        <input id="file" type="file" accept="application/pdf,.pdf" required>
+        <button id="submit" class="btn btn-accent" type="submit">Проверить</button>
+        <button id="download" class="btn" type="button" hidden>Скачать JSON</button>
+      </form>
+      <div id="status" class="status" role="status"></div>
+    </section>
+
+    <section id="summary" class="summary-grid" hidden></section>
+
+    <section id="findings-panel" class="panel" hidden>
+      <div class="panel-head">
+        <h2>Находки</h2>
+        <div id="filters" class="filters"></div>
+      </div>
+      <div id="findings" class="findings"></div>
+    </section>
+
+    <section id="recommendations-panel" class="panel" hidden>
+      <h2>Рекомендации</h2>
+      <ol id="recommendations" class="recommendations"></ol>
+    </section>
+
+    <section id="coverage-panel" class="panel" hidden>
+      <h2>Что проверено</h2>
+      <div id="coverage" class="coverage"></div>
+    </section>
+  </main>
+
+  <script src="/static/review.js"></script>
+</body>
+</html>

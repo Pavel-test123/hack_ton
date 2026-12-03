@@ -1,0 +1,163 @@
+{
+  "schema_version": "0.1.0",
+  "document_type": "government_resolution",
+  "type_confidence": 0.99,
+  "type_evidence": [
+    "ПОСТАНОВЛЕНИЕ",
+    "Правительство Калининградской области",
+    "Правительство Калининградской области постановляет"
+  ],
+  "metadata": {
+    "issuer": "Правительство Калининградской области",
+    "printed_kind": "ПОСТАНОВЛЕНИЕ",
+    "document_date": "16 февраля 2017 г.",
+    "registration_number": "61",
+    "place": "Калининград",
+    "title": "Об установлении правил делопроизводства в исполнительных органах государственной власти Калининградской области",
+    "preamble": "В соответствии с частью 2 статьи 11 Федерального закона от 27 июля 2006 года № 149-ФЗ «Об информации, информационных технологиях и о защите информации»",
+    "source_file": "3900201702210004.pdf",
+    "source_hash": "sha256:clean-example",
+    "source_url": null,
+    "language": "ru"
+  },
+  "units": [
+    {
+      "id": "u-header",
+      "kind": "header",
+      "number": null,
+      "text": "ПРАВИТЕЛЬСТВО КАЛИНИНГРАДСКОЙ ОБЛАСТИ",
+      "page_from": 1,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/header",
+      "children_ids": [],
+      "confidence": 0.99,
+      "bbox": [40.0, 30.0, 555.0, 55.0]
+    },
+    {
+      "id": "u-kind",
+      "kind": "other",
+      "number": null,
+      "text": "ПОСТАНОВЛЕНИЕ",
+      "page_from": 1,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/kind",
+      "children_ids": [],
+      "confidence": 0.99,
+      "bbox": [220.0, 70.0, 375.0, 90.0]
+    },
+    {
+      "id": "u-date",
+      "kind": "other",
+      "number": "61",
+      "text": "от 16 февраля 2017 г. № 61",
+      "page_from": 1,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/date",
+      "children_ids": [],
+      "confidence": 0.97,
+      "bbox": [210.0, 95.0, 385.0, 115.0]
+    },
+    {
+      "id": "u-place",
+      "kind": "other",
+      "number": null,
+      "text": "Калининград",
+      "page_from": 1,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/place",
+      "children_ids": [],
+      "confidence": 0.98,
+      "bbox": [260.0, 120.0, 335.0, 140.0]
+    },
+    {
+      "id": "u-title",
+      "kind": "title",
+      "number": null,
+      "text": "Об установлении правил делопроизводства в исполнительных органах государственной власти Калининградской области",
+      "page_from": 1,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/title",
+      "children_ids": [],
+      "confidence": 0.97,
+      "bbox": [80.0, 160.0, 515.0, 220.0]
+    },
+    {
+      "id": "u-preamble",
+      "kind": "preamble",
+      "number": null,
+      "text": "В соответствии с частью 2 статьи 11 Федерального закона от 27 июля 2006 года № 149-ФЗ «Об информации, информационных технологиях и о защите информации» Правительство Калининградской области постановляет:",
+      "page_from": 1,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/preamble",
+      "children_ids": [],
+      "confidence": 0.96,
+      "bbox": [80.0, 240.0, 515.0, 310.0]
+    },
+    {
+      "id": "u-clause-1",
+      "kind": "clause",
+      "number": "1",
+      "text": "Установить правила делопроизводства в исполнительных органах государственной власти Калининградской области согласно приложению.",
+      "page_from": 1,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/clauses/0",
+      "children_ids": [],
+      "confidence": 0.98,
+      "bbox": [80.0, 330.0, 515.0, 370.0]
+    },
+    {
+      "id": "u-clause-2",
+      "kind": "clause",
+      "number": "2",
+      "text": "Постановление вступает в силу со дня официального опубликования.",
+      "page_from": 1,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/clauses/1",
+      "children_ids": [],
+      "confidence": 0.98,
+      "bbox": [80.0, 380.0, 515.0, 405.0]
+    },
+    {
+      "id": "u-signature",
+      "kind": "signature",
+      "number": null,
+      "text": "Временно исполняющий обязанности Губернатора Калининградской области А.А. Алиханов",
+      "page_from": 1,
+      "page_to": null,
+      "parent_id": null,
+      "path": "/signature_block",
+      "children_ids": [],
+      "confidence": 0.91,
+      "bbox": [250.0, 500.0, 515.0, 560.0]
+    }
+  ],
+  "tables": [],
+  "attachments": [
+    {
+      "id": "att-1",
+      "kind": "приложение",
+      "title": "Правила делопроизводства в исполнительных органах государственной власти Калининградской области",
+      "page_from": 2,
+      "page_to": 11,
+      "referenced_by_unit_ids": ["u-clause-1"]
+    }
+  ],
+  "parse_quality": {
+    "status": "ok",
+    "ocr_used": true,
+    "engine": "tesseract",
+    "pages_total": 11,
+    "pages_with_text": 11,
+    "text_coverage": 0.96,
+    "low_confidence_units": 1,
+    "warnings": ["OCR: единичные ошибки распознавания"]
+  }
+}

@@ -1,0 +1,113 @@
+name: docflow-agent
+
+configs:
+  vector_init:
+    content: |
+      CREATE EXTENSION IF NOT EXISTS vector;
+      CREATE EXTENSION IF NOT EXISTS pg_trgm;
+  fts_init:
+    content: |
+      CREATE EXTENSION IF NOT EXISTS pg_trgm;
+      CREATE EXTENSION IF NOT EXISTS unaccent;
+
+services:
+  # PostgreSQL + pgvector: хранение эмбеддингов и векторный поиск.
+  postgres-vector:
+    image: pgvector/pgvector:pg16
+    container_name: docflow-postgres-vector
+    restart: unless-stopped
+    env_file:
+      - ./env/postgres.env
+    environment:
+      POSTGRES_DB: ${VECTOR_DB:-docflow_vector}
+      POSTGRES_USER: ${POSTGRES_USER:-docflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-docflow}
+    ports:
+      - "${VECTOR_PORT:-5433}:5432"
+    volumes:
+      - vector_data:/var/lib/postgresql/data
+    configs:
+      - source: vector_init
+        target: /docker-entrypoint-initdb.d/01_extensions.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - docflow
+
+  # PostgreSQL для полнотекстового поиска (tsvector + GIN, pg_trgm).
+  postgres-fts:
+    image: postgres:16-alpine
+    container_name: docflow-postgres-fts
+    restart: unless-stopped
+    env_file:
+      - ./env/postgres.env
+    environment:
+      POSTGRES_DB: ${FTS_DB:-docflow_fts}
+      POSTGRES_USER: ${POSTGRES_USER:-docflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-docflow}
+    ports:
+      - "${FTS_PORT:-5434}:5432"
+    volumes:
+      - fts_data:/var/lib/postgresql/data
+    configs:
+      - source: fts_init
+        target: /docker-entrypoint-initdb.d/01_extensions.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - docflow
+
+  # Приложение: API, парсер, планировщик.
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: docflow-agent
+    restart: unless-stopped
+    env_file:
+      - ./env/docflow-agent.env
+      - ./env/llm.env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-docflow}:${POSTGRES_PASSWORD:-docflow}@postgres-fts:5432/${FTS_DB:-docflow_fts}
+      VECTOR_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-docflow}:${POSTGRES_PASSWORD:-docflow}@postgres-vector:5432/${VECTOR_DB:-docflow_vector}
+      STORAGE_DIR: /app/data/originals
+      DRAFT_STORAGE_DIR: /app/data/generated
+      AUTO_CREATE_TABLES: "false"
+    ports:
+      - "8000:8000"
+    volumes:
+      - documents_data:/app/data
+    depends_on:
+      postgres-fts:
+        condition: service_healthy
+      postgres-vector:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health').read()"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - docflow
+
+volumes:
+  vector_data:
+  fts_data:
+  documents_data:
+
+networks:
+  docflow:
+    driver: bridge

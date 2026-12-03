@@ -54,5 +54,12 @@ class LLMReferenceEnricher:
                         "source_type": ReferenceSourceType.LLM_INFERENCE,
                     }
                 )
+            if (
+                enrichment.source_type is ReferenceSourceType.LLM_INFERENCE
+                and enrichment.confidence > 0.7
+            ):
+                enrichment = enrichment.model_copy(
+                    update={"confidence": 0.7}
+                )
             result[enrichment.id] = enrichment
         return result

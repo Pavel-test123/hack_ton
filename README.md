@@ -47,8 +47,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\run_local.ps1
 
 | Что | Адрес |
 |---|---|
-| Проверка PDF | http://127.0.0.1:8000/api/v1/checks/ui |
 | Документы | http://127.0.0.1:8000/ |
+| Генерация проектов | http://127.0.0.1:8000/api/v1/drafts/ui |
+| Проверка PDF | http://127.0.0.1:8000/api/v1/checks/ui |
 | Swagger | http://127.0.0.1:8000/docs |
 | Health | http://127.0.0.1:8000/health |
 
@@ -77,6 +78,478 @@ docker compose --env-file env/postgres.env up -d --build
 - `env/llm.env` — создать по примеру, если нужен LLM.
 
 Эти файлы не коммитятся, потому что могут содержать секреты.
+
+---
+
+## Все эндпоинты
+
+| Метод | Путь | Назначение |
+|---|---|---|
+| GET | `/health` | Проверка, что приложение живо |
+| GET | `/ready` | Проверка подключения к БД |
+| GET | `/api/v1/documents` | Список спарсенных документов |
+| GET | `/api/v1/documents/{id}` | Карточка документа с текстом |
+| POST | `/api/v1/documents/sync` | Запустить синхронизацию с источниками |
+| POST | `/api/v1/documents/analyze-pending` | Проанализировать документы без анализа |
+| POST | `/api/v1/documents/{id}/analyze` | Пересчитать важность и сводку |
+| GET | `/api/v1/search` | Полнотекстовый поиск |
+| GET | `/api/v1/drafts/templates` | Четыре профиля проектов актов |
+| POST | `/api/v1/drafts` | Сгенерировать проект акта |
+| GET | `/api/v1/drafts` | Список проектов |
+| GET | `/api/v1/drafts/{id}` | Проект: JSON + ссылка на PDF |
+| PATCH | `/api/v1/drafts/{id}` | Доработать проект по инструкции |
+| POST | `/api/v1/drafts/{id}/answers` | Ответить на `missing_fields` |
+| GET | `/api/v1/drafts/{id}/pdf` | Скачать PDF проекта |
+| GET | `/api/v1/drafts/ui` | Минимальный UI генерации |
+| POST | `/api/v1/checks` | Загрузить PDF и получить отчёт проверки |
+| GET | `/api/v1/checks/{id}` | Получить отчёт проверки |
+| GET | `/api/v1/checks/{id}/json` | Скачать отчёт проверки в JSON |
+| GET | `/api/v1/checks/ui` | Минимальный UI проверки PDF |
+| GET | `/api/v1/metrics` | Простые метрики приложения |
+
+---
+
+## Аутентификация
+
+Все API-эндпоинты, кроме `/health`, `/ready` и UI-страниц, требуют токен.
+
+Заголовок:
+
+```http
+X-API-Token: dev-token
+```
+
+Или:
+
+```http
+Authorization: Bearer dev-token
+```
+
+Локально `run_local.ps1` выставляет:
+
+```text
+API_TOKEN=dev-token
+```
+
+В production токен задаётся через `API_TOKEN` в `env/docflow-agent.env`.
+
+Ошибки приходят в виде:
+
+```json
+{
+  "code": "document_not_found",
+  "message": "Документ не найден"
+}
+```
+
+Основные коды:
+
+| HTTP | `code` | Когда |
+|---|---|---|
+| 401 | `unauthorized` | Неверный или отсутствующий токен |
+| 404 | `document_not_found` | Нет документа |
+| 404 | `draft_not_found` | Нет проекта |
+| 404 | `review_not_found` | Нет отчёта проверки |
+| 415 | `unsupported_document_format` | Загружен не PDF |
+| 422 | `document_parse_error` | PDF пустой или повреждён |
+
+---
+
+## Документы
+
+### Список документов
+
+```http
+GET /api/v1/documents?limit=20&offset=0
+```
+
+Фильтры:
+
+| Параметр | Значение |
+|---|---|
+| `limit` | 1–200, по умолчанию 20 |
+| `offset` | Смещение |
+| `source` | `pravo.gov.ru`, `government.ru` |
+| `region` | Регион |
+| `importance` | `critical`, `important`, `informational` |
+| `importance_type` | `strategic`, `normative`, `financial`, `social`, `organizational`, `personnel`, `operational`, `informational`, `technical`, `other` |
+
+Пример:
+
+```bash
+curl "http://127.0.0.1:8000/api/v1/documents?limit=20&importance=critical" \
+  -H "X-API-Token: dev-token"
+```
+
+Ответ:
+
+```json
+{
+  "items": [
+    {
+      "id": "uuid",
+      "source": "pravo.gov.ru",
+      "external_id": "3900202606050001",
+      "doc_type": "Указ",
+      "title": "...",
+      "number": "50-у",
+      "document_date": "2026-06-05",
+      "publish_date": "2026-06-05",
+      "authority": "Губернатор Калининградской области",
+      "region": "Калининградская область",
+      "needs_ocr": false,
+      "importance": "critical",
+      "importance_score": 92,
+      "summary": "...",
+      "analysis_status": "done",
+      "created_at": "...",
+      "updated_at": "..."
+    }
+  ],
+  "total": 1,
+  "limit": 20,
+  "offset": 0
+}
+```
+
+### Карточка документа
+
+```http
+GET /api/v1/documents/{document_id}
+```
+
+Отличается от элемента списка полями:
+
+- `text` — извлечённый текст;
+- `raw_meta` — сырые метаданные источника.
+
+```bash
+curl "http://127.0.0.1:8000/api/v1/documents/{document_id}" \
+  -H "X-API-Token: dev-token"
+```
+
+### Синхронизация
+
+```http
+POST /api/v1/documents/sync
+```
+
+Забирает новые документы из:
+
+- `publication.pravo.gov.ru`, блок `region39` — Калининградская область;
+- `publication.pravo.gov.ru`, блок `government` — федеральные акты;
+- `government.ru/docs/` + RSS.
+
+Ответ:
+
+```json
+{
+  "started_at": "...",
+  "finished_at": "...",
+  "scanned": 9,
+  "created": 0,
+  "updated": 0,
+  "skipped": 9,
+  "failed": 0,
+  "errors": []
+}
+```
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/documents/sync \
+  -H "X-API-Token: dev-token"
+```
+
+### Анализ важности и сводки
+
+Один документ:
+
+```http
+POST /api/v1/documents/{document_id}/analyze
+```
+
+Все документы без анализа:
+
+```http
+POST /api/v1/documents/analyze-pending?limit=100
+```
+
+Ответ пакетного анализа:
+
+```json
+{
+  "started_at": "...",
+  "finished_at": "...",
+  "processed": 10,
+  "analyzed": 10,
+  "failed": 0,
+  "skipped": 0,
+  "errors": []
+}
+```
+
+Для каждого документа определяется:
+
+- `importance`: `critical`, `important`, `informational`;
+- `importance_score`: 0–100;
+- `importance_type`;
+- `importance_reason`;
+- `short_summary`;
+- `detailed_summary`.
+
+Без LLM работает детерминированный алгоритм. С `LLM_ENABLED=true` и ключом — LLM с fallback.
+
+---
+
+## Поиск
+
+```http
+GET /api/v1/search?q=жильё&limit=20
+```
+
+Параметры:
+
+- `q` — строка от 2 до 500 символов;
+- `limit` — 1–100.
+
+Пример:
+
+```bash
+curl "http://127.0.0.1:8000/api/v1/search?q=делопроизводство&limit=10" \
+  -H "X-API-Token: dev-token"
+```
+
+Ответ:
+
+```json
+{
+  "query": "делопроизводство",
+  "total": 2,
+  "items": []
+}
+```
+
+Поиск идёт по названию, номеру, органу, тексту и сводкам.
+
+---
+
+## Генерация проектов актов
+
+Поддерживаются четыре профиля:
+
+| `document_type` | Что это |
+|---|---|
+| `government_resolution` | Постановление Правительства области |
+| `government_order` | Распоряжение Правительства области |
+| `governor_decree` | Указ Губернатора |
+| `governor_order` | Распоряжение Губернатора |
+
+### Профили и обязательные поля
+
+```http
+GET /api/v1/drafts/templates
+```
+
+Ответ:
+
+```json
+[
+  {
+    "document_type": "government_resolution",
+    "label": "Постановление Правительства Калининградской области",
+    "issuer": "Правительство Калининградской области",
+    "printed_kind": "ПОСТАНОВЛЕНИЕ",
+    "operative_formula": "Правительство Калининградской области постановляет:",
+    "number_suffix": "-п",
+    "required_fields": [
+      "title",
+      "clauses",
+      "legal_bases",
+      "signature_block",
+      "executor"
+    ]
+  }
+]
+```
+
+### Создать проект
+
+```http
+POST /api/v1/drafts
+Content-Type: application/json
+```
+
+Минимальный запрос:
+
+```json
+{
+  "document_type": "government_resolution",
+  "prompt": "Утвердить порядок предоставления субсидий на жильё",
+  "executor_name": "Иванов Иван Иванович",
+  "executor_phone": "+7 (4012) 00-00-00",
+  "signer_position": "Губернатор Калининградской области",
+  "signer_name": "И.И. Иванов"
+}
+```
+
+Дополнительные поля:
+
+- `draft_year`;
+- `deadline`;
+- `title`;
+- `executor_department`;
+- `legal_bases`;
+- `attachments_note`;
+- `extra_requirements`.
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/drafts \
+  -H "X-API-Token: dev-token" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "document_type": "government_resolution",
+    "prompt": "Утвердить порядок предоставления субсидий на жильё",
+    "executor_name": "Иванов Иван Иванович",
+    "executor_phone": "+7 (4012) 00-00-00",
+    "signer_position": "Губернатор Калининградской области",
+    "signer_name": "И.И. Иванов"
+  }'
+```
+
+Ответ `DraftRead`:
+
+```json
+{
+  "id": "uuid",
+  "document_type": "government_resolution",
+  "status": "needs_input",
+  "version": 1,
+  "title": "...",
+  "issuer": "Правительство Калининградской области",
+  "payload": {
+    "stage": "draft",
+    "document_date": null,
+    "registration_number": null,
+    "place": "Калининград",
+    "clauses": [],
+    "missing_fields": [],
+    "review_flags": []
+  },
+  "pdf_url": "/api/v1/drafts/{id}/pdf",
+  "created_at": "...",
+  "updated_at": "..."
+}
+```
+
+Важно:
+
+- `stage` всегда `draft`;
+- `document_date` и `registration_number` всегда `null`;
+- `place` — `Калининград`;
+- неизвестные значения не выдумываются, а попадают в `missing_fields`;
+- `review_flags` всегда содержит `LEGAL_REVIEW_REQUIRED`.
+
+Для генерации нужны `LLM_ENABLED=true` и `LLM_API_KEY`. Без них вернётся ошибка генерации.
+
+### Список проектов
+
+```http
+GET /api/v1/drafts?limit=20&offset=0
+```
+
+Фильтры:
+
+- `document_type`;
+- `status`;
+- `limit`, `offset`.
+
+### Получить проект
+
+```http
+GET /api/v1/drafts/{draft_id}
+```
+
+### Доработать по инструкции
+
+```http
+PATCH /api/v1/drafts/{draft_id}
+Content-Type: application/json
+```
+
+```json
+{
+  "instruction": "Заменить срок исполнения на 30 дней и добавить пункт о контроле"
+}
+```
+
+LLM обновляет JSON, версия увеличивается, PDF пересобирается.
+
+### Ответить на вопросы
+
+```http
+POST /api/v1/drafts/{draft_id}/answers
+Content-Type: application/json
+```
+
+```json
+{
+  "answers": {
+    "/title": "Об утверждении порядка предоставления субсидий",
+    "/clauses/0/text": "Утвердить порядок согласно приложению.",
+    "/executor": "Петров Пётр Петрович, +7 (4012) 11-22-33"
+  }
+}
+```
+
+Ключи — JSON Pointer из `missing_fields`.
+
+### Скачать PDF
+
+```http
+GET /api/v1/drafts/{draft_id}/pdf
+```
+
+```bash
+curl "http://127.0.0.1:8000/api/v1/drafts/{draft_id}/pdf" \
+  -H "X-API-Token: dev-token" \
+  -o draft.pdf
+```
+
+### UI генерации
+
+```text
+http://127.0.0.1:8000/api/v1/drafts/ui
+```
+
+---
+
+## Метрики и health
+
+```http
+GET /health
+```
+
+```json
+{"status": "ok"}
+```
+
+```http
+GET /ready
+```
+
+Проверяет БД:
+
+```json
+{"status": "ready"}
+```
+
+```http
+GET /api/v1/metrics
+```
+
+```json
+{"documents_total": 123}
+```
 
 ---
 

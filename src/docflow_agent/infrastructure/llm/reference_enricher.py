@@ -19,7 +19,7 @@ class LLMReferenceEnricher:
     """Просит LLM вернуть статус и актуальность по batch."""
 
     def __init__(self, client: LLMClient | None = None) -> None:
-        self._client = client or LLMClient(get_settings())
+        self._client = client
 
     async def enrich(
         self,
@@ -27,14 +27,19 @@ class LLMReferenceEnricher:
     ) -> dict[str, ReferenceEnrichment]:
         if not batch.acts:
             return {}
+        client = self._client or LLMClient(get_settings())
+        owns_client = self._client is None
         try:
-            raw = await self._client.complete_json(
+            raw = await client.complete_json(
                 system_prompt=REFERENCE_ENRICHMENT_SYSTEM_PROMPT,
                 user_prompt=build_reference_enrichment_prompt(batch),
             )
             parsed = ReferenceEnrichmentBatch.model_validate(raw)
         except (LLMError, ValidationError):
             return {}
+        finally:
+            if owns_client:
+                await client.close()
 
         allowed_urls = {item.official_url for item in batch.acts}
         result: dict[str, ReferenceEnrichment] = {}

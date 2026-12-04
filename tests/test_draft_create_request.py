@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import pytest
 from pydantic import ValidationError
 
@@ -26,6 +28,21 @@ def test_request_requires_all_three_parts() -> None:
             body="",
             conclusion="Контроль возложить на заместителя Председателя.",
         )
+
+
+def test_request_accepts_basis_document_ids() -> None:
+    first = uuid4()
+    second = uuid4()
+
+    request = DraftCreateRequest(
+        document_type=DraftType.GOVERNMENT_RESOLUTION,
+        preamble="В целях обеспечения безопасности граждан",
+        body="1. Установить требования к выгулу домашних собак.",
+        conclusion="Контроль возложить на заместителя Председателя Правительства.",
+        basis_document_ids=[first, second],
+    )
+
+    assert request.basis_document_ids == [first, second]
 
 
 def test_removed_form_fields_are_not_part_of_request() -> None:

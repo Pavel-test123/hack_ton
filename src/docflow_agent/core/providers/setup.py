@@ -52,6 +52,7 @@ from ...domain.use_cases.detect_external_conflicts import (
 from ...domain.use_cases.extract_draft_example import ExtractDraftExampleUseCase
 from ...domain.use_cases.generate_draft import GenerateDraftUseCase
 from ...domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
+from ...domain.use_cases.ingest_basis_document import IngestBasisDocumentUseCase
 from ...domain.use_cases.ingest_document import IngestDocumentUseCase
 from ...domain.use_cases.review_document import ReviewDocumentUseCase
 from ...domain.use_cases.review_local_documents import ReviewLocalDocumentsUseCase
@@ -309,6 +310,21 @@ class AppProvider(Provider):
         loader: PdfActLoader,
     ) -> ExtractDraftExampleUseCase:
         return ExtractDraftExampleUseCase(loader)
+
+    @provide(scope=Scope.APP)
+    def ingest_basis_document(
+        self,
+        database: Database,
+        storage: LocalFileStorage,
+        pdf_loader: PdfActLoader,
+        example_loader: ExtractDraftExampleUseCase,
+    ) -> IngestBasisDocumentUseCase:
+        return IngestBasisDocumentUseCase(
+            database,
+            storage,
+            pdf_loader,
+            example_loader,
+        )
 
     @provide(scope=Scope.APP)
     def generate_draft_use_case(

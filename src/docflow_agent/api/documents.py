@@ -5,7 +5,15 @@ from pathlib import Path
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+)
 from fastapi.responses import FileResponse
 
 from ..api.depends import (
@@ -13,9 +21,12 @@ from ..api.depends import (
     get_ask_document_use_case,
     get_current_user,
     get_document_note_repository,
+    get_ingest_basis_document_use_case,
     get_repository,
     get_scheduler,
+    get_settings_dep,
 )
+from ..core.config import Settings
 from ..core.exceptions.documents import DocumentNotFound
 from ..core.scheduler import PeriodicSyncScheduler
 from ..domain.analysis.importance_level import ImportanceLevel
@@ -23,6 +34,7 @@ from ..domain.analysis.importance_type import ImportanceType
 from ..domain.use_cases.analysis_stats import AnalysisStats
 from ..domain.use_cases.analyze_document import AnalyzeDocumentUseCase
 from ..domain.use_cases.ask_documents import AskDocumentUseCase
+from ..domain.use_cases.ingest_basis_document import IngestBasisDocumentUseCase
 from ..domain.use_cases.sync_stats import SyncStats
 from ..infrastructure.postgres.repositories.document_note_repository import (
     DocumentNoteRepository,
@@ -31,6 +43,7 @@ from ..infrastructure.postgres.repositories.document_repository import DocumentR
 from ..schemas.document import (
     DocumentDetail,
     DocumentList,
+    DocumentRead,
     DocumentTextUpdate,
 )
 from ..schemas.document_answer import DocumentAnswer
@@ -82,6 +95,30 @@ async def document_stats(
     _user: Annotated[str, Depends(get_current_user)],
 ) -> dict[str, int]:
     return await repo.statistics()
+
+
+@router.post("/upload", response_model=DocumentRead)
+async def upload_document(
+    file: Annotated[UploadFile, File(...)],
+    use_case: Annotated[
+        IngestBasisDocumentUseCase,
+        Depends(get_ingest_basis_document_use_case),
+    ],
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+    _user: Annotated[str, Depends(get_current_user)],
+) -> DocumentRead:
+    """Загружает документ пользователя в общую библиотеку."""
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Не указано имя файла")
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="Пустой файл")
+    if len(data) > settings.max_download_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail="Документ превышает допустимый размер",
+        )
+    return await use_case.execute(data, file.filename)
 
 
 @router.get("/notes/ui", include_in_schema=False)
@@ -309,6 +346,26 @@ async def update_document_text(
     if document is None:
         raise DocumentNotFound()
     return DocumentDetail.model_validate(document)
+
+
+@router.get("/{document_id}/file")
+async def download_document_file(
+    document_id: UUID,
+    repo: Annotated[DocumentRepository, Depends(get_repository)],
+    _user: Annotated[str, Depends(get_current_user)],
+) -> FileResponse:
+    document = await repo.get(document_id)
+    if document is None or not document.file_path:
+        raise DocumentNotFound()
+    path = Path(document.file_path)
+    if not path.exists():
+        raise DocumentNotFound()
+    filename = str(document.raw_meta.get("filename") or path.name)
+    return FileResponse(
+        path=path,
+        media_type=document.mime_type or "application/octet-stream",
+        filename=filename,
+    )
 
 
 @router.get("/{document_id}", response_model=DocumentDetail)

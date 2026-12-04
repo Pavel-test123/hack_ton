@@ -1,6 +1,7 @@
 """Запрос на создание проекта акта."""
 
 import re
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -64,6 +65,14 @@ class DraftCreateRequest(BaseModel):
         default=None,
         max_length=30000,
         description="Текст примера документа для стиля и структуры.",
+    )
+    basis_document_ids: list[UUID] = Field(
+        default_factory=list,
+        max_length=10,
+        description=(
+            "ID документов из общей библиотеки, которые нужно использовать "
+            "как правовые основания проекта."
+        ),
     )
 
     @field_validator("document_date")

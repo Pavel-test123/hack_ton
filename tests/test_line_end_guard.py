@@ -39,6 +39,8 @@ def test_detects_forbidden_endings() -> None:
     assert guard.has_forbidden_ending("текст и")
     assert guard.has_forbidden_ending("текст не")
     assert guard.has_forbidden_ending("текст —")
+    assert not guard.has_forbidden_ending("____________ / И.И.")
+    assert not guard.has_forbidden_ending("А.С.")
     assert not guard.has_forbidden_ending("текст в порядке.")
     assert not guard.has_forbidden_ending("текст — продолжение.")
 

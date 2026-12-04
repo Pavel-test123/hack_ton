@@ -8,6 +8,7 @@ const state = {
   busy: false,
   exampleText: "",
   exampleFilename: "",
+  basisDocuments: [],
   ws: null,
   wsConnected: false,
   pressReleases: [],
@@ -30,6 +31,9 @@ const els = {
   exampleFile: document.getElementById("example-file"),
   exampleHint: document.getElementById("example-hint"),
   exampleClear: document.getElementById("example-clear"),
+  basisFile: document.getElementById("basis-file"),
+  basisHint: document.getElementById("basis-hint"),
+  basisDocuments: document.getElementById("basis-documents"),
   title: document.getElementById("title"),
   executorName: document.getElementById("executor-name"),
   executorPhone: document.getElementById("executor-phone"),
@@ -106,6 +110,9 @@ function syncButtons() {
   els.answersBtn.disabled = state.busy || !hasMissing();
   els.reviseBtn.disabled = state.busy || !state.draft;
   els.exampleFile.disabled = state.busy;
+  els.basisFile.disabled = state.busy;
+  els.basisDocuments.disabled =
+    state.busy || state.basisDocuments.length === 0;
   els.pressGenerate.disabled = state.busy || !state.draft;
   els.pressCopy.disabled =
     state.busy || (state.pressReleases || []).length === 0;
@@ -363,6 +370,10 @@ function buildCreatePayload() {
     if (value) payload[key] = value;
   }
   if (state.exampleText) payload.example_text = state.exampleText;
+  const basisIds = Array.from(els.basisDocuments.selectedOptions)
+    .map((option) => option.value)
+    .filter(Boolean);
+  if (basisIds.length) payload.basis_document_ids = basisIds;
   return payload;
 }
 
@@ -400,6 +411,72 @@ function clearExample() {
   els.exampleHint.textContent =
     "PDF, DOCX, TXT или MD. Факты из примера не переносятся в проект.";
   els.exampleClear.hidden = true;
+}
+
+function renderBasisDocuments(selectedIds = null) {
+  const selected = new Set(
+    selectedIds || Array.from(els.basisDocuments.selectedOptions).map((item) => item.value)
+  );
+  if (!state.basisDocuments.length) {
+    els.basisDocuments.innerHTML =
+      '<option disabled>В библиотеке пока нет загруженных документов</option>';
+    els.basisDocuments.disabled = true;
+    return;
+  }
+  els.basisDocuments.disabled = state.busy;
+  els.basisDocuments.innerHTML = state.basisDocuments
+    .map((item) => {
+      const number = item.number ? ` № ${item.number}` : "";
+      const date = item.document_date ? ` · ${item.document_date}` : "";
+      return `<option value="${escapeHtml(item.id)}">${escapeHtml(
+        item.title
+      )}${escapeHtml(number)}${escapeHtml(date)}</option>`;
+    })
+    .join("");
+  for (const option of els.basisDocuments.options) {
+    option.selected = selected.has(option.value);
+  }
+}
+
+async function loadBasisDocuments(selectedIds = null) {
+  try {
+    const data = await api(
+      "/api/v1/documents?source=user_upload&limit=100&offset=0"
+    );
+    state.basisDocuments = data.items || [];
+    renderBasisDocuments(selectedIds);
+  } catch (error) {
+    state.basisDocuments = [];
+    renderBasisDocuments();
+    els.basisHint.textContent = `Не удалось загрузить библиотеку: ${error.message}`;
+  }
+}
+
+async function uploadBasisDocument() {
+  const file = els.basisFile.files?.[0];
+  if (!file) return;
+  els.basisFile.disabled = true;
+  els.basisHint.textContent = `Читаю и сохраняю ${file.name}...`;
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    const uploaded = await api("/api/v1/documents/upload", {
+      method: "POST",
+      body: formData,
+    });
+    const selected = new Set(
+      Array.from(els.basisDocuments.selectedOptions).map((item) => item.value)
+    );
+    selected.add(uploaded.id);
+    await loadBasisDocuments(Array.from(selected));
+    els.basisHint.textContent = `${uploaded.title} · сохранён в библиотеке`;
+    setStatus("Документ-основание загружен.", "ok");
+  } catch (error) {
+    els.basisHint.textContent = `Не удалось загрузить документ: ${error.message}`;
+  } finally {
+    els.basisFile.disabled = false;
+    els.basisFile.value = "";
+  }
 }
 
 async function createDraft(event) {
@@ -985,6 +1062,7 @@ els.token.addEventListener("change", async () => {
   state.token = els.token.value.trim();
   localStorage.setItem(TOKEN_KEY, state.token);
   await loadTemplates();
+  await loadBasisDocuments();
   connectDraftsWs();
 });
 els.documentType.addEventListener("change", () => {
@@ -1000,6 +1078,7 @@ els.docxBtn.addEventListener("click", downloadDocx);
 els.jsonBtn.addEventListener("click", downloadJson);
 els.exampleFile.addEventListener("change", uploadExample);
 els.exampleClear.addEventListener("click", clearExample);
+els.basisFile.addEventListener("change", uploadBasisDocument);
 els.pressGenerate.addEventListener("click", generatePressRelease);
 els.pressCopy.addEventListener("click", copySelectedPressRelease);
 els.pressList.addEventListener("click", (event) => {
@@ -1012,4 +1091,5 @@ els.pressList.addEventListener("click", (event) => {
 });
 
 loadTemplates();
+loadBasisDocuments();
 connectDraftsWs();

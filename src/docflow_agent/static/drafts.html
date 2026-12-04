@@ -105,6 +105,21 @@
         </div>
 
         <div class="field">
+          <label for="basis-file">Документ-основание</label>
+          <input id="basis-file" type="file" accept=".pdf,.docx,.txt,.md">
+          <small id="basis-hint" class="hint">
+            PDF, DOCX, TXT или MD. Документ сохранится в общей библиотеке
+            и будет использован как правовое основание со ссылкой в проекте.
+          </small>
+          <select id="basis-documents" multiple size="4"
+            aria-label="Документы-основания из библиотеки"></select>
+          <small class="hint">
+            Можно выбрать один или несколько документов. Ссылки появятся
+            в преамбуле, пунктах и legal_bases.
+          </small>
+        </div>
+
+        <div class="field">
           <label for="title">Заголовок, если уже известен</label>
           <input id="title" type="text" maxlength="1000" placeholder="О внесении изменений в порядок...">
         </div>

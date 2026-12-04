@@ -16,6 +16,7 @@ from ..domain.use_cases.ask_documents import AskDocumentUseCase
 from ..domain.use_cases.extract_draft_example import ExtractDraftExampleUseCase
 from ..domain.use_cases.generate_draft import GenerateDraftUseCase
 from ..domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
+from ..domain.use_cases.ingest_basis_document import IngestBasisDocumentUseCase
 from ..domain.use_cases.review_document import ReviewDocumentUseCase
 from ..domain.use_cases.revise_draft import ReviseDraftUseCase
 from ..infrastructure.drafts.docx_renderer import DraftDocxRenderer
@@ -156,6 +157,12 @@ async def get_extract_draft_example_use_case(
     container: Annotated[AsyncContainer, Depends(get_container)],
 ) -> ExtractDraftExampleUseCase:
     return await container.get(ExtractDraftExampleUseCase)
+
+
+async def get_ingest_basis_document_use_case(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> IngestBasisDocumentUseCase:
+    return await container.get(IngestBasisDocumentUseCase)
 
 
 async def get_scheduler(

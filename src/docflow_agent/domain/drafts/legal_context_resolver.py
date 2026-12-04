@@ -27,7 +27,11 @@ class LegalContextResolver:
         answers: dict[str, str] | None = None,
     ) -> LegalContext:
         extraction = await self._extractor.extract(request, answers=answers)
-        return await self._registry.resolve(extraction)
+        context = await self._registry.resolve(extraction)
+        return await self._registry.attach_documents(
+            context,
+            request.basis_document_ids,
+        )
 
     async def resolve_for_revision(
         self,

@@ -25,6 +25,12 @@ class FakeRepo:
     async def search(self, query, *, limit):
         return self.search_results[:limit]
 
+    async def get(self, document_id):
+        return next(
+            (item for item in self.documents if item.id == document_id),
+            None,
+        )
+
 
 class FakeSession:
     async def __aenter__(self):
@@ -85,6 +91,28 @@ async def test_registry_finds_exact_act_by_number(monkeypatch) -> None:
     assert check.matched_act is not None
     assert check.matched_act.number == "58-у"
     assert check.matched_act.match_type is RegistryMatchType.NUMBER
+
+
+async def test_registry_attaches_selected_uploaded_document(monkeypatch) -> None:
+    document = _document()
+    FakeRepo.documents = [document]
+    FakeRepo.search_results = []
+    monkeypatch.setattr(
+        legal_registry_module,
+        "DocumentRepository",
+        FakeRepo,
+    )
+    registry = LegalRegistry(FakeDatabase())  # type: ignore[arg-type]
+    context = await registry.resolve(LegalReferenceExtraction())
+
+    result = await registry.attach_documents(context, [document.id])
+
+    assert len(result.references) == 1
+    check = result.references[0]
+    assert check.status is LegalReferenceStatus.FOUND
+    assert check.matched_act is not None
+    assert check.matched_act.id == f"document:{document.id}"
+    assert check.note == "Загруженный пользователем документ-основание."
 
 
 async def test_registry_returns_similar_act_when_exact_missing(monkeypatch) -> None:

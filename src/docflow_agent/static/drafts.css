@@ -83,6 +83,7 @@ body {
   font-size: 14px;
 }
 .field textarea, textarea { resize: vertical; }
+.field select[multiple] { min-height: 96px; }
 .field input:focus, .field select:focus, .field textarea:focus, textarea:focus {
   outline: 1px solid var(--accent);
   border-color: var(--accent);

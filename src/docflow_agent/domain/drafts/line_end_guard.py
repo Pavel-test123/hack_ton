@@ -112,6 +112,7 @@ _DASH_RE = re.compile(r"(?P<dash>[—–])[ \t]+")
 _TRAILING_DASH_RE = re.compile(r"[ \t]*[—–][ \t]*$")
 _TRAILING_PUNCT_RE = re.compile(r"[\s.,;:!?»\"')\]]+$")
 _LAST_WORD_RE = re.compile(r"[А-Яа-яЁёA-Za-z]+(?:-[А-Яа-яЁёA-Za-z]+)*")
+_INITIALS_RE = re.compile(r"(?:[А-ЯЁA-Z]\.\s*){1,3}$")
 
 
 class LineEndGuard:
@@ -136,6 +137,8 @@ class LineEndGuard:
         """Проверяет, заканчивается ли строка служебным словом или тире."""
         stripped = text.strip()
         if not stripped:
+            return False
+        if _INITIALS_RE.search(stripped):
             return False
         cleaned = _TRAILING_PUNCT_RE.sub("", stripped)
         if cleaned.endswith(("—", "–")):

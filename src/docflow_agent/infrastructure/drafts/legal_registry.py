@@ -3,6 +3,7 @@
 import re
 from datetime import date as date_type
 from datetime import datetime
+from uuid import UUID
 
 from ...schemas.drafts.legal_context import LegalContext
 from ...schemas.drafts.legal_reference import LegalReference
@@ -59,6 +60,57 @@ class LegalRegistry:
             similar_acts=list(similar.values())[:12],
             notes=list(dict.fromkeys(notes)),
         )
+
+    async def attach_documents(
+        self,
+        context: LegalContext,
+        document_ids: list[UUID],
+    ) -> LegalContext:
+        """Добавляет выбранные пользователем документы как точные основания."""
+        if not document_ids:
+            return context
+
+        checks = list(context.references)
+        existing = {
+            check.matched_act.id
+            for check in checks
+            if check.matched_act is not None
+        }
+
+        async with self._database.session() as session:
+            repository = DocumentRepository(session)
+            for document_id in document_ids:
+                document = await repository.get(document_id)
+                if document is None:
+                    continue
+                act = self._from_document(
+                    document,
+                    score=1.0,
+                    match_type=RegistryMatchType.REGISTRY,
+                )
+                if act.id in existing:
+                    continue
+                existing.add(act.id)
+                checks.append(
+                    LegalReferenceCheck(
+                        reference=LegalReference(
+                            act_type=document.doc_type,
+                            date=(
+                                document.document_date.isoformat()
+                                if document.document_date
+                                else None
+                            ),
+                            number=document.number,
+                            title=document.title,
+                            raw=self._act_label(document),
+                        ),
+                        status=LegalReferenceStatus.FOUND,
+                        matched_act=act,
+                        note="Загруженный пользователем документ-основание.",
+                    )
+                )
+
+        return context.model_copy(update={"references": checks})
 
     async def _check_reference(
         self,
@@ -173,3 +225,11 @@ class LegalRegistry:
             or reference.act_type
             or "без реквизитов"
         )
+
+    def _act_label(self, document: Document) -> str:
+        parts = [
+            document.doc_type,
+            document.number,
+            f"«{document.title}»" if document.title else None,
+        ]
+        return " ".join(part for part in parts if part)

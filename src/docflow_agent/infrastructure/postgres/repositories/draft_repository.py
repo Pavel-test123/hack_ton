@@ -91,9 +91,8 @@ class DraftRepository:
             "title": title,
             "issuer": issuer,
             "version": version,
+            "pdf_path": pdf_path,
         }
-        if pdf_path is not None:
-            values["pdf_path"] = pdf_path
         stmt = (
             update(Draft)
             .where(Draft.id == draft_id)

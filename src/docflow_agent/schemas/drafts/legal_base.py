@@ -11,3 +11,4 @@ class LegalBase(BaseModel):
     number: str | None = None
     title: str | None = None
     source_url: str | None = None
+    verification: str | None = None

@@ -10,7 +10,6 @@ from starlette.websockets import WebSocketDisconnect
 
 from docflow_agent.api.drafts import router as drafts_router
 from docflow_agent.core.config import Settings
-from docflow_agent.core.token_service import TokenService
 from docflow_agent.domain.use_cases.generate_draft import GenerateDraftUseCase
 from docflow_agent.domain.use_cases.revise_draft import ReviseDraftUseCase
 
@@ -65,8 +64,6 @@ class FakeContainer:
     async def get(self, type_: type) -> Any:
         if type_ is Settings:
             return self.settings
-        if type_ is TokenService:
-            return TokenService(self.settings)
         if type_ is GenerateDraftUseCase:
             return FakeGenerate()
         if type_ is ReviseDraftUseCase:

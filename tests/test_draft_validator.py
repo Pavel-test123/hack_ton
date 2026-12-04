@@ -105,3 +105,71 @@ def test_validator_removes_questions_when_fields_are_filled() -> None:
     assert result.title == "О порядке предоставления субсидий"
     assert result.clauses[0].number == 1
     assert result.missing_fields == []
+
+
+def test_validator_drops_placeholder_content() -> None:
+    catalog = DraftTemplateCatalog()
+    profile = catalog.get_profile(DraftType.GOVERNMENT_RESOLUTION)
+    document = _template_document()
+    data = document.model_dump(mode="json")
+    data.update(
+        {
+            "document_type": DraftType.GOVERNMENT_RESOLUTION.value,
+            "title": "Придумай Сам",
+            "preamble": "В соответствии с Придумай Сам.",
+            "legal_bases": [{"title": "Придумай Сам"}],
+            "clauses": [
+                {
+                    "id": "clause-1",
+                    "number": 1,
+                    "text": "придумай сам",
+                }
+            ],
+        }
+    )
+    document = DraftDocument.model_validate(data)
+    request = DraftCreateRequest(
+        document_type=DraftType.GOVERNMENT_RESOLUTION,
+        prompt="Подготовь постановление о мерах поддержки.",
+    )
+
+    result = DraftValidator().apply(document, profile=profile, request=request)
+
+    assert result.title is None
+    assert result.preamble is None
+    assert result.legal_bases == []
+    assert result.clauses == []
+    assert {item.path for item in result.missing_fields} >= {
+        "/title",
+        "/clauses",
+        "/legal_bases",
+    }
+    assert any(
+        flag.code == "CONTENT_INSUFFICIENT" for flag in result.review_flags
+    )
+
+
+def test_validator_ignores_placeholder_request_fields() -> None:
+    catalog = DraftTemplateCatalog()
+    profile = catalog.get_profile(DraftType.GOVERNMENT_RESOLUTION)
+    document = _template_document()
+    request = DraftCreateRequest(
+        document_type=DraftType.GOVERNMENT_RESOLUTION,
+        prompt="Подготовь постановление о мерах поддержки.",
+        title="1",
+        legal_bases="Придумай Сам",
+        executor_name="1",
+        executor_phone="хз",
+        signer_name="тест",
+        signer_position="1",
+    )
+
+    result = DraftValidator().apply(document, profile=profile, request=request)
+
+    assert result.title is None
+    assert result.legal_bases == []
+    assert result.executor.full_name is None
+    assert result.executor.phone is None
+    assert result.signature_block.name is None
+    assert result.signature_block.position is None
+

@@ -658,6 +658,7 @@ function renderRecommendations() {
           ${escapeHtml(item.action)}
           ${targets.map((target) => `<span class="muted"> · ${escapeHtml(target)}</span>`).join("")}
           ${merged}
+          ${item.rationale ? `<p class="recommendation-rationale muted">${escapeHtml(item.rationale)}</p>` : ""}
         </li>`;
     })
     .join("");

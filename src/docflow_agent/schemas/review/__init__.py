@@ -33,6 +33,8 @@ from .parse_quality_mode import ParseQualityMode
 from .parse_quality_status import ParseQualityStatus
 from .recommendation import Recommendation
 from .recommendation_priority import RecommendationPriority
+from .recommendation_rewrite import RecommendationRewrite
+from .recommendation_rewrite_batch import RecommendationRewriteBatch
 from .recommendation_status import RecommendationStatus
 from .reference_batch import ReferenceBatch
 from .reference_batch_item import ReferenceBatchItem
@@ -96,6 +98,8 @@ __all__ = [
     "ParseQualityStatus",
     "Recommendation",
     "RecommendationPriority",
+    "RecommendationRewrite",
+    "RecommendationRewriteBatch",
     "RecommendationStatus",
     "ReferenceBatch",
     "ReferenceBatchItem",

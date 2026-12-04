@@ -84,6 +84,22 @@ class FakeRenderer:
         output_path.write_bytes(b"%PDF-1.4 test")
 
 
+class FakeEmptyGenerator:
+    def __init__(self, catalog: DraftTemplateCatalog) -> None:
+        self._catalog = catalog
+
+    async def generate(self, request, *, answers=None, legal_context=None):
+        template = self._catalog.get_template(request.document_type)
+        template.update(
+            {
+                "title": "Сватики Все",
+                "clauses": [],
+                "legal_bases": [{"title": "Придумай Сам"}],
+            }
+        )
+        return DraftDocument.model_validate(template)
+
+
 async def test_generate_use_case_stores_pdf_path(monkeypatch, tmp_path: Path) -> None:
     FakeRepo.created = None
     monkeypatch.setattr(generate_module, "DraftRepository", FakeRepo)
@@ -113,3 +129,44 @@ async def test_generate_use_case_stores_pdf_path(monkeypatch, tmp_path: Path) ->
     assert FakeRepo.created["pdf_path"] == str(tmp_path / f"{draft.id}.pdf")
     assert Path(FakeRepo.created["pdf_path"]).exists()
     assert FakeRepo.created["payload"]["stage"] == "draft"
+
+
+async def test_generate_use_case_skips_pdf_for_empty_draft(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    FakeRepo.created = None
+    monkeypatch.setattr(generate_module, "DraftRepository", FakeRepo)
+    catalog = DraftTemplateCatalog()
+    settings = Settings(
+        database_url="postgresql+asyncpg://u:p@localhost/db",
+        draft_storage_dir=tmp_path,
+        llm_enabled=True,
+        llm_api_key="test-key",
+    )
+    use_case = GenerateDraftUseCase(
+        FakeDatabase(),  # type: ignore[arg-type]
+        settings,
+        catalog,
+        FakeEmptyGenerator(catalog),  # type: ignore[arg-type]
+        DraftValidator(),
+        FakeRenderer(),  # type: ignore[arg-type]
+    )
+    request = DraftCreateRequest(
+        document_type=DraftType.GOVERNMENT_RESOLUTION,
+        prompt="Подготовь постановление о мерах поддержки.",
+    )
+
+    await use_case.execute(request)
+
+    assert FakeRepo.created is not None
+    assert FakeRepo.created["pdf_path"] is None
+    assert FakeRepo.created["status"] == "needs_input"
+    assert FakeRepo.created["payload"]["title"] is None
+    assert FakeRepo.created["payload"]["legal_bases"] == []
+    assert not list(tmp_path.glob("*.pdf"))
+    assert any(
+        flag["code"] == "DOCUMENT_NOT_RENDERABLE"
+        for flag in FakeRepo.created["payload"]["review_flags"]
+    )
+

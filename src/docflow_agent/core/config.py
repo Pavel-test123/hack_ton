@@ -30,8 +30,6 @@ class Settings(BaseSettings):
     debug: bool = False
     log_level: str = "INFO"
     api_token: str | None = None
-    auth_secret: str | None = None
-    auth_token_ttl_hours: int = 168
 
     # --- PostgreSQL (полнотекстовый поиск и метаданные) ---
     database_url: str = (

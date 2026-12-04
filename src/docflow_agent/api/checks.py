@@ -20,7 +20,6 @@ from ..core.exceptions.document_parse_error import DocumentParseError
 from ..core.exceptions.review_not_found import ReviewNotFound
 from ..core.exceptions.unsupported_document_format import UnsupportedDocumentFormat
 from ..core.logger import get_logger
-from ..core.token_service import TokenService
 from ..domain.use_cases.review_document import ReviewDocumentUseCase
 from ..infrastructure.postgres.models.review import Review
 from ..infrastructure.review.review_store import ReviewStore
@@ -128,12 +127,10 @@ async def check_ws(
         return
 
     settings = await container.get(Settings)
-    token_service = await container.get(TokenService)
     use_case = await container.get(ReviewDocumentUseCase)
     store = await container.get(ReviewStore)
 
-    identity = token_service.resolve(token)
-    if identity is None:
+    if settings.api_token and token != settings.api_token:
         await websocket.close(code=1008)
         return
 
@@ -156,7 +153,7 @@ async def check_ws(
             source_file=filename,
             progress=send_progress,
         )
-        await store.save(report, created_by=identity.username)
+        await store.save(report, created_by="api-user")
         await websocket.send_json(
             ReviewProgressEvent(
                 stage="done",

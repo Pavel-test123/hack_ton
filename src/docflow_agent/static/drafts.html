@@ -14,7 +14,6 @@
     </div>
     <div class="top-actions">
       <a class="back" href="/">← Документы</a>
-      <a class="back" href="/login">Войти</a>
       <span id="ws-status" class="ws-status">WS: выкл</span>
       <label class="token">
         <span>API-токен</span>
@@ -139,10 +138,17 @@
           </div>
         </div>
 
+        <div id="readiness" class="readiness hidden"></div>
+
         <details id="missing-block" class="block" open>
           <summary>Недостающие поля <span id="missing-count" class="count"></span></summary>
           <div id="missing-list" class="missing-list"></div>
           <button id="answers-btn" class="btn" type="button">Отправить ответы</button>
+        </details>
+
+        <details id="flags-block" class="block">
+          <summary>Замечания <span id="flags-count" class="count"></span></summary>
+          <div id="flags-list" class="flags-list"></div>
         </details>
 
         <details id="legal-block" class="block">

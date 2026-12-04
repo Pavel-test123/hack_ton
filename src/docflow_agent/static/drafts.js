@@ -45,12 +45,16 @@ const els = {
   badgeVersion: document.getElementById("badge-version"),
   badgeType: document.getElementById("badge-type"),
   draftTitle: document.getElementById("draft-title"),
+  readiness: document.getElementById("readiness"),
   pdfBtn: document.getElementById("pdf-btn"),
   jsonBtn: document.getElementById("json-btn"),
   missingBlock: document.getElementById("missing-block"),
   missingCount: document.getElementById("missing-count"),
   missingList: document.getElementById("missing-list"),
   answersBtn: document.getElementById("answers-btn"),
+  flagsBlock: document.getElementById("flags-block"),
+  flagsCount: document.getElementById("flags-count"),
+  flagsList: document.getElementById("flags-list"),
   legalBlock: document.getElementById("legal-block"),
   legalContext: document.getElementById("legal-context"),
   instruction: document.getElementById("instruction"),
@@ -402,6 +406,7 @@ function renderDraft() {
   els.empty.classList.toggle("hidden", Boolean(draft));
   els.draft.classList.toggle("hidden", !draft);
   if (!draft) {
+    els.readiness.classList.add("hidden");
     syncButtons();
     return;
   }
@@ -431,10 +436,38 @@ function renderDraft() {
     )
     .join("");
 
+  renderReviewFlags(draft.payload?.review_flags);
+  renderReadiness(draft);
   els.jsonView.textContent = JSON.stringify(draft.payload, null, 2);
   renderLegalContext(draft.payload?.legal_context);
   syncButtons();
   void loadPressReleases();
+}
+
+function renderReviewFlags(flags) {
+  const items = flags || [];
+  els.flagsCount.textContent = items.length ? `(${items.length})` : "";
+  els.flagsBlock.classList.toggle("hidden", items.length === 0);
+  els.flagsList.innerHTML = items
+    .map(
+      (flag) => `<div class="flag-item ${flag.resolved ? "resolved" : ""}">
+        <div class="flag-code">${escapeHtml(flag.code)}</div>
+        <div class="flag-message">${escapeHtml(flag.message)}</div>
+      </div>`
+    )
+    .join("");
+}
+
+function renderReadiness(draft) {
+  const ready = Boolean(draft?.pdf_url);
+  els.pdfBtn.textContent = ready ? "Скачать PDF" : "PDF не готов";
+  if (ready) {
+    els.readiness.classList.add("hidden");
+    return;
+  }
+  els.readiness.classList.remove("hidden");
+  els.readiness.textContent =
+    "PDF не сформирован: есть блокирующие замечания. Уточните предмет, пункты и правовое основание.";
 }
 
 function renderLegalContext(context) {

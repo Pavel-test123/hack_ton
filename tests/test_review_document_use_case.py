@@ -68,6 +68,11 @@ class _FakeReferenceReviewer:
         )
 
 
+class _PassthroughRecommendationWriter:
+    async def rewrite(self, recommendations, findings):
+        return recommendations
+
+
 class _FakeLoader:
     def __init__(self, document: ActDocument) -> None:
         self._document = document
@@ -109,6 +114,7 @@ def _use_case(document: ActDocument) -> ReviewDocumentUseCase:
         scorer=ReviewScorer(),
         recommendations=RecommendationBuilder(),
         reference_reviewer=_FakeReferenceReviewer(),
+        recommendation_writer=_PassthroughRecommendationWriter(),
     )
 
 
@@ -124,6 +130,7 @@ async def test_clean_document_is_ready_for_review() -> None:
     assert report.references[0].official_url.startswith(
         "https://publication.pravo.gov.ru/"
     )
+    assert report.recommendations == []
 
 
 @pytest.mark.asyncio

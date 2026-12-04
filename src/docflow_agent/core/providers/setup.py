@@ -8,6 +8,7 @@ from dishka import make_async_container as make_dishka_container
 from ...domain.analysis.heuristic_document_analyzer import HeuristicDocumentAnalyzer
 from ...domain.analysis.importance_classifier import ImportanceClassifier
 from ...domain.analysis.text_summarizer import TextSummarizer
+from ...domain.drafts.draft_readiness_checker import DraftReadinessChecker
 from ...domain.drafts.draft_validator import DraftValidator
 from ...domain.drafts.legal_basis_validator import LegalBasisValidator
 from ...domain.drafts.legal_context_resolver import LegalContextResolver
@@ -45,7 +46,6 @@ from ...domain.use_cases.generate_draft import GenerateDraftUseCase
 from ...domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
 from ...domain.use_cases.improve_draft_prompt import ImproveDraftPromptUseCase
 from ...domain.use_cases.ingest_document import IngestDocumentUseCase
-from ...domain.use_cases.login_user import LoginUserUseCase
 from ...domain.use_cases.review_document import ReviewDocumentUseCase
 from ...domain.use_cases.revise_draft import ReviseDraftUseCase
 from ...infrastructure.drafts.draft_generator import DraftGenerator
@@ -77,7 +77,6 @@ from ...schemas.review.requirements_document import RequirementsDocument
 from ..config import Settings, get_settings
 from ..retention_scheduler import PeriodicRetentionScheduler
 from ..scheduler import PeriodicSyncScheduler
-from ..token_service import TokenService
 
 
 class AppProvider(Provider):
@@ -88,18 +87,6 @@ class AppProvider(Provider):
     @provide(scope=Scope.APP)
     def settings(self) -> Settings:
         return self._settings
-
-    @provide(scope=Scope.APP)
-    def token_service(self, settings: Settings) -> TokenService:
-        return TokenService(settings)
-
-    @provide(scope=Scope.APP)
-    def login_user_use_case(
-        self,
-        database: Database,
-        token_service: TokenService,
-    ) -> LoginUserUseCase:
-        return LoginUserUseCase(database, token_service)
 
     @provide(scope=Scope.APP)
     async def http_client(self, settings: Settings) -> AsyncIterator[HttpClient]:
@@ -175,6 +162,10 @@ class AppProvider(Provider):
     @provide(scope=Scope.APP)
     def draft_validator(self) -> DraftValidator:
         return DraftValidator()
+
+    @provide(scope=Scope.APP)
+    def draft_readiness_checker(self) -> DraftReadinessChecker:
+        return DraftReadinessChecker()
 
     @provide(scope=Scope.APP)
     def draft_generator(
@@ -260,6 +251,7 @@ class AppProvider(Provider):
         renderer: DraftPdfRenderer,
         legal_resolver: LegalContextResolver,
         legal_validator: LegalBasisValidator,
+        readiness: DraftReadinessChecker,
     ) -> GenerateDraftUseCase:
         return GenerateDraftUseCase(
             database,
@@ -270,6 +262,7 @@ class AppProvider(Provider):
             renderer,
             legal_resolver,
             legal_validator,
+            readiness,
         )
 
     @provide(scope=Scope.APP)
@@ -283,6 +276,7 @@ class AppProvider(Provider):
         renderer: DraftPdfRenderer,
         legal_resolver: LegalContextResolver,
         legal_validator: LegalBasisValidator,
+        readiness: DraftReadinessChecker,
     ) -> ReviseDraftUseCase:
         return ReviseDraftUseCase(
             database,
@@ -293,6 +287,7 @@ class AppProvider(Provider):
             renderer,
             legal_resolver,
             legal_validator,
+            readiness,
         )
 
     @provide(scope=Scope.APP)

@@ -211,6 +211,35 @@ body {
 .act a { color: #9cc0ff; font-size: 11.5px; }
 .legal-notes { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
 
+.readiness {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--important);
+  background: rgba(255, 176, 32, 0.08);
+  color: var(--important);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.flags-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.flag-item {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--important);
+  border-radius: 10px;
+  padding: 9px 11px;
+}
+.flag-item.resolved { border-left-color: var(--informational); opacity: 0.75; }
+.flag-code {
+  color: var(--important);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.flag-item.resolved .flag-code { color: var(--informational); }
+.flag-message { margin-top: 4px; font-size: 12.5px; line-height: 1.45; }
+
 .press-controls {
   display: flex;
   align-items: center;

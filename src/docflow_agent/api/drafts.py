@@ -25,7 +25,6 @@ from ..core.config import Settings
 from ..core.exceptions.base import AppError
 from ..core.exceptions.drafts import DraftNotFound
 from ..core.logger import get_logger
-from ..core.token_service import TokenService
 from ..domain.use_cases.extract_draft_example import ExtractDraftExampleUseCase
 from ..domain.use_cases.generate_draft import GenerateDraftUseCase
 from ..domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
@@ -106,8 +105,8 @@ async def drafts_websocket(
         await websocket.close(code=1011)
         return
 
-    token_service = await container.get(TokenService)
-    if token_service.resolve(token) is None:
+    settings = await container.get(Settings)
+    if settings.api_token and token != settings.api_token:
         await websocket.close(code=1008)
         return
 

@@ -10,7 +10,6 @@ from fastapi.testclient import TestClient
 from docflow_agent.api.drafts import router as drafts_router
 from docflow_agent.core.config import Settings
 from docflow_agent.core.exceptions.unauthorized import Unauthorized
-from docflow_agent.core.token_service import TokenService
 from docflow_agent.domain.use_cases.generate_press_release import (
     GeneratePressReleaseUseCase,
 )
@@ -58,8 +57,6 @@ class FakeContainer:
     async def get(self, type_: type) -> Any:
         if type_ is Settings:
             return self.settings
-        if type_ is TokenService:
-            return TokenService(self.settings)
         if type_ is GeneratePressReleaseUseCase:
             return self.use_case
         raise LookupError(type_)

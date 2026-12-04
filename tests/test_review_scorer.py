@@ -121,10 +121,22 @@ def test_counts_and_recommendation_priorities() -> None:
     recommendations = RecommendationBuilder().build(findings)
 
     assert (counts.critical, counts.major, counts.minor, counts.info) == (1, 1, 1, 1)
+    assert len(recommendations) == 3
     assert recommendations[0].priority is RecommendationPriority.BLOCKING
     assert recommendations[1].priority is RecommendationPriority.IMPORTANT
     assert recommendations[2].priority is RecommendationPriority.MINOR
-    assert recommendations[3].priority is RecommendationPriority.QUESTION
+    assert all(
+        item.priority is not RecommendationPriority.QUESTION
+        for item in recommendations
+    )
+
+
+def test_info_findings_are_excluded_from_recommendations() -> None:
+    recommendations = RecommendationBuilder().build(
+        [_finding("F-INFO", severity=FindingSeverity.INFO)]
+    )
+
+    assert recommendations == []
 
 
 def test_recommendations_deduplicate_same_action_and_merge_targets() -> None:
@@ -132,13 +144,13 @@ def test_recommendations_deduplicate_same_action_and_merge_targets() -> None:
         _finding(
             "F-1",
             category=ReviewCategory.LEXICAL,
-            severity=FindingSeverity.INFO,
+            severity=FindingSeverity.MINOR,
             path="/preamble",
         ),
         _finding(
             "F-2",
             category=ReviewCategory.LEXICAL,
-            severity=FindingSeverity.INFO,
+            severity=FindingSeverity.MINOR,
             path="/clauses/1",
         ),
     ]

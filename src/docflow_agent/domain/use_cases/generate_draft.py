@@ -11,6 +11,7 @@ from ...infrastructure.postgres.database import Database
 from ...infrastructure.postgres.models.draft import Draft
 from ...infrastructure.postgres.repositories.draft_repository import DraftRepository
 from ...schemas.drafts.draft_create_request import DraftCreateRequest
+from ..drafts.draft_readiness_checker import DraftReadinessChecker
 from ..drafts.draft_validator import DraftValidator
 from ..drafts.legal_basis_validator import LegalBasisValidator
 from ..drafts.legal_context_resolver import LegalContextResolver
@@ -30,6 +31,7 @@ class GenerateDraftUseCase:
         renderer: DraftPdfRenderer,
         legal_resolver: LegalContextResolver | None = None,
         legal_validator: LegalBasisValidator | None = None,
+        readiness: DraftReadinessChecker | None = None,
     ) -> None:
         self._database = database
         self._settings = settings
@@ -39,6 +41,7 @@ class GenerateDraftUseCase:
         self._renderer = renderer
         self._legal_resolver = legal_resolver
         self._legal_validator = legal_validator
+        self._readiness = readiness or DraftReadinessChecker()
 
     async def execute(
         self,
@@ -75,12 +78,23 @@ class GenerateDraftUseCase:
         )
         if self._legal_validator is not None and legal_context is not None:
             document = self._legal_validator.apply(document, legal_context)
+        document, renderable = self._readiness.apply(document)
         status = "needs_input" if document.missing_fields else "ready"
 
         draft_id = uuid4()
-        pdf_path = (self._settings.draft_storage_dir / f"{draft_id}.pdf").resolve()
-        await emit_progress(progress, "render_pdf", 80, "Рендер PDF")
-        await asyncio.to_thread(self._renderer.render, document, pdf_path)
+        pdf_path_value: str | None = None
+        if renderable:
+            pdf_path = (self._settings.draft_storage_dir / f"{draft_id}.pdf").resolve()
+            await emit_progress(progress, "render_pdf", 80, "Рендер PDF")
+            await asyncio.to_thread(self._renderer.render, document, pdf_path)
+            pdf_path_value = str(pdf_path)
+        else:
+            await emit_progress(
+                progress,
+                "render_pdf",
+                80,
+                "PDF не сформирован: нужны уточнения",
+            )
 
         await emit_progress(progress, "save", 90, "Сохранение черновика")
         async with self._database.session() as session:
@@ -92,5 +106,5 @@ class GenerateDraftUseCase:
                 title=document.title,
                 issuer=document.issuer,
                 status=status,
-                pdf_path=str(pdf_path),
+                pdf_path=pdf_path_value,
             )

@@ -12,7 +12,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from .api.auth import router as auth_router
 from .api.checks import router as checks_router
 from .api.documents import router as documents_router
 from .api.drafts import router as drafts_router
@@ -72,7 +71,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(health_router)
-    app.include_router(auth_router)
     app.include_router(documents_router)
     app.include_router(drafts_router)
     app.include_router(checks_router)
@@ -86,9 +84,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/", include_in_schema=False)
     async def index() -> FileResponse:
         return FileResponse(static_dir / "index.html")
-
-    @app.get("/login", include_in_schema=False)
-    async def login_page() -> FileResponse:
-        return FileResponse(static_dir / "login.html")
 
     return app

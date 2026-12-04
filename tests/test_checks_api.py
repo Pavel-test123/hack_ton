@@ -13,7 +13,6 @@ from docflow_agent.api.depends import (
 )
 from docflow_agent.api.errors import register_exception_handlers
 from docflow_agent.core.config import Settings
-from docflow_agent.core.token_service import TokenService
 from docflow_agent.domain.use_cases.review_document import ReviewDocumentUseCase
 from docflow_agent.infrastructure.postgres.models.review import Review
 from docflow_agent.infrastructure.review.review_store import ReviewStore
@@ -137,8 +136,6 @@ class _FakeContainer:
             return self._store
         if type_ is Settings:
             return self._settings
-        if type_ is TokenService:
-            return TokenService(self._settings)
         raise LookupError(type_)
 
 

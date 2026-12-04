@@ -24,7 +24,11 @@ class RecommendationBuilder:
 
     def build(self, findings: list[ReviewFinding]) -> list[Recommendation]:
         ordered = sorted(
-            findings,
+            (
+                finding
+                for finding in findings
+                if finding.severity is not FindingSeverity.INFO
+            ),
             key=lambda item: _ORDER.get(item.severity, 9),
         )
         groups: dict[tuple[RecommendationPriority, str, bool], list[ReviewFinding]] = {}

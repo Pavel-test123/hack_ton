@@ -86,3 +86,89 @@ def test_validator_flags_missing_legal_basis() -> None:
         flag.code == "LEGAL_BASIS_NOT_FOUND" for flag in result.review_flags
     )
     assert any(item.path == "/legal_bases" for item in result.missing_fields)
+
+
+def _document_with_bases(bases: list[dict]) -> DraftDocument:
+    template = DraftTemplateCatalog().get_template(DraftType.GOVERNMENT_RESOLUTION)
+    template.update(
+        {
+            "title": "О защите информации",
+            "legal_bases": bases,
+        }
+    )
+    return DraftDocument.model_validate(template)
+
+
+def test_unverified_user_basis_is_dropped_and_flagged() -> None:
+    document = _document_with_bases([{"title": "Придумай Сам"}])
+    context = LegalContext(
+        references=[
+            LegalReferenceCheck(
+                reference=LegalReference(raw="Придумай Сам"),
+                status=LegalReferenceStatus.NOT_FOUND,
+            )
+        ]
+    )
+
+    result = LegalBasisValidator().apply(document, context)
+
+    assert result.legal_bases == []
+    codes = {flag.code for flag in result.review_flags}
+    assert "LEGAL_BASIS_UNVERIFIED" in codes
+    assert "NO_VERIFIED_LEGAL_BASIS" in codes
+    assert any(item.path == "/legal_bases" for item in result.missing_fields)
+
+
+def test_exact_found_act_is_added_when_llm_omits_bases() -> None:
+    document = _document_with_bases([])
+    context = LegalContext(
+        references=[
+            LegalReferenceCheck(
+                reference=LegalReference(
+                    act_type="Федеральный закон",
+                    number="149-ФЗ",
+                ),
+                status=LegalReferenceStatus.FOUND,
+                matched_act=_act(),
+            )
+        ]
+    )
+
+    result = LegalBasisValidator().apply(document, context)
+
+    assert len(result.legal_bases) == 1
+    assert result.legal_bases[0].number == "149-ФЗ"
+    assert result.legal_bases[0].verification == "registry"
+    assert result.legal_bases[0].source_url == _act().source_url
+    assert not any(
+        item.path == "/legal_bases" for item in result.missing_fields
+    )
+
+
+def test_exact_match_wins_over_semantic_duplicate() -> None:
+    exact = _act()
+    semantic_duplicate = exact.model_copy(
+        update={
+            "match_type": RegistryMatchType.SEMANTIC,
+            "score": 0.8,
+        }
+    )
+    context = LegalContext(
+        references=[
+            LegalReferenceCheck(
+                reference=LegalReference(number="149-ФЗ"),
+                status=LegalReferenceStatus.FOUND,
+                matched_act=exact,
+            )
+        ],
+        similar_acts=[semantic_duplicate],
+    )
+
+    result = LegalBasisValidator().apply(_document(), context)
+
+    assert result.legal_bases[0].verification == "registry"
+    assert all(
+        flag.code != "LEGAL_BASIS_SIMILAR_FOUND" for flag in result.review_flags
+    )
+
+

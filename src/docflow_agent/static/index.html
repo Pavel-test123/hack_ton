@@ -14,6 +14,7 @@
     </div>
     <div class="top-actions">
       <a class="btn" href="/api/v1/checks/ui">Проверка PDF</a>
+      <a class="btn" href="/login">Войти</a>
       <label class="token">
         <span>API-токен</span>
         <input id="token" type="password" autocomplete="off" spellcheck="false">
@@ -46,8 +47,22 @@
         <option value="technical">Технический</option>
         <option value="other">Иной</option>
       </select>
+      <select id="source" class="select" aria-label="Источник">
+        <option value="">Любой источник</option>
+        <option value="pravo.gov.ru">publication.pravo.gov.ru</option>
+        <option value="government.ru">government.ru</option>
+      </select>
+      <select id="analysis-status" class="select" aria-label="Статус анализа">
+        <option value="">Любой статус</option>
+        <option value="done">Анализ завершён</option>
+        <option value="pending">Ожидает анализа</option>
+        <option value="failed">Ошибка анализа</option>
+      </select>
+      <label class="date-filter">С даты <input id="date-from" type="date"></label>
+      <label class="date-filter">По дату <input id="date-to" type="date"></label>
       <button id="sync" class="btn btn-accent">Синхронизировать</button>
       <button id="analyze" class="btn">Анализировать</button>
+      <button id="reanalyze" class="btn">Пересчитать важность</button>
     </section>
 
     <div id="status" class="status" role="status"></div>
@@ -64,7 +79,27 @@
     </section>
 
     <section id="list" class="grid" aria-live="polite"></section>
+
+    <section id="pagination" class="pagination">
+      <button id="prev-page" class="btn" type="button">← Назад</button>
+      <span id="page-info" class="muted"></span>
+      <button id="next-page" class="btn" type="button">Вперёд →</button>
+    </section>
   </main>
+
+  <dialog id="text-editor" class="editor-dialog">
+    <div class="editor-head">
+      <h2>Редактирование текста</h2>
+      <button id="editor-close" class="btn btn-small" type="button">×</button>
+    </div>
+    <p id="editor-title" class="muted"></p>
+    <textarea id="editor-text" rows="18" spellcheck="false"></textarea>
+    <div id="editor-status" class="status" role="status"></div>
+    <div class="editor-actions">
+      <button id="editor-save" class="btn btn-accent" type="button">Сохранить</button>
+      <button id="editor-cancel" class="btn" type="button">Отмена</button>
+    </div>
+  </dialog>
 
   <template id="card-template">
     <article class="card">

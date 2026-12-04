@@ -45,11 +45,15 @@ from .requirement_check import RequirementCheck
 from .requirement_status import RequirementStatus
 from .requirements_document import RequirementsDocument
 from .requirements_report import RequirementsReport
+from .review_approval_request import ReviewApprovalRequest
+from .review_approval_status import ReviewApprovalStatus
 from .review_category import ReviewCategory
 from .review_counts import ReviewCounts
 from .review_coverage import ReviewCoverage
 from .review_document import ReviewDocument
 from .review_finding import ReviewFinding
+from .review_list import ReviewList
+from .review_list_item import ReviewListItem
 from .review_progress_event import ReviewProgressEvent
 from .review_report import ReviewReport
 from .review_score import ReviewScore
@@ -104,11 +108,15 @@ __all__ = [
     "RequirementStatus",
     "RequirementsDocument",
     "RequirementsReport",
+    "ReviewApprovalRequest",
+    "ReviewApprovalStatus",
     "ReviewCategory",
     "ReviewCoverage",
     "ReviewCounts",
     "ReviewDocument",
     "ReviewFinding",
+    "ReviewList",
+    "ReviewListItem",
     "ReviewProgressEvent",
     "ReviewReport",
     "ReviewScore",

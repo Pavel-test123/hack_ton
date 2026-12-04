@@ -82,6 +82,62 @@ main { padding: 22px 28px 48px; max-width: 1440px; margin: 0 auto; }
   font-size: 14px;
 }
 .search { flex: 1 1 320px; }
+.date-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.date-filter input {
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+}
+.btn-small { padding: 7px 10px; font-size: 12.5px; }
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 20px;
+}
+.pagination .muted { color: var(--muted); font-size: 13px; }
+
+.editor-dialog {
+  width: min(900px, calc(100vw - 40px));
+  max-height: calc(100vh - 60px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  background: var(--panel);
+  color: var(--text);
+}
+.editor-dialog::backdrop { background: rgba(4, 9, 20, 0.72); }
+.editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.editor-head h2 { margin: 0; font-size: 18px; }
+.editor-dialog textarea {
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #0b1222;
+  color: var(--text);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.editor-actions { display: flex; gap: 10px; margin-top: 10px; }
 
 .btn {
   padding: 10px 14px;

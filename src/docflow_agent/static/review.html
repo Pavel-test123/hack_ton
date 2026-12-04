@@ -15,6 +15,7 @@
     </div>
     <div class="top-actions">
       <a class="btn" href="/">Документы</a>
+      <a class="btn" href="/login">Войти</a>
       <label class="token">
         <span>API-токен</span>
         <input id="token" type="password" autocomplete="off" spellcheck="false">
@@ -41,7 +42,40 @@
       </div>
     </section>
 
+    <section class="panel history-panel">
+      <div class="panel-head">
+        <div>
+          <h2>История проверок</h2>
+          <p id="history-count" class="muted">Загрузка...</p>
+        </div>
+        <button id="history-refresh" class="btn btn-small" type="button">Обновить</button>
+      </div>
+      <div id="history-filters" class="history-filters"></div>
+      <div id="history" class="history-list">
+        <div class="empty">Сохранённых проверок пока нет</div>
+      </div>
+      <div class="history-footer">
+        <button id="history-more" class="btn btn-small" type="button" hidden>
+          Показать ещё
+        </button>
+      </div>
+    </section>
+
     <section id="summary" class="summary-grid" hidden></section>
+
+    <section id="approval-panel" class="panel approval-panel" hidden>
+      <div class="panel-head">
+        <h2>Решение по проверке</h2>
+        <span id="approval-badge" class="badge"></span>
+      </div>
+      <p id="approval-meta" class="muted"></p>
+      <textarea id="approval-comment" rows="3"
+        placeholder="Комментарий к решению (необязательно)"></textarea>
+      <div class="approval-actions">
+        <button id="approve-btn" class="btn btn-accent" type="button">Подтвердить</button>
+        <button id="reject-btn" class="btn" type="button">Отклонить</button>
+      </div>
+    </section>
 
     <section id="references-panel" class="panel" hidden>
       <h2>Ссылки на документы</h2>

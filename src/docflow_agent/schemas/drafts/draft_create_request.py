@@ -28,3 +28,8 @@ class DraftCreateRequest(BaseModel):
     legal_bases: str | None = Field(default=None, max_length=10000)
     attachments_note: str | None = Field(default=None, max_length=10000)
     extra_requirements: str | None = Field(default=None, max_length=10000)
+    example_text: str | None = Field(
+        default=None,
+        max_length=30000,
+        description="Текст примера документа для стиля и структуры.",
+    )

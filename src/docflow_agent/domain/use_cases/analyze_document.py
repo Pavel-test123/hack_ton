@@ -45,12 +45,18 @@ class AnalyzeDocumentUseCase:
             analysis = await self._build_analysis(document)
             return await repository.save_analysis(document_id, analysis)
 
-    async def analyze_pending(self, *, limit: int = 100) -> AnalysisStats:
-        """Обрабатывает документы, у которых ещё нет анализа."""
+    async def analyze_pending(
+        self,
+        *,
+        limit: int = 100,
+        force: bool = False,
+    ) -> AnalysisStats:
+        """Обрабатывает документы без анализа или все при force=True."""
         stats = AnalysisStats()
         async with self._database.session() as session:
-            documents = await DocumentRepository(session).list_pending_analysis(
-                limit=limit
+            documents = await DocumentRepository(session).list_for_analysis(
+                limit=limit,
+                force=force,
             )
         stats.processed = len(documents)
 

@@ -14,6 +14,8 @@
     </div>
     <div class="top-actions">
       <a class="back" href="/">← Документы</a>
+      <a class="back" href="/login">Войти</a>
+      <span id="ws-status" class="ws-status">WS: выкл</span>
       <label class="token">
         <span>API-токен</span>
         <input id="token" type="password" autocomplete="off" spellcheck="false">
@@ -43,9 +45,26 @@
         </div>
 
         <div class="field">
-          <label for="prompt">Что должно быть в документе <span class="req">*</span></label>
+          <div class="field-head">
+            <label for="prompt">Что должно быть в документе <span class="req">*</span></label>
+            <button id="improve-btn" class="btn btn-small" type="button">Улучшить запрос</button>
+          </div>
           <textarea id="prompt" rows="5" required
             placeholder="Опиши суть поручения: что утвердить, кого касается, какие сроки, суммы и ограничения известны."></textarea>
+          <small id="improve-status" class="hint"></small>
+        </div>
+
+        <div class="field">
+          <label for="example-file">Пример документа для стиля и структуры</label>
+          <input id="example-file" type="file" accept=".pdf,.docx,.txt,.md">
+          <div class="example-row">
+            <small id="example-hint" class="hint">
+              PDF, DOCX, TXT или MD. Факты из примера не переносятся в проект.
+            </small>
+            <button id="example-clear" class="btn btn-small" type="button" hidden>
+              Убрать пример
+            </button>
+          </div>
         </div>
 
         <div class="field">
@@ -98,6 +117,10 @@
     <section class="panel result">
       <h2>2. Результат</h2>
       <div id="status" class="status" role="status"></div>
+      <div id="gen-progress" class="gen-progress hidden">
+        <div class="gen-bar"><div id="gen-bar-fill" class="gen-bar-fill"></div></div>
+        <div id="gen-label" class="gen-label"></div>
+      </div>
       <div id="empty" class="empty">Заполни форму и нажми «Сгенерировать проект».</div>
 
       <div id="draft" class="draft hidden">
@@ -126,6 +149,29 @@
           <summary>Проверка правовых оснований</summary>
           <div id="legal-context" class="legal-context"></div>
         </details>
+
+        <div class="block">
+          <h3>Пресс-релиз</h3>
+          <div class="press-controls">
+            <select id="press-tone">
+              <option value="official">Официальный</option>
+              <option value="social">Для соцсетей</option>
+            </select>
+            <button id="press-generate" class="btn" type="button">
+              Подготовить
+            </button>
+            <button id="press-copy" class="btn" type="button" disabled>
+              Копировать
+            </button>
+          </div>
+          <textarea id="press-instruction" rows="2"
+            placeholder="Пожелания к релизу, если нужны (необязательно)."></textarea>
+          <small id="press-hint" class="hint">
+            Релиз собирается только из фактов черновика. При доработке проекта
+            релиз помечается как устаревший.
+          </small>
+          <div id="press-list" class="press-list"></div>
+        </div>
 
         <div class="block">
           <h3>Доработка</h3>

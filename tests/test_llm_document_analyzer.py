@@ -86,8 +86,9 @@ async def test_critical_without_evidence_is_downgraded() -> None:
     )
 
     assert result.importance is ImportanceLevel.IMPORTANT
-    assert result.importance_score == 84
+    assert result.importance_score == 95
     assert "critical понижен" in result.importance_reason
+    assert "score сохранён" in result.importance_reason
 
 
 @pytest.mark.asyncio

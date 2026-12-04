@@ -48,7 +48,11 @@ DRAFT_SYSTEM_PROMPT = """Ты — помощник по подготовке п�
 - используй формулировки «В соответствии с ...», «Установить, что ...», \
 «Определить ...», «Поручить ...», «Контроль за исполнением ... возложить на ...»;
 - избегай разговорных оборотов, публицистики и оценочных суждений;
-- точные цитаты допускаются только в source_facts с кавычками и ссылкой."""
+- точные цитаты допускаются только в source_facts с кавычками и ссылкой.
+
+Если пользователь приложил пример документа, используй его только как образец \
+структуры, стиля и оформления. Не переноси из примера факты, суммы, сроки, \
+фамилии, номера и поручения, если они не относятся к текущему запросу."""
 
 
 def _legal_context_block(legal_context: LegalContext | None) -> list[str]:
@@ -79,9 +83,21 @@ def build_draft_generation_prompt(
         "Шаблон JSON, который нужно заполнить:",
         json.dumps(template, ensure_ascii=False, indent=2),
         "Ответы пользователя:",
-        request.model_dump_json(exclude_none=True, indent=2),
+        request.model_dump_json(
+            exclude_none=True,
+            exclude={"example_text"},
+            indent=2,
+        ),
         *_legal_context_block(legal_context),
     ]
+    if request.example_text:
+        parts.extend(
+            [
+                "Пример документа для стиля и структуры "
+                "(не источник фактов и поручений):",
+                request.example_text,
+            ]
+        )
     if answers:
         parts.extend(
             [

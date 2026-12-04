@@ -1,5 +1,6 @@
 """HTTP API документов."""
 
+from datetime import date
 from typing import Annotated
 from uuid import UUID
 
@@ -18,7 +19,12 @@ from ..domain.analysis.importance_type import ImportanceType
 from ..domain.use_cases.analyze_document import AnalyzeDocumentUseCase
 from ..infrastructure.postgres.repositories.document_repository import DocumentRepository
 from ..schemas.analysis import AnalysisResult
-from ..schemas.document import DocumentDetail, DocumentList, SyncResult
+from ..schemas.document import (
+    DocumentDetail,
+    DocumentList,
+    DocumentTextUpdate,
+    SyncResult,
+)
 
 router = APIRouter(prefix="/api/v1/documents", tags=["documents"])
 
@@ -33,6 +39,11 @@ async def list_documents(
     region: str | None = None,
     importance: ImportanceLevel | None = None,
     importance_type: ImportanceType | None = None,
+    q: Annotated[str | None, Query(max_length=500)] = None,
+    authority: Annotated[str | None, Query(max_length=512)] = None,
+    analysis_status: Annotated[str | None, Query(max_length=32)] = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
 ) -> DocumentList:
     documents, total = await repo.list(
         limit=limit,
@@ -41,8 +52,21 @@ async def list_documents(
         region=region,
         importance=importance.value if importance else None,
         importance_type=importance_type.value if importance_type else None,
+        query=q,
+        authority=authority,
+        analysis_status=analysis_status,
+        date_from=date_from,
+        date_to=date_to,
     )
     return DocumentList(items=documents, total=total, limit=limit, offset=offset)
+
+
+@router.get("/stats")
+async def document_stats(
+    repo: Annotated[DocumentRepository, Depends(get_repository)],
+    _user: Annotated[str, Depends(get_current_user)],
+) -> dict[str, int]:
+    return await repo.statistics()
 
 
 @router.post("/analyze-pending", response_model=AnalysisResult)
@@ -50,8 +74,9 @@ async def analyze_pending_documents(
     use_case: Annotated[AnalyzeDocumentUseCase, Depends(get_analysis_use_case)],
     _user: Annotated[str, Depends(get_current_user)],
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
+    force: Annotated[bool, Query()] = False,
 ) -> AnalysisResult:
-    stats = await use_case.analyze_pending(limit=limit)
+    stats = await use_case.analyze_pending(limit=limit, force=force)
     return AnalysisResult(**stats.as_dict())
 
 
@@ -62,6 +87,19 @@ async def analyze_document(
     _user: Annotated[str, Depends(get_current_user)],
 ) -> DocumentDetail:
     document = await use_case.analyze(document_id)
+    if document is None:
+        raise DocumentNotFound()
+    return DocumentDetail.model_validate(document)
+
+
+@router.patch("/{document_id}/text", response_model=DocumentDetail)
+async def update_document_text(
+    document_id: UUID,
+    request: DocumentTextUpdate,
+    repo: Annotated[DocumentRepository, Depends(get_repository)],
+    _user: Annotated[str, Depends(get_current_user)],
+) -> DocumentDetail:
+    document = await repo.update_text(document_id, request.text)
     if document is None:
         raise DocumentNotFound()
     return DocumentDetail.model_validate(document)

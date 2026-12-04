@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     debug: bool = False
     log_level: str = "INFO"
     api_token: str | None = None
+    auth_secret: str | None = None
+    auth_token_ttl_hours: int = 168
+    auth_registration_enabled: bool = True
 
     # --- PostgreSQL (полнотекстовый поиск и метаданные) ---
     database_url: str = (
@@ -48,6 +51,12 @@ class Settings(BaseSettings):
     # --- Сгенерированные проекты актов ---
     draft_storage_dir: Path = Field(default=Path("data/generated"))
     draft_font_path: str | None = None
+
+    # --- Срок хранения отчётов и черновиков ---
+    retention_enabled: bool = True
+    review_retention_days: int = 90
+    draft_retention_days: int = 90
+    retention_check_interval_seconds: int = 86_400
 
     # --- Парсер pravo.gov.ru ---
     pravo_base_url: str = "http://publication.pravo.gov.ru"

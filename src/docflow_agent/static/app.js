@@ -21,6 +21,11 @@ const state = {
   documents: [],
   token: localStorage.getItem("docflow_token") || "dev-token",
   loading: false,
+  page: 1,
+  pageSize: 20,
+  total: 0,
+  stats: null,
+  editing: null,
   ws: null,
   wsConnected: false,
 };
@@ -33,9 +38,25 @@ const els = {
   search: document.getElementById("search"),
   importance: document.getElementById("importance"),
   type: document.getElementById("type"),
+  source: document.getElementById("source"),
+  analysisStatus: document.getElementById("analysis-status"),
+  dateFrom: document.getElementById("date-from"),
+  dateTo: document.getElementById("date-to"),
+  reanalyze: document.getElementById("reanalyze"),
   stats: document.getElementById("stats"),
   status: document.getElementById("status"),
   list: document.getElementById("list"),
+  prevPage: document.getElementById("prev-page"),
+  nextPage: document.getElementById("next-page"),
+  pageInfo: document.getElementById("page-info"),
+  pagination: document.getElementById("pagination"),
+  editor: document.getElementById("text-editor"),
+  editorTitle: document.getElementById("editor-title"),
+  editorText: document.getElementById("editor-text"),
+  editorStatus: document.getElementById("editor-status"),
+  editorSave: document.getElementById("editor-save"),
+  editorCancel: document.getElementById("editor-cancel"),
+  editorClose: document.getElementById("editor-close"),
   wsStatus: document.getElementById("ws-status"),
   wsConnect: document.getElementById("ws-connect"),
   wsClear: document.getElementById("ws-clear"),
@@ -65,7 +86,7 @@ function setStatus(message, isError = false) {
 
 function setBusy(busy) {
   state.loading = busy;
-  for (const button of [els.refresh, els.sync, els.analyze]) {
+  for (const button of [els.refresh, els.sync, els.analyze, els.reanalyze]) {
     button.disabled = busy;
   }
 }
@@ -213,12 +234,25 @@ async function api(path, options = {}) {
     "X-API-Token": state.token,
     ...(options.headers || {}),
   };
+  if (
+    options.body &&
+    !(options.body instanceof FormData) &&
+    !headers["Content-Type"]
+  ) {
+    headers["Content-Type"] = "application/json";
+  }
   const response = await fetch(path, { ...options, headers });
   if (!response.ok) {
     let message = `HTTP ${response.status}`;
     try {
       const data = await response.json();
-      message = data.message || data.detail || message;
+      if (Array.isArray(data.detail)) {
+        message = data.detail
+          .map((item) => `${(item.loc || []).join(".")}: ${item.msg}`)
+          .join("; ");
+      } else {
+        message = data.message || data.detail || message;
+      }
     } catch {
       // ignore non-json errors
     }
@@ -230,18 +264,51 @@ async function api(path, options = {}) {
   return response.json();
 }
 
+function buildQuery() {
+  const params = new URLSearchParams({
+    limit: String(state.pageSize),
+    offset: String((state.page - 1) * state.pageSize),
+  });
+  const filters = [
+    ["q", els.search.value.trim()],
+    ["importance", els.importance.value],
+    ["importance_type", els.type.value],
+    ["source", els.source.value],
+    ["analysis_status", els.analysisStatus.value],
+    ["date_from", els.dateFrom.value],
+    ["date_to", els.dateTo.value],
+  ];
+  for (const [key, value] of filters) {
+    if (value) params.set(key, value);
+  }
+  return params;
+}
+
 async function load() {
   setBusy(true);
   setStatus("Загружаю документы...");
   try {
-    const [health, documents] = await Promise.all([
+    const params = buildQuery();
+    const [health, documents, stats] = await Promise.all([
       api("/health"),
-      api("/api/v1/documents?limit=200"),
+      api(`/api/v1/documents?${params.toString()}`),
+      api("/api/v1/documents/stats"),
     ]);
     state.documents = documents.items || [];
-    setStatus(`API: ${health.status} · документов: ${documents.total}`);
+    state.total = documents.total || 0;
+    state.stats = stats;
+    const pages = Math.max(1, Math.ceil(state.total / state.pageSize));
+    if (state.page > pages) {
+      state.page = pages;
+      await load();
+      return;
+    }
+    setStatus(
+      `API: ${health.status} · найдено документов: ${state.total} · страница ${state.page} из ${pages}`
+    );
     renderStats();
     renderList();
+    renderPagination();
   } catch (error) {
     setStatus(`Ошибка: ${error.message}`, true);
     els.list.innerHTML = '<div class="empty">Не удалось загрузить документы</div>';
@@ -251,19 +318,16 @@ async function load() {
 }
 
 function renderStats() {
-  const docs = state.documents;
-  const count = (value) => docs.filter((doc) => doc.importance === value).length;
-  const withText = docs.filter((doc) => !doc.needs_ocr).length;
-  const done = docs.filter((doc) => doc.analysis_status === "done").length;
-  const stats = [
-    ["Всего документов", docs.length],
-    ["Критических", count("critical")],
-    ["Важных", count("important")],
-    ["Информационных", count("informational")],
-    ["С полным текстом", withText],
-    ["Анализ завершён", done],
+  const stats = state.stats || {};
+  const cards = [
+    ["Всего документов", stats.total ?? 0],
+    ["Критических", stats.critical ?? 0],
+    ["Важных", stats.important ?? 0],
+    ["Информационных", stats.informational ?? 0],
+    ["С полным текстом", stats.with_text ?? 0],
+    ["Анализ завершён", stats.analyzed ?? 0],
   ];
-  els.stats.innerHTML = stats
+  els.stats.innerHTML = cards
     .map(
       ([label, value]) => `
         <div class="stat">
@@ -274,36 +338,12 @@ function renderStats() {
     .join("");
 }
 
-function normalized(value) {
-  return String(value ?? "").toLowerCase();
-}
-
-function filteredDocuments() {
-  const query = normalized(els.search.value.trim());
-  const importance = els.importance.value;
-  const type = els.type.value;
-  return state.documents
-    .filter((doc) => {
-      if (importance && doc.importance !== importance) return false;
-      if (type && doc.importance_type !== type) return false;
-      if (!query) return true;
-      const haystack = [
-        doc.title,
-        doc.number,
-        doc.authority,
-        doc.doc_type,
-        doc.short_summary,
-        doc.detailed_summary,
-      ]
-        .map(normalized)
-        .join(" ");
-      return haystack.includes(query);
-    })
-    .sort((a, b) => {
-      const score = (b.importance_score ?? 0) - (a.importance_score ?? 0);
-      if (score !== 0) return score;
-      return String(b.publish_date || "").localeCompare(String(a.publish_date || ""));
-    });
+function renderPagination() {
+  const pages = Math.max(1, Math.ceil(state.total / state.pageSize));
+  els.pagination.hidden = state.total === 0;
+  els.pageInfo.textContent = `Страница ${state.page} из ${pages} · документов: ${state.total}`;
+  els.prevPage.disabled = state.page <= 1;
+  els.nextPage.disabled = state.page >= pages;
 }
 
 function renderDetailed(text) {
@@ -339,7 +379,7 @@ function renderDetailed(text) {
 }
 
 function renderList() {
-  const documents = filteredDocuments();
+  const documents = state.documents;
   if (!documents.length) {
     els.list.innerHTML = '<div class="empty">Ничего не найдено</div>';
     return;
@@ -368,6 +408,7 @@ function renderList() {
         doc.file_url
           ? `<a href="${escapeHtml(doc.file_url)}" target="_blank" rel="noopener">PDF</a>`
           : "",
+        `<button class="btn btn-small edit-text" type="button" data-document-id="${escapeHtml(doc.id)}">Редактировать текст</button>`,
       ]
         .filter(Boolean)
         .join("");
@@ -397,6 +438,58 @@ function renderList() {
         </article>`;
     })
     .join("");
+
+  for (const button of els.list.querySelectorAll(".edit-text")) {
+    button.addEventListener("click", () => openTextEditor(button.dataset.documentId));
+  }
+}
+
+async function openTextEditor(documentId) {
+  if (!documentId) return;
+  state.editing = documentId;
+  els.editorStatus.textContent = "Загружаю полный текст...";
+  els.editorTitle.textContent = "";
+  els.editorText.value = "";
+  els.editor.showModal();
+  try {
+    const document = await api(`/api/v1/documents/${documentId}`);
+    els.editorTitle.textContent = document.title;
+    els.editorText.value = document.text || "";
+    els.editorStatus.textContent = document.needs_ocr
+      ? "OCR не выполнялся: проверьте и при необходимости исправьте текст."
+      : "После сохранения анализ будет сброшен в «ожидает анализа».";
+  } catch (error) {
+    els.editorStatus.textContent = `Ошибка: ${error.message}`;
+  }
+}
+
+function closeTextEditor() {
+  state.editing = null;
+  els.editor.close();
+}
+
+async function saveText() {
+  if (!state.editing) return;
+  const text = els.editorText.value.trim();
+  if (!text) {
+    els.editorStatus.textContent = "Текст не может быть пустым.";
+    return;
+  }
+  els.editorSave.disabled = true;
+  els.editorStatus.textContent = "Сохраняю текст...";
+  try {
+    await api(`/api/v1/documents/${state.editing}/text`, {
+      method: "PATCH",
+      body: JSON.stringify({ text }),
+    });
+    closeTextEditor();
+    await load();
+    setStatus("Текст сохранён. Документ ожидает повторного анализа.");
+  } catch (error) {
+    els.editorStatus.textContent = `Ошибка: ${error.message}`;
+  } finally {
+    els.editorSave.disabled = false;
+  }
 }
 
 async function runAction(path, label, wsPayload) {
@@ -425,10 +518,41 @@ els.token.addEventListener("change", () => {
   load();
   connectWs();
 });
+let searchTimer = null;
 els.refresh.addEventListener("click", load);
-els.search.addEventListener("input", renderList);
-els.importance.addEventListener("change", renderList);
-els.type.addEventListener("change", renderList);
+els.search.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    state.page = 1;
+    load();
+  }, 350);
+});
+for (const element of [
+  els.importance,
+  els.type,
+  els.source,
+  els.analysisStatus,
+  els.dateFrom,
+  els.dateTo,
+]) {
+  element.addEventListener("change", () => {
+    state.page = 1;
+    load();
+  });
+}
+els.prevPage.addEventListener("click", () => {
+  if (state.page > 1) {
+    state.page -= 1;
+    load();
+  }
+});
+els.nextPage.addEventListener("click", () => {
+  const pages = Math.max(1, Math.ceil(state.total / state.pageSize));
+  if (state.page < pages) {
+    state.page += 1;
+    load();
+  }
+});
 els.sync.addEventListener("click", () =>
   runAction("/api/v1/documents/sync", "Синхронизация", { action: "sync" })
 );
@@ -438,6 +562,18 @@ els.analyze.addEventListener("click", () =>
     limit: 100,
   })
 );
+els.reanalyze.addEventListener("click", () => {
+  if (confirm("Пересчитать важность и сводки для всех документов через LLM?")) {
+    runAction(
+      "/api/v1/documents/analyze-pending?limit=500&force=true",
+      "Пересчёт важности",
+      null
+    );
+  }
+});
+els.editorSave.addEventListener("click", saveText);
+els.editorCancel.addEventListener("click", closeTextEditor);
+els.editorClose.addEventListener("click", closeTextEditor);
 els.wsConnect.addEventListener("click", () => {
   if (state.wsConnected) {
     state.ws?.close();

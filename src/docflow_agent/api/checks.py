@@ -20,20 +20,77 @@ from ..core.exceptions.document_parse_error import DocumentParseError
 from ..core.exceptions.review_not_found import ReviewNotFound
 from ..core.exceptions.unsupported_document_format import UnsupportedDocumentFormat
 from ..core.logger import get_logger
+from ..core.token_service import TokenService
 from ..domain.use_cases.review_document import ReviewDocumentUseCase
+from ..infrastructure.postgres.models.review import Review
 from ..infrastructure.review.review_store import ReviewStore
+from ..schemas.drafts.draft_type import DraftType
+from ..schemas.review.review_approval_request import ReviewApprovalRequest
+from ..schemas.review.review_approval_status import ReviewApprovalStatus
+from ..schemas.review.review_counts import ReviewCounts
+from ..schemas.review.review_list import ReviewList
+from ..schemas.review.review_list_item import ReviewListItem
 from ..schemas.review.review_progress_event import ReviewProgressEvent
 from ..schemas.review.review_report import ReviewReport
+from ..schemas.review.review_status import ReviewStatus
 
 logger = get_logger(__name__)
 
 router = APIRouter(prefix="/api/v1/checks", tags=["checks"])
 
 
+def _to_list_item(review: Review) -> ReviewListItem:
+    return ReviewListItem(
+        review_id=review.id,
+        created_at=review.created_at,
+        status=ReviewStatus(review.status),
+        score=review.score,
+        counts=ReviewCounts.model_validate(review.counts),
+        source_file=review.source_file,
+        title=review.title,
+        issuer=review.issuer,
+        document_type=(
+            DraftType(review.document_type) if review.document_type else None
+        ),
+        approval_status=ReviewApprovalStatus(review.approval_status),
+        approval_comment=review.approval_comment,
+        approved_at=review.approved_at,
+        approved_by=review.approved_by,
+        created_by=review.created_by,
+    )
+
+
 @router.get("/ui", include_in_schema=False)
 async def checks_ui() -> FileResponse:
     path = Path(__file__).resolve().parent.parent / "static" / "review.html"
     return FileResponse(path)
+
+
+@router.get("", response_model=ReviewList)
+async def list_checks(
+    store: Annotated[ReviewStore, Depends(get_review_store)],
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+    _user: Annotated[str, Depends(get_current_user)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    status: Annotated[ReviewStatus | None, Query()] = None,
+    approval: Annotated[ReviewApprovalStatus | None, Query()] = None,
+) -> ReviewList:
+    reviews, total = await store.list(
+        limit=limit,
+        offset=offset,
+        status=status.value if status is not None else None,
+        approval=approval.value if approval is not None else None,
+    )
+    return ReviewList(
+        items=[_to_list_item(review) for review in reviews],
+        total=total,
+        limit=limit,
+        offset=offset,
+        retention_days=(
+            settings.review_retention_days if settings.retention_enabled else 0
+        ),
+    )
 
 
 @router.post("", response_model=ReviewReport)
@@ -55,20 +112,28 @@ async def create_check(
             detail="PDF превышает допустимый размер",
         )
     report = await use_case.execute(data, source_file=file.filename)
-    store.save(report)
+    await store.save(report, created_by=_user)
     return report
 
 
 @router.websocket("/ws")
 async def check_ws(
     websocket: WebSocket,
-    use_case: Annotated[ReviewDocumentUseCase, Depends(get_review_use_case)],
-    store: Annotated[ReviewStore, Depends(get_review_store)],
-    settings: Annotated[Settings, Depends(get_settings_dep)],
     token: Annotated[str | None, Query()] = None,
     filename: Annotated[str | None, Query()] = None,
 ) -> None:
-    if settings.api_token and token != settings.api_token:
+    container = getattr(websocket.app.state, "container", None)
+    if container is None:
+        await websocket.close(code=1011)
+        return
+
+    settings = await container.get(Settings)
+    token_service = await container.get(TokenService)
+    use_case = await container.get(ReviewDocumentUseCase)
+    store = await container.get(ReviewStore)
+
+    identity = token_service.resolve(token)
+    if identity is None:
         await websocket.close(code=1008)
         return
 
@@ -91,7 +156,7 @@ async def check_ws(
             source_file=filename,
             progress=send_progress,
         )
-        store.save(report)
+        await store.save(report, created_by=identity.username)
         await websocket.send_json(
             ReviewProgressEvent(
                 stage="done",
@@ -140,10 +205,28 @@ async def get_check(
     store: Annotated[ReviewStore, Depends(get_review_store)],
     _user: Annotated[str, Depends(get_current_user)],
 ) -> ReviewReport:
-    report = store.get(review_id)
+    report = await store.get(review_id)
     if report is None:
         raise ReviewNotFound()
     return report
+
+
+@router.patch("/{review_id}/approval", response_model=ReviewListItem)
+async def set_check_approval(
+    review_id: UUID,
+    request: ReviewApprovalRequest,
+    store: Annotated[ReviewStore, Depends(get_review_store)],
+    user: Annotated[str, Depends(get_current_user)],
+) -> ReviewListItem:
+    review = await store.set_approval(
+        review_id,
+        status=request.status.value,
+        comment=request.comment,
+        actor=user,
+    )
+    if review is None:
+        raise ReviewNotFound()
+    return _to_list_item(review)
 
 
 @router.get("/{review_id}/json")
@@ -152,7 +235,7 @@ async def download_check_json(
     store: Annotated[ReviewStore, Depends(get_review_store)],
     _user: Annotated[str, Depends(get_current_user)],
 ) -> JSONResponse:
-    report = store.get(review_id)
+    report = await store.get(review_id)
     if report is None:
         raise ReviewNotFound()
     return JSONResponse(

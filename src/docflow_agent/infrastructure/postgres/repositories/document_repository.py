@@ -127,6 +127,11 @@ class DocumentRepository:
         region: str | None = None,
         importance: str | None = None,
         importance_type: str | None = None,
+        query: str | None = None,
+        authority: str | None = None,
+        analysis_status: str | None = None,
+        date_from: date | None = None,
+        date_to: date | None = None,
     ) -> tuple[list[Document], int]:
         conditions = []
         if source:
@@ -137,6 +142,25 @@ class DocumentRepository:
             conditions.append(Document.importance == importance)
         if importance_type:
             conditions.append(Document.importance_type == importance_type)
+        if authority:
+            conditions.append(Document.authority.ilike(f"%{authority.strip()}%"))
+        if analysis_status:
+            conditions.append(Document.analysis_status == analysis_status)
+        if date_from is not None:
+            conditions.append(Document.publish_date >= date_from)
+        if date_to is not None:
+            conditions.append(Document.publish_date <= date_to)
+        if query and query.strip():
+            pattern = f"%{query.strip()}%"
+            conditions.append(
+                or_(
+                    Document.title.ilike(pattern),
+                    Document.number.ilike(pattern),
+                    Document.authority.ilike(pattern),
+                    Document.short_summary.ilike(pattern),
+                    Document.detailed_summary.ilike(pattern),
+                )
+            )
 
         base = select(Document)
         count_stmt = select(func.count()).select_from(Document)
@@ -149,6 +173,57 @@ class DocumentRepository:
         stmt = stmt.limit(limit).offset(offset)
         documents = list((await self._session.execute(stmt)).scalars())
         return documents, total
+
+    async def update_text(self, document_id: UUID, text: str) -> Document | None:
+        stmt = (
+            update(Document)
+            .where(Document.id == document_id)
+            .values(
+                text=text,
+                needs_ocr=False,
+                status="parsed",
+                analysis_status="pending",
+                analysis_error=None,
+                updated_at=datetime.now(UTC),
+            )
+            .returning(Document)
+        )
+        return (await self._session.execute(stmt)).scalar_one_or_none()
+
+    async def list_for_analysis(
+        self,
+        *,
+        limit: int = 100,
+        force: bool = False,
+    ) -> list[Document]:
+        stmt = select(Document)
+        if not force:
+            stmt = stmt.where(Document.analysis_status.in_(("pending", "failed")))
+        stmt = stmt.order_by(Document.created_at.asc()).limit(limit)
+        return list((await self._session.execute(stmt)).scalars())
+
+    async def statistics(self) -> dict[str, int]:
+        total = await self.count()
+        importance = await self.importance_counts()
+        with_text_stmt = select(func.count()).select_from(Document).where(
+            Document.needs_ocr.is_(False)
+        )
+        analyzed_stmt = (
+            select(func.count())
+            .select_from(Document)
+            .where(Document.analysis_status == "done")
+        )
+        with_text = (await self._session.execute(with_text_stmt)).scalar_one()
+        analyzed = (await self._session.execute(analyzed_stmt)).scalar_one()
+        return {
+            "total": total,
+            "critical": importance.get("critical", 0),
+            "important": importance.get("important", 0),
+            "informational": importance.get("informational", 0),
+            "pending": importance.get("pending", 0),
+            "with_text": with_text,
+            "analyzed": analyzed,
+        }
 
     async def get(self, document_id: UUID) -> Document | None:
         stmt = select(Document).where(Document.id == document_id)

@@ -14,6 +14,7 @@ from ...schemas.drafts.draft_create_request import DraftCreateRequest
 from ..drafts.draft_validator import DraftValidator
 from ..drafts.legal_basis_validator import LegalBasisValidator
 from ..drafts.legal_context_resolver import LegalContextResolver
+from .progress import ProgressCallback, emit_progress
 
 
 class GenerateDraftUseCase:
@@ -44,19 +45,29 @@ class GenerateDraftUseCase:
         request: DraftCreateRequest,
         *,
         answers: dict[str, str] | None = None,
+        progress: ProgressCallback | None = None,
     ) -> Draft:
+        await emit_progress(progress, "validate_request", 5, "Проверка запроса")
         profile = self._catalog.get_profile(request.document_type)
         legal_context = None
         if self._legal_resolver is not None:
+            await emit_progress(
+                progress,
+                "legal_context",
+                15,
+                "Подбор правовых оснований",
+            )
             legal_context = await self._legal_resolver.resolve_for_create(
                 request,
                 answers=answers,
             )
+        await emit_progress(progress, "llm", 35, "Генерация JSON через LLM")
         raw_document = await self._generator.generate(
             request,
             answers=answers,
             legal_context=legal_context,
         )
+        await emit_progress(progress, "validate", 65, "Валидация документа")
         document = self._validator.apply(
             raw_document,
             profile=profile,
@@ -68,8 +79,10 @@ class GenerateDraftUseCase:
 
         draft_id = uuid4()
         pdf_path = (self._settings.draft_storage_dir / f"{draft_id}.pdf").resolve()
+        await emit_progress(progress, "render_pdf", 80, "Рендер PDF")
         await asyncio.to_thread(self._renderer.render, document, pdf_path)
 
+        await emit_progress(progress, "save", 90, "Сохранение черновика")
         async with self._database.session() as session:
             return await DraftRepository(session).create(
                 draft_id=draft_id,

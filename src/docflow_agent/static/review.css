@@ -14,7 +14,50 @@
 }
 
 .upload-card h2, .panel h2 { margin: 0 0 10px; font-size: 18px; }
+.history-panel .panel-head h2 { margin: 0; }
+.history-panel .panel-head .muted { margin: 4px 0 0; }
 .muted { color: var(--muted); font-size: 13px; }
+
+.btn-small { padding: 7px 10px; font-size: 12.5px; }
+
+.history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.history-list { display: grid; gap: 8px; margin-top: 12px; }
+.history-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.history-item:hover { border-color: var(--accent); }
+.history-item.active { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.history-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.history-file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.history-meta { color: var(--muted); font-size: 12px; }
+.history-footer { margin-top: 12px; }
 
 .progress-wrap { margin-top: 12px; }
 .progress {
@@ -31,6 +74,24 @@
   transition: width 0.25s ease;
 }
 #progress-label { margin-top: 6px; font-size: 12px; }
+
+.approval-panel { display: grid; gap: 10px; }
+.approval-panel[hidden] { display: none; }
+.approval-panel .panel-head { margin-bottom: 0; }
+.approval-panel textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  resize: vertical;
+}
+.approval-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.badge.approved { color: var(--info); border-color: var(--info); }
+.badge.pending { color: var(--major); border-color: var(--major); }
+.badge.rejected { color: var(--critical); border-color: var(--critical); }
 
 #upload-form {
   display: flex;

@@ -15,6 +15,7 @@ from ...schemas.drafts.draft_document import DraftDocument
 from ..drafts.draft_validator import DraftValidator
 from ..drafts.legal_basis_validator import LegalBasisValidator
 from ..drafts.legal_context_resolver import LegalContextResolver
+from .progress import ProgressCallback, emit_progress
 
 
 class ReviseDraftUseCase:
@@ -46,7 +47,9 @@ class ReviseDraftUseCase:
         *,
         instruction: str,
         answers: dict[str, str] | None = None,
+        progress: ProgressCallback | None = None,
     ) -> Draft:
+        await emit_progress(progress, "load", 5, "Загрузка черновика")
         async with self._database.session() as session:
             draft = await DraftRepository(session).get(draft_id)
         if draft is None:
@@ -55,17 +58,25 @@ class ReviseDraftUseCase:
         current = DraftDocument.model_validate(draft.payload)
         legal_context = None
         if self._legal_resolver is not None:
+            await emit_progress(
+                progress,
+                "legal_context",
+                15,
+                "Подбор правовых оснований",
+            )
             legal_context = await self._legal_resolver.resolve_for_revision(
                 current,
                 instruction,
                 answers=answers,
             )
+        await emit_progress(progress, "llm", 35, "Доработка через LLM")
         revised = await self._generator.revise(
             document=current,
             instruction=instruction,
             answers=answers,
             legal_context=legal_context,
         )
+        await emit_progress(progress, "validate", 65, "Валидация документа")
         profile = self._catalog.get_profile(revised.document_type)
         document = self._validator.apply(revised, profile=profile)
         if self._legal_validator is not None and legal_context is not None:
@@ -73,8 +84,10 @@ class ReviseDraftUseCase:
         status = "needs_input" if document.missing_fields else "ready"
 
         pdf_path = (self._settings.draft_storage_dir / f"{draft.id}.pdf").resolve()
+        await emit_progress(progress, "render_pdf", 80, "Рендер PDF")
         await asyncio.to_thread(self._renderer.render, document, pdf_path)
 
+        await emit_progress(progress, "save", 90, "Сохранение новой версии")
         async with self._database.session() as session:
             updated = await DraftRepository(session).update_payload(
                 draft_id,
@@ -94,9 +107,11 @@ class ReviseDraftUseCase:
         draft_id: UUID,
         *,
         answers: dict[str, str],
+        progress: ProgressCallback | None = None,
     ) -> Draft:
         return await self.execute(
             draft_id,
             instruction="Заполни поля по ответам пользователя и пересчитай missing_fields.",
             answers=answers,
+            progress=progress,
         )

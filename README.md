@@ -87,23 +87,36 @@ docker compose --env-file env/postgres.env up -d --build
 |---|---|---|
 | GET | `/health` | Проверка, что приложение живо |
 | GET | `/ready` | Проверка подключения к БД |
-| GET | `/api/v1/documents` | Список спарсенных документов |
+| POST | `/api/v1/auth/register` | Регистрация пользователя |
+| POST | `/api/v1/auth/login` | Вход и выдача токена |
+| GET | `/api/v1/auth/me` | Текущий пользователь |
+| GET | `/login` | Страница входа и регистрации |
+| GET | `/api/v1/documents` | Список документов с фильтрами и страницами |
+| GET | `/api/v1/documents/stats` | Сводная статистика по документам |
 | GET | `/api/v1/documents/{id}` | Карточка документа с текстом |
+| PATCH | `/api/v1/documents/{id}/text` | Исправить текст и сбросить анализ |
 | POST | `/api/v1/documents/sync` | Запустить синхронизацию с источниками |
 | POST | `/api/v1/documents/analyze-pending` | Проанализировать документы без анализа |
 | POST | `/api/v1/documents/{id}/analyze` | Пересчитать важность и сводку |
 | GET | `/api/v1/search` | Полнотекстовый поиск |
 | GET | `/api/v1/drafts/templates` | Четыре профиля проектов актов |
 | POST | `/api/v1/drafts` | Сгенерировать проект акта |
+| WS | `/api/v1/drafts/ws` | Генерация и доработка с прогрессом |
+| POST | `/api/v1/drafts/example` | Распознать пример PDF/DOCX/TXT |
+| POST | `/api/v1/drafts/improve-prompt` | Улучшить описание через LLM |
 | GET | `/api/v1/drafts` | Список проектов |
 | GET | `/api/v1/drafts/{id}` | Проект: JSON + ссылка на PDF |
 | PATCH | `/api/v1/drafts/{id}` | Доработать проект по инструкции |
 | POST | `/api/v1/drafts/{id}/answers` | Ответить на `missing_fields` |
 | GET | `/api/v1/drafts/{id}/pdf` | Скачать PDF проекта |
+| GET | `/api/v1/drafts/{id}/press-releases` | Пресс-релизы по проекту |
+| POST | `/api/v1/drafts/{id}/press-releases` | Сгенерировать пресс-релиз |
 | GET | `/api/v1/drafts/ui` | Минимальный UI генерации |
+| GET | `/api/v1/checks` | История проверок с фильтрами |
 | POST | `/api/v1/checks` | Загрузить PDF и получить отчёт проверки |
 | WS | `/api/v1/checks/ws` | Проверка PDF с прогрессом в реальном времени |
 | GET | `/api/v1/checks/{id}` | Получить отчёт проверки |
+| PATCH | `/api/v1/checks/{id}/approval` | Подтвердить или отклонить проверку |
 | GET | `/api/v1/checks/{id}/json` | Скачать отчёт проверки в JSON |
 | GET | `/api/v1/checks/ui` | Минимальный UI проверки PDF |
 | GET | `/api/v1/metrics` | Простые метрики приложения |
@@ -133,6 +146,12 @@ API_TOKEN=dev-token
 ```
 
 В production токен задаётся через `API_TOKEN` в `env/docflow-agent.env`.
+
+Для пользовательского входа открой `http://127.0.0.1:8000/login`. Первый
+зарегистрированный пользователь получает роль `admin`, остальные — `user`.
+Пользовательский токен передаётся так же: `X-API-Token` или
+`Authorization: Bearer <token>`. Срок жизни токена задаётся через
+`AUTH_TOKEN_TTL_HOURS`, секрет подписи — через `AUTH_SECRET`.
 
 Ошибки приходят в виде:
 
@@ -174,6 +193,10 @@ GET /api/v1/documents?limit=20&offset=0
 | `region` | Регион |
 | `importance` | `critical`, `important`, `informational` |
 | `importance_type` | `strategic`, `normative`, `financial`, `social`, `organizational`, `personnel`, `operational`, `informational`, `technical`, `other` |
+| `q` | Поиск по названию, номеру, органу и сводкам |
+| `authority` | Часть названия органа |
+| `analysis_status` | `pending`, `done`, `failed` |
+| `date_from`, `date_to` | Диапазон даты публикации (`YYYY-MM-DD`) |
 
 Пример:
 
@@ -229,6 +252,23 @@ curl "http://127.0.0.1:8000/api/v1/documents/{document_id}" \
   -H "X-API-Token: dev-token"
 ```
 
+### Исправить текст
+
+```http
+PATCH /api/v1/documents/{document_id}/text
+Content-Type: application/json
+```
+
+```json
+{
+  "text": "Исправленный текст документа"
+}
+```
+
+После сохранения `needs_ocr` сбрасывается, а `analysis_status` становится
+`pending`: документ можно переанализировать. В интерфейсе документов есть
+кнопка «Редактировать текст».
+
 ### Синхронизация
 
 ```http
@@ -273,6 +313,13 @@ POST /api/v1/documents/{document_id}/analyze
 
 ```http
 POST /api/v1/documents/analyze-pending?limit=100
+```
+
+Принудительный пересчёт всех документов (например, после изменения правил
+важности):
+
+```http
+POST /api/v1/documents/analyze-pending?limit=500&force=true
 ```
 
 Ответ пакетного анализа:
@@ -401,7 +448,41 @@ Content-Type: application/json
 - `executor_department`;
 - `legal_bases`;
 - `attachments_note`;
-- `extra_requirements`.
+- `extra_requirements`;
+- `example_text` — текст примера документа, который LLM использует только как образец стиля и структуры.
+
+### Пример документа
+
+```http
+POST /api/v1/drafts/example
+Content-Type: multipart/form-data
+```
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/drafts/example \
+  -H "X-API-Token: dev-token" \
+  -F "file=@example.docx"
+```
+
+Поддерживаются PDF, DOCX, TXT и MD. Ответ содержит `filename`, `text` и `chars`.
+Полученный текст можно передать в поле `example_text` при создании проекта.
+
+### Улучшить запрос
+
+```http
+POST /api/v1/drafts/improve-prompt
+Content-Type: application/json
+```
+
+```json
+{
+  "document_type": "government_resolution",
+  "prompt": "Сделать постановление о субсидиях на воду"
+}
+```
+
+LLM переписывает описание в структурированное техническое задание. В интерфейсе
+для этого есть кнопка «Улучшить запрос».
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/v1/drafts \
@@ -516,6 +597,23 @@ curl "http://127.0.0.1:8000/api/v1/drafts/{draft_id}/pdf" \
   -o draft.pdf
 ```
 
+### Пресс-релиз по проекту
+
+```http
+POST /api/v1/drafts/{draft_id}/press-releases
+Content-Type: application/json
+```
+
+```json
+{
+  "tone": "official",
+  "instruction": "Сделать акцент на поддержке бизнеса"
+}
+```
+
+Тона: `official` и `social`. Релиз хранится отдельно от юридического JSON;
+если проект доработан, старый релиз помечается `is_stale`.
+
 ### UI генерации
 
 ```text
@@ -622,7 +720,7 @@ ws://127.0.0.1:8000/api/v1/checks/ws?token=dev-token&filename=document.pdf
 {"stage": "error", "percent": 100, "message": "Текст ошибки", "error": "Текст ошибки"}
 ```
 
-Токен передаётся query-параметром, потому что браузерный WebSocket не умеет произвольные заголовки. После `done` отчёт сохраняется в `ReviewStore`, и его можно получить через `GET /api/v1/checks/{review_id}`.
+Токен передаётся query-параметром, потому что браузерный WebSocket не умеет произвольные заголовки. После `done` отчёт сохраняется в PostgreSQL, и его можно получить через `GET /api/v1/checks/{review_id}`. Отчёт переживает перезапуск приложения.
 
 UI использует WebSocket автоматически. Если WebSocket недоступен, фронт откатывается на обычный `POST /api/v1/checks`.
 
@@ -656,6 +754,46 @@ curl http://127.0.0.1:8000/api/v1/checks/{review_id}/json \
   -H "X-API-Token: dev-token" \
   -o review.json
 ```
+
+### История проверок
+
+```http
+GET /api/v1/checks?limit=20&offset=0&status=needs_work&approval=pending
+```
+
+Ответ содержит `items`, `total`, `limit`, `offset` и `retention_days`.
+В UI проверки история показывается отдельным блоком с фильтрами по решению.
+
+### Подтвердить или отклонить
+
+```http
+PATCH /api/v1/checks/{review_id}/approval
+Content-Type: application/json
+```
+
+```json
+{
+  "status": "approved",
+  "comment": "Проверено юристом"
+}
+```
+
+Допустимые статусы: `pending`, `approved`, `rejected`. Сохраняются автор
+решения и время.
+
+### Срок хранения
+
+Отчёты проверок и сгенерированные черновики автоматически удаляются по
+расписанию. Настройки:
+
+```text
+RETENTION_ENABLED=true
+REVIEW_RETENTION_DAYS=90
+DRAFT_RETENTION_DAYS=90
+RETENTION_CHECK_INTERVAL_SECONDS=86400
+```
+
+Вместе с черновиком удаляется его PDF-файл.
 
 ### Структура `ReviewReport`
 

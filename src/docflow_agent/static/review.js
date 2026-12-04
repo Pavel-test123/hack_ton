@@ -2,6 +2,13 @@ const state = {
   token: localStorage.getItem("docflow_token") || "dev-token",
   report: null,
   filter: "",
+  historyItems: [],
+  historyTotal: 0,
+  historyLimit: 10,
+  historyRetentionDays: 0,
+  historyApproval: "",
+  activeReviewId: null,
+  approval: null,
 };
 
 const els = {
@@ -14,7 +21,18 @@ const els = {
   progressWrap: document.getElementById("progress-wrap"),
   progressBar: document.getElementById("progress-bar"),
   progressLabel: document.getElementById("progress-label"),
+  history: document.getElementById("history"),
+  historyCount: document.getElementById("history-count"),
+  historyFilters: document.getElementById("history-filters"),
+  historyRefresh: document.getElementById("history-refresh"),
+  historyMore: document.getElementById("history-more"),
   summary: document.getElementById("summary"),
+  approvalPanel: document.getElementById("approval-panel"),
+  approvalBadge: document.getElementById("approval-badge"),
+  approvalMeta: document.getElementById("approval-meta"),
+  approvalComment: document.getElementById("approval-comment"),
+  approveBtn: document.getElementById("approve-btn"),
+  rejectBtn: document.getElementById("reject-btn"),
   referencesPanel: document.getElementById("references-panel"),
   references: document.getElementById("references"),
   findingsPanel: document.getElementById("findings-panel"),
@@ -37,6 +55,12 @@ const STATUS_LABELS = {
   blocked: "Заблокировано",
   needs_work: "Требует доработки",
   ready_for_review: "Готово к проверке",
+};
+
+const APPROVAL_LABELS = {
+  pending: "На проверке",
+  approved: "Подтверждено",
+  rejected: "Отклонено",
 };
 
 function escapeHtml(value) {
@@ -65,6 +89,239 @@ function setProgress(percent, message) {
   els.progressLabel.textContent = `${value}% · ${message || ""}`;
 }
 
+function formatDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString("ru-RU", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function statusBadgeClass(status) {
+  if (status === "blocked") return "critical";
+  if (status === "needs_work") return "major";
+  return "info";
+}
+
+async function readErrorMessage(response) {
+  try {
+    const data = await response.json();
+    return data.message || data.detail || `HTTP ${response.status}`;
+  } catch {
+    return `HTTP ${response.status}`;
+  }
+}
+
+function approvalBadgeClass(status) {
+  if (status === "approved") return "approved";
+  if (status === "rejected") return "rejected";
+  return "pending";
+}
+
+function findHistoryItem(reviewId) {
+  return state.historyItems.find((item) => item.review_id === reviewId) || null;
+}
+
+function renderHistoryFilters() {
+  const items = [
+    ["", "Все"],
+    ["pending", "На проверке"],
+    ["approved", "Подтверждённые"],
+    ["rejected", "Отклонённые"],
+  ];
+  els.historyFilters.innerHTML = items
+    .map(
+      ([value, label]) => `
+        <button class="filter ${state.historyApproval === value ? "active" : ""}"
+                data-approval="${value}" type="button">${escapeHtml(label)}</button>`,
+    )
+    .join("");
+  for (const button of els.historyFilters.querySelectorAll(".filter")) {
+    button.addEventListener("click", () => {
+      state.historyApproval = button.dataset.approval || "";
+      refreshHistory(true);
+    });
+  }
+}
+
+function renderHistory() {
+  renderHistoryFilters();
+  if (!state.historyItems.length) {
+    const suffix = state.historyRetentionDays
+      ? ` · хранится ${state.historyRetentionDays} дней`
+      : "";
+    els.historyCount.textContent = `Сохранённых проверок пока нет${suffix}`;
+    els.history.innerHTML =
+      '<div class="empty">Проверь первый PDF — отчёт появится здесь</div>';
+    els.historyMore.hidden = true;
+    return;
+  }
+
+  const retention = state.historyRetentionDays
+    ? ` · хранится ${state.historyRetentionDays} дней`
+    : "";
+  els.historyCount.textContent = `Всего проверок: ${state.historyTotal}${retention}`;
+  els.history.innerHTML = state.historyItems
+    .map((item) => {
+      const name = item.source_file || item.title || "Без названия";
+      const status = item.status || "";
+      const statusLabel = STATUS_LABELS[status] || status;
+      const approval = item.approval_status || "pending";
+      const counts = item.counts || {};
+      return `
+        <button class="history-item ${item.review_id === state.activeReviewId ? "active" : ""}"
+                type="button" data-review-id="${escapeHtml(item.review_id)}">
+          <span class="history-head">
+            <span class="history-file">${escapeHtml(name)}</span>
+            <span class="badge ${statusBadgeClass(status)}">${escapeHtml(statusLabel)}</span>
+            <span class="badge ${approvalBadgeClass(approval)}">${escapeHtml(APPROVAL_LABELS[approval] || approval)}</span>
+          </span>
+          <span class="history-meta">
+            ${escapeHtml(formatDate(item.created_at))} · ${item.score ?? 0}/100 ·
+            критично ${counts.critical ?? 0} · всего ${counts.total ?? 0}
+            ${item.created_by ? ` · автор: ${escapeHtml(item.created_by)}` : ""}
+          </span>
+        </button>`;
+    })
+    .join("");
+
+  for (const button of els.history.querySelectorAll(".history-item")) {
+    button.addEventListener("click", () => {
+      loadHistoryItem(button.dataset.reviewId);
+    });
+  }
+  els.historyMore.hidden = state.historyItems.length >= state.historyTotal;
+}
+
+function renderApproval() {
+  if (!state.report || !state.approval) {
+    els.approvalPanel.hidden = true;
+    return;
+  }
+  const approval = state.approval;
+  const status = approval.approval_status || "pending";
+  els.approvalPanel.hidden = false;
+  els.approvalBadge.textContent = APPROVAL_LABELS[status] || status;
+  els.approvalBadge.className = `badge ${approvalBadgeClass(status)}`;
+  const meta = [];
+  if (approval.created_by) meta.push(`Автор: ${approval.created_by}`);
+  if (approval.approved_by) meta.push(`Решение: ${approval.approved_by}`);
+  if (approval.approved_at) meta.push(formatDate(approval.approved_at));
+  els.approvalMeta.textContent = meta.join(" · ") || "Решение ещё не принято";
+  els.approvalComment.value = approval.approval_comment || "";
+}
+
+async function setApproval(status) {
+  if (!state.report) return;
+  els.approveBtn.disabled = true;
+  els.rejectBtn.disabled = true;
+  try {
+    const response = await fetch(
+      `/api/v1/checks/${state.report.review_id}/approval`,
+      {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Token": state.token,
+        },
+        body: JSON.stringify({
+          status,
+          comment: els.approvalComment.value.trim() || null,
+        }),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(await readErrorMessage(response));
+    }
+    const updated = await response.json();
+    state.approval = updated;
+    state.historyItems = state.historyItems.map((item) =>
+      item.review_id === updated.review_id ? updated : item,
+    );
+    renderHistory();
+    renderApproval();
+    await refreshHistory(true);
+    state.approval = updated;
+    renderApproval();
+    setStatus(`Решение сохранено: ${APPROVAL_LABELS[status] || status}`);
+  } catch (error) {
+    setStatus(`Ошибка сохранения решения: ${error.message}`, true);
+  } finally {
+    els.approveBtn.disabled = false;
+    els.rejectBtn.disabled = false;
+  }
+}
+
+async function refreshHistory(reset = true) {
+  if (reset) {
+    state.historyItems = [];
+    state.historyTotal = 0;
+  }
+  const offset = reset ? 0 : state.historyItems.length;
+  const params = new URLSearchParams({
+    limit: String(state.historyLimit),
+    offset: String(offset),
+  });
+  if (state.historyApproval) params.set("approval", state.historyApproval);
+  els.historyRefresh.disabled = true;
+  try {
+    const response = await fetch(`/api/v1/checks?${params.toString()}`, {
+      headers: { "X-API-Token": state.token },
+    });
+    if (!response.ok) {
+      throw new Error(await readErrorMessage(response));
+    }
+    const data = await response.json();
+    state.historyItems = reset
+      ? data.items || []
+      : [...state.historyItems, ...(data.items || [])];
+    state.historyTotal = data.total || 0;
+    state.historyRetentionDays = data.retention_days || 0;
+    if (state.activeReviewId) {
+      state.approval = findHistoryItem(state.activeReviewId);
+      renderApproval();
+    }
+    renderHistory();
+  } catch (error) {
+    els.historyCount.textContent = `История недоступна: ${error.message}`;
+    if (!state.historyItems.length) {
+      els.history.innerHTML =
+        '<div class="empty">Не удалось загрузить историю проверок</div>';
+    }
+  } finally {
+    els.historyRefresh.disabled = false;
+  }
+}
+
+async function loadHistoryItem(reviewId) {
+  if (!reviewId) return;
+  setStatus("Загружаю сохранённый отчёт...");
+  try {
+    const response = await fetch(`/api/v1/checks/${reviewId}`, {
+      headers: { "X-API-Token": state.token },
+    });
+    if (!response.ok) {
+      throw new Error(await readErrorMessage(response));
+    }
+    state.report = await response.json();
+    state.activeReviewId = reviewId;
+    state.approval = findHistoryItem(reviewId);
+    state.filter = "";
+    els.progressWrap.hidden = true;
+    renderReport();
+    renderApproval();
+    renderHistory();
+    setStatus(`Отчёт от ${formatDate(state.report.created_at)} загружен`);
+    els.summary.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (error) {
+    setStatus(`Ошибка загрузки отчёта: ${error.message}`, true);
+  }
+}
+
 async function upload() {
   const file = els.file.files?.[0];
   if (!file) {
@@ -86,6 +343,12 @@ async function upload() {
     }
   } finally {
     setBusy(false);
+    if (state.report) {
+      state.activeReviewId = state.report.review_id;
+      await refreshHistory(true);
+      state.approval = findHistoryItem(state.activeReviewId);
+      renderApproval();
+    }
   }
 }
 
@@ -174,6 +437,8 @@ async function uploadViaHttp(file) {
 
 function renderReport() {
   if (!state.report) return;
+  state.activeReviewId = state.report.review_id;
+  state.filter = "";
   renderSummary();
   renderReferences();
   renderFindings();
@@ -436,8 +701,14 @@ els.token.addEventListener("input", () => {
   state.token = els.token.value.trim();
   localStorage.setItem("docflow_token", state.token);
 });
+els.token.addEventListener("change", () => refreshHistory(true));
+els.historyRefresh.addEventListener("click", () => refreshHistory(true));
+els.historyMore.addEventListener("click", () => refreshHistory(false));
 els.form.addEventListener("submit", (event) => {
   event.preventDefault();
   upload();
 });
 els.download.addEventListener("click", downloadJson);
+els.approveBtn.addEventListener("click", () => setApproval("approved"));
+els.rejectBtn.addEventListener("click", () => setApproval("rejected"));
+refreshHistory(true);

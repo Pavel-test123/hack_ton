@@ -63,8 +63,7 @@ class LLMDocumentAnalyzer:
                 reason += " | critical подтверждён цитатами"
             else:
                 level = ImportanceLevel.IMPORTANT
-                score = min(score, 84)
-                reason += " | critical понижен: нет подтверждённых цитат"
+                reason += " | critical понижен: нет подтверждённых цитат, score сохранён"
 
         return DocumentAnalysis(
             importance=level,

@@ -9,6 +9,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from ..core.config import Settings
 from ..core.logger import get_logger
+from ..core.token_service import TokenService
 from ..domain.use_cases.analyze_document import AnalyzeDocumentUseCase
 from ..domain.use_cases.ingest_document import IngestDocumentUseCase
 from ..infrastructure.postgres.database import Database
@@ -20,7 +21,13 @@ router = APIRouter()
 _analysis_lock = asyncio.Lock()
 
 
-def _is_authorized(settings: Settings, token: str | None) -> bool:
+def _is_authorized(
+    settings: Settings,
+    token: str | None,
+    token_service: TokenService | None = None,
+) -> bool:
+    if token_service is not None:
+        return token_service.resolve(token) is not None
     if not settings.api_token:
         return True
     return token == settings.api_token
@@ -134,8 +141,12 @@ async def documents_websocket(websocket: WebSocket) -> None:
         return
 
     settings = await container.get(Settings)
+    try:
+        token_service = await container.get(TokenService)
+    except LookupError:
+        token_service = None
     token = websocket.query_params.get("token") or websocket.headers.get("x-api-token")
-    if not _is_authorized(settings, token):
+    if not _is_authorized(settings, token, token_service):
         await websocket.close(code=1008)
         return
 

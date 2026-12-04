@@ -24,9 +24,9 @@ class ImportanceClassifier:
         (("закон",), 90),
         (("устав",), 90),
         (("указ",), 86),
-        (("постановление",), 70),
-        (("положение", "регламент", "правила", "порядок"), 68),
-        (("распоряжение",), 60),
+        (("постановление",), 60),
+        (("положение", "регламент", "правила", "порядок"), 58),
+        (("распоряжение",), 50),
         (("приказ",), 54),
         (("письмо", "уведомление", "сообщение"), 28),
     )
@@ -89,9 +89,6 @@ class ImportanceClassifier:
         ),
         (("отчет", "доклад", "анализ"), -8, ImportanceType.INFORMATIONAL),
     )
-
-    _CRITICAL_TYPES = ("закон", "указ", "устав", "конституц")
-    _CRITICAL_TOPICS = ("бюджет", "безопасн", "чрезвычан", "оборон", "налог")
 
     def classify(
         self,
@@ -156,12 +153,6 @@ class ImportanceClassifier:
             factors.append("срочность: +2")
 
         score = max(0, min(100, score))
-        critical_allowed = self._critical_allowed(title_context)
-        cap = 100 if critical_allowed else self._type_cap(title_context)
-        if score > cap:
-            score = cap
-            factors.append(f"потолок типа: {cap}")
-
         level = self._level_for_score(score)
         factors.append(f"итог: {score}")
         return ImportanceAssessment(
@@ -240,21 +231,6 @@ class ImportanceClassifier:
         if "бюджет" in context:
             score += 5
         return score
-
-    def _critical_allowed(self, context: str) -> bool:
-        if any(term in context for term in self._CRITICAL_TYPES):
-            return True
-        return any(term in context for term in self._CRITICAL_TOPICS)
-
-    def _type_cap(self, context: str) -> int:
-        """Потолок score по иерархии видов актов."""
-        if "распоряжение" in context:
-            return 74
-        if "приказ" in context:
-            return 79
-        if "постановление" in context:
-            return 84
-        return 84
 
     def _level_for_score(self, score: int) -> ImportanceLevel:
         return ImportanceLevel.from_score(score)

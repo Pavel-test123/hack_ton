@@ -8,6 +8,12 @@ from .draft_profile import DraftProfile
 from .draft_read import DraftRead
 from .draft_revise_request import DraftReviseRequest
 from .draft_type import DraftType
+from .press_release import PressRelease
+from .press_release_contacts import PressReleaseContacts
+from .press_release_quote import PressReleaseQuote
+from .press_release_read import PressReleaseRead
+from .press_release_request import PressReleaseRequest
+from .press_release_tone import PressReleaseTone
 
 __all__ = [
     "DraftAnswerRequest",
@@ -18,4 +24,10 @@ __all__ = [
     "DraftRead",
     "DraftReviseRequest",
     "DraftType",
+    "PressRelease",
+    "PressReleaseContacts",
+    "PressReleaseQuote",
+    "PressReleaseRead",
+    "PressReleaseRequest",
+    "PressReleaseTone",
 ]

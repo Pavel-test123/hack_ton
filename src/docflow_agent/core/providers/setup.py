@@ -35,12 +35,18 @@ from ...domain.review.requirements_checker import RequirementsChecker
 from ...domain.review.review_scorer import ReviewScorer
 from ...domain.review.structure_checker import StructureChecker
 from ...domain.use_cases.analyze_document import AnalyzeDocumentUseCase
+from ...domain.use_cases.cleanup_expired_data import CleanupExpiredDataUseCase
 from ...domain.use_cases.detect_contradictions import DetectContradictionsUseCase
 from ...domain.use_cases.detect_external_conflicts import (
     DetectExternalConflictsUseCase,
 )
+from ...domain.use_cases.extract_draft_example import ExtractDraftExampleUseCase
 from ...domain.use_cases.generate_draft import GenerateDraftUseCase
+from ...domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
+from ...domain.use_cases.improve_draft_prompt import ImproveDraftPromptUseCase
 from ...domain.use_cases.ingest_document import IngestDocumentUseCase
+from ...domain.use_cases.login_user import LoginUserUseCase
+from ...domain.use_cases.register_user import RegisterUserUseCase
 from ...domain.use_cases.review_document import ReviewDocumentUseCase
 from ...domain.use_cases.revise_draft import ReviseDraftUseCase
 from ...infrastructure.drafts.draft_generator import DraftGenerator
@@ -49,6 +55,7 @@ from ...infrastructure.drafts.legal_reference_extractor import (
 )
 from ...infrastructure.drafts.legal_registry import LegalRegistry
 from ...infrastructure.drafts.pdf_renderer import DraftPdfRenderer
+from ...infrastructure.drafts.press_release_generator import PressReleaseGenerator
 from ...infrastructure.drafts.template_catalog import DraftTemplateCatalog
 from ...infrastructure.http.client import HttpClient
 from ...infrastructure.llm.client import LLMClient
@@ -69,7 +76,9 @@ from ...schemas.review.act_registry_document import ActRegistryDocument
 from ...schemas.review.norm_corpus_document import NormCorpusDocument
 from ...schemas.review.requirements_document import RequirementsDocument
 from ..config import Settings, get_settings
+from ..retention_scheduler import PeriodicRetentionScheduler
 from ..scheduler import PeriodicSyncScheduler
+from ..token_service import TokenService
 
 
 class AppProvider(Provider):
@@ -80,6 +89,27 @@ class AppProvider(Provider):
     @provide(scope=Scope.APP)
     def settings(self) -> Settings:
         return self._settings
+
+    @provide(scope=Scope.APP)
+    def token_service(self, settings: Settings) -> TokenService:
+        return TokenService(settings)
+
+    @provide(scope=Scope.APP)
+    def register_user_use_case(
+        self,
+        database: Database,
+        settings: Settings,
+        token_service: TokenService,
+    ) -> RegisterUserUseCase:
+        return RegisterUserUseCase(database, settings, token_service)
+
+    @provide(scope=Scope.APP)
+    def login_user_use_case(
+        self,
+        database: Database,
+        token_service: TokenService,
+    ) -> LoginUserUseCase:
+        return LoginUserUseCase(database, token_service)
 
     @provide(scope=Scope.APP)
     async def http_client(self, settings: Settings) -> AsyncIterator[HttpClient]:
@@ -166,6 +196,22 @@ class AppProvider(Provider):
         return DraftGenerator(client, catalog, settings)
 
     @provide(scope=Scope.APP)
+    def press_release_generator(
+        self,
+        client: LLMClient,
+        settings: Settings,
+    ) -> PressReleaseGenerator:
+        return PressReleaseGenerator(client, settings)
+
+    @provide(scope=Scope.APP)
+    def generate_press_release_use_case(
+        self,
+        database: Database,
+        generator: PressReleaseGenerator,
+    ) -> GeneratePressReleaseUseCase:
+        return GeneratePressReleaseUseCase(database, generator)
+
+    @provide(scope=Scope.APP)
     def legal_reference_extractor(
         self,
         client: LLMClient,
@@ -196,6 +242,22 @@ class AppProvider(Provider):
         catalog: DraftTemplateCatalog,
     ) -> DraftPdfRenderer:
         return DraftPdfRenderer(settings, catalog)
+
+    @provide(scope=Scope.APP)
+    def extract_draft_example(
+        self,
+        loader: PdfActLoader,
+    ) -> ExtractDraftExampleUseCase:
+        return ExtractDraftExampleUseCase(loader)
+
+    @provide(scope=Scope.APP)
+    def improve_draft_prompt(
+        self,
+        client: LLMClient,
+        catalog: DraftTemplateCatalog,
+        settings: Settings,
+    ) -> ImproveDraftPromptUseCase:
+        return ImproveDraftPromptUseCase(client, catalog, settings)
 
     @provide(scope=Scope.APP)
     def generate_draft_use_case(
@@ -419,8 +481,27 @@ class AppProvider(Provider):
         )
 
     @provide(scope=Scope.APP)
-    def review_store(self) -> ReviewStore:
-        return ReviewStore()
+    def review_store(self, database: Database) -> ReviewStore:
+        return ReviewStore(database)
+
+    @provide(scope=Scope.APP)
+    def cleanup_expired_data(
+        self,
+        database: Database,
+        settings: Settings,
+    ) -> CleanupExpiredDataUseCase:
+        return CleanupExpiredDataUseCase(database, settings)
+
+    @provide(scope=Scope.APP)
+    def retention_scheduler(
+        self,
+        use_case: CleanupExpiredDataUseCase,
+        settings: Settings,
+    ) -> PeriodicRetentionScheduler:
+        return PeriodicRetentionScheduler(
+            use_case,
+            settings.retention_check_interval_seconds,
+        )
 
     @provide(scope=Scope.APP)
     def pravo_source(self, http: HttpClient, settings: Settings) -> PravoSource:

@@ -23,6 +23,9 @@ from ..infrastructure.drafts.pdf_renderer import DraftPdfRenderer
 from ..infrastructure.drafts.subtype_catalog import DraftSubtypeCatalog
 from ..infrastructure.drafts.template_catalog import DraftTemplateCatalog
 from ..infrastructure.postgres.database import Database
+from ..infrastructure.postgres.repositories.document_note_repository import (
+    DocumentNoteRepository,
+)
 from ..infrastructure.postgres.repositories.document_repository import DocumentRepository
 from ..infrastructure.postgres.repositories.draft_repository import DraftRepository
 from ..infrastructure.postgres.repositories.press_release_repository import (
@@ -87,6 +90,12 @@ async def get_draft_repository(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> DraftRepository:
     return DraftRepository(session)
+
+
+async def get_document_note_repository(
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> DocumentNoteRepository:
+    return DocumentNoteRepository(session)
 
 
 async def get_press_release_repository(

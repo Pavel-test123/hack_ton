@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DocFlow Agent — заметки к документам</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/notes.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Заметки к документам</h1>
+      <p>Выделите фрагмент распознанного текста и оставьте к нему заметку</p>
+    </div>
+    <div class="top-actions">
+      <a class="btn" href="/">Все документы</a>
+      <a class="btn" href="/api/v1/checks/ui">Проверка PDF</a>
+      <label class="token">
+        <span>API-токен</span>
+        <input id="token" type="password" autocomplete="off" spellcheck="false">
+      </label>
+      <button id="refresh" class="btn" type="button">Обновить</button>
+    </div>
+  </header>
+
+  <main class="notes-layout">
+    <aside class="notes-sidebar">
+      <input id="document-search" class="search" type="search"
+             placeholder="Поиск по названию, номеру, органу...">
+      <div id="document-list" class="notes-documents" aria-live="polite"></div>
+    </aside>
+
+    <section class="notes-workspace">
+      <div class="notes-doc-head">
+        <div>
+          <h2 id="document-title">Выберите документ</h2>
+          <p id="document-meta" class="muted">Слева — документы, которые уже распознаны.</p>
+        </div>
+        <span id="document-badge" class="badge" hidden></span>
+      </div>
+
+      <div class="notes-columns">
+        <section class="notes-text-panel">
+          <div class="notes-hint">
+            Выделите текст мышью, чтобы привязать заметку к фрагменту.
+            Без выделения заметка будет ко всему документу.
+          </div>
+          <pre id="document-text" class="notes-text" tabindex="0"></pre>
+        </section>
+
+        <aside class="notes-panel">
+          <form id="note-form" class="note-form">
+            <div id="selection-preview" class="selection-preview">
+              Фрагмент не выбран — заметка будет ко всему документу.
+            </div>
+            <textarea id="note-text" rows="4" maxlength="5000"
+                      placeholder="Текст заметки: что проверить, уточнить или исправить"></textarea>
+            <div class="note-form-actions">
+              <button id="note-submit" class="btn btn-accent" type="submit">Добавить заметку</button>
+              <button id="selection-clear" class="btn" type="button">Сбросить фрагмент</button>
+            </div>
+            <div id="note-status" class="status" role="status"></div>
+          </form>
+
+          <div class="notes-list-head">
+            <strong>Заметки</strong>
+            <div class="notes-list-tools">
+              <span id="notes-count" class="muted"></span>
+              <select id="notes-filter" class="select" aria-label="Статус заметок">
+                <option value="">Все</option>
+                <option value="open">Открытые</option>
+                <option value="resolved">Решённые</option>
+              </select>
+            </div>
+          </div>
+          <div id="notes-list" class="notes-list" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/notes.js"></script>
+</body>
+</html>

@@ -109,6 +109,11 @@ docker compose --env-file env/postgres.env up -d --build
 | GET | `/api/v1/drafts/{id}/press-releases` | Пресс-релизы по проекту |
 | POST | `/api/v1/drafts/{id}/press-releases` | Сгенерировать пресс-релиз |
 | GET | `/api/v1/drafts/ui` | Минимальный UI генерации |
+| GET | `/api/v1/documents/{id}/notes` | Заметки к документу |
+| POST | `/api/v1/documents/{id}/notes` | Создать заметку к документу |
+| PATCH | `/api/v1/documents/{id}/notes/{note_id}` | Изменить текст или статус заметки |
+| DELETE | `/api/v1/documents/{id}/notes/{note_id}` | Удалить заметку |
+| GET | `/api/v1/documents/notes/ui` | UI заметок к документам |
 | GET | `/api/v1/checks` | История проверок с фильтрами |
 | POST | `/api/v1/checks` | Загрузить PDF и получить отчёт проверки |
 | WS | `/api/v1/checks/ws` | Проверка PDF с прогрессом в реальном времени |
@@ -261,6 +266,86 @@ Content-Type: application/json
 После сохранения `needs_ocr` сбрасывается, а `analysis_status` становится
 `pending`: документ можно переанализировать. В интерфейсе документов есть
 кнопка «Редактировать текст».
+
+### Заметки к документу
+
+Заметка может быть ко всему документу или к выделенному фрагменту
+распознанного текста.
+
+```http
+GET /api/v1/documents/{document_id}/notes
+```
+
+Параметры: `status` (`open`, `resolved`), `limit` (1–500), `offset`.
+
+Создать заметку ко всему документу:
+
+```http
+POST /api/v1/documents/{document_id}/notes
+Content-Type: application/json
+```
+
+```json
+{
+  "text": "Проверить сроки вступления в силу"
+}
+```
+
+Создать заметку к фрагменту:
+
+```json
+{
+  "text": "Уточнить периодичность отчётности",
+  "quote": "Отчёт предоставляется ежеквартально"
+}
+```
+
+Если переданы `start_offset` и `end_offset`, сервер проверит, что `quote`
+совпадает с текстом по этим смещениям. Если передана только `quote`, сервер
+сам найдёт её в тексте и вернёт смещения.
+
+Ответ:
+
+```json
+{
+  "id": "uuid",
+  "document_id": "uuid",
+  "author": "api-user",
+  "text": "Уточнить периодичность отчётности",
+  "quote": "Отчёт предоставляется ежеквартально",
+  "start_offset": 120,
+  "end_offset": 161,
+  "page": null,
+  "status": "open",
+  "created_at": "...",
+  "updated_at": "..."
+}
+```
+
+Изменить текст или статус:
+
+```http
+PATCH /api/v1/documents/{document_id}/notes/{note_id}
+Content-Type: application/json
+```
+
+```json
+{
+  "status": "resolved"
+}
+```
+
+Удалить:
+
+```http
+DELETE /api/v1/documents/{document_id}/notes/{note_id}
+```
+
+UI для проверки заметок:
+
+```text
+http://127.0.0.1:8000/api/v1/documents/notes/ui
+```
 
 ### Синхронизация
 

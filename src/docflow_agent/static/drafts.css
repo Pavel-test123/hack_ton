@@ -221,6 +221,11 @@ body {
   font-size: 12.5px;
   line-height: 1.45;
 }
+.readiness.info {
+  border-color: var(--accent);
+  background: rgba(91, 140, 255, 0.08);
+  color: #9cc0ff;
+}
 
 .flags-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .flag-item {

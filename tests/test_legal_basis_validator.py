@@ -172,3 +172,23 @@ def test_exact_match_wins_over_semantic_duplicate() -> None:
     )
 
 
+def test_numeric_only_basis_is_matched_by_number() -> None:
+    document = _document_with_bases([{"number": "149-ФЗ"}])
+    context = LegalContext(
+        references=[
+            LegalReferenceCheck(
+                reference=LegalReference(number="149-ФЗ"),
+                status=LegalReferenceStatus.FOUND,
+                matched_act=_act(),
+            )
+        ]
+    )
+
+    result = LegalBasisValidator().apply(document, context)
+
+    assert len(result.legal_bases) == 1
+    assert result.legal_bases[0].number == "149-ФЗ"
+    assert result.legal_bases[0].title == _act().title
+    assert result.legal_bases[0].verification == "registry"
+
+

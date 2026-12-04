@@ -79,7 +79,13 @@ class FakeGenerator:
 
 
 class FakeRenderer:
-    def render(self, document: DraftDocument, output_path: Path) -> None:
+    def render(
+        self,
+        document: DraftDocument,
+        output_path: Path,
+        *,
+        requires_revision: bool = False,
+    ) -> None:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         output_path.write_bytes(b"%PDF-1.4 test")
 
@@ -131,7 +137,7 @@ async def test_generate_use_case_stores_pdf_path(monkeypatch, tmp_path: Path) ->
     assert FakeRepo.created["payload"]["stage"] == "draft"
 
 
-async def test_generate_use_case_skips_pdf_for_empty_draft(
+async def test_generate_use_case_completes_empty_draft(
     monkeypatch,
     tmp_path: Path,
 ) -> None:
@@ -157,16 +163,19 @@ async def test_generate_use_case_skips_pdf_for_empty_draft(
         prompt="Подготовь постановление о мерах поддержки.",
     )
 
-    await use_case.execute(request)
+    draft = await use_case.execute(request)
 
     assert FakeRepo.created is not None
-    assert FakeRepo.created["pdf_path"] is None
+    assert FakeRepo.created["pdf_path"] == str(tmp_path / f"{draft.id}.pdf")
+    assert Path(FakeRepo.created["pdf_path"]).exists()
     assert FakeRepo.created["status"] == "needs_input"
-    assert FakeRepo.created["payload"]["title"] is None
+    assert FakeRepo.created["payload"]["title"].startswith("О ")
     assert FakeRepo.created["payload"]["legal_bases"] == []
-    assert not list(tmp_path.glob("*.pdf"))
-    assert any(
-        flag["code"] == "DOCUMENT_NOT_RENDERABLE"
-        for flag in FakeRepo.created["payload"]["review_flags"]
-    )
+    assert len(FakeRepo.created["payload"]["clauses"]) >= 3
+    codes = {
+        flag["code"] for flag in FakeRepo.created["payload"]["review_flags"]
+    }
+    assert "NEUTRAL_BOILERPLATE_USED" in codes
+    assert "DRAFT_REQUIRES_REVISION" not in codes
+
 

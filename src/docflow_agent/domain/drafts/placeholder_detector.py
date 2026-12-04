@@ -81,12 +81,23 @@ class PlaceholderDetector:
             return True
         words = _WORD_RE.findall(normalized)
         if not words:
+            # Реквизиты акта могут состоять только из цифр: «219», «3593».
+            if (
+                _DIGITS_RE.search(normalized)
+                and len(normalized) >= 3
+                and normalized not in _PLACEHOLDER_EXACT
+            ):
+                return False
             return True
         if len(normalized) <= 2:
             return True
         if _REPEAT_RE.search(normalized):
             return True
-        if len(words) <= 3 and all(len(word) == 1 for word in words):
+        if (
+            len(words) <= 3
+            and all(len(word) == 1 for word in words)
+            and not _DIGITS_RE.search(normalized)
+        ):
             return True
         return False
 

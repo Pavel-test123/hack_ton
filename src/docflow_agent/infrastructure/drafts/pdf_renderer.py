@@ -1,8 +1,10 @@
 """Сборка PDF проекта правового акта по требованиям к оформлению."""
 
+from functools import partial
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
@@ -60,7 +62,13 @@ class DraftPdfRenderer:
         self._font_bold = "DraftSerif-Bold"
         self._register_fonts()
 
-    def render(self, document: DraftDocument, output_path: Path) -> None:
+    def render(
+        self,
+        document: DraftDocument,
+        output_path: Path,
+        *,
+        requires_revision: bool = False,
+    ) -> None:
         profile = self._catalog.get_profile(document.document_type)
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -76,13 +84,46 @@ class DraftPdfRenderer:
                 author=profile.issuer,
             )
             story = self._build_story(document, profile)
+            if requires_revision:
+                story = [*self._revision_warning(), *story]
+            page_callback = partial(
+                self._draw_page_number,
+                requires_revision=requires_revision,
+            )
             doc.build(
                 story,
-                onFirstPage=self._draw_page_number,
-                onLaterPages=self._draw_page_number,
+                onFirstPage=page_callback,
+                onLaterPages=page_callback,
             )
         except Exception as exc:  # noqa: BLE001
             raise DraftRenderError(f"Ошибка вёрстки PDF: {exc}") from exc
+
+    def _revision_warning(self) -> list[object]:
+        warning = ParagraphStyle(
+            "RevisionWarning",
+            fontName=self._font_bold,
+            fontSize=15,
+            leading=18,
+            alignment=TA_CENTER,
+            textColor=colors.HexColor("#b00020"),
+            spaceAfter=1 * mm,
+        )
+        note = ParagraphStyle(
+            "RevisionWarningNote",
+            fontName=self._font_name,
+            fontSize=10,
+            leading=12,
+            alignment=TA_CENTER,
+            textColor=colors.HexColor("#b00020"),
+        )
+        return [
+            self._paragraph("ПРОЕКТ ТРЕБУЕТ ДОРАБОТКИ", warning),
+            self._paragraph(
+                "Документ не готов к принятию: заполните недостающие поля.",
+                note,
+            ),
+            Spacer(1, 4 * mm),
+        ]
 
     def _build_story(
         self,
@@ -288,12 +329,26 @@ class DraftPdfRenderer:
         escaped = escape(text).replace("\n", "<br/>")
         return Paragraph(escaped, style)
 
-    def _draw_page_number(self, canvas: Canvas, doc: BaseDocTemplate) -> None:
-        if doc.page <= 1:
-            return
+    def _draw_page_number(
+        self,
+        canvas: Canvas,
+        doc: BaseDocTemplate,
+        *,
+        requires_revision: bool = False,
+    ) -> None:
         canvas.saveState()
-        canvas.setFont(self._font_name, 12)
-        canvas.drawCentredString(A4[0] / 2, A4[1] - 10 * mm, str(doc.page))
+        if requires_revision:
+            canvas.setFont(self._font_bold, 8)
+            canvas.setFillColor(colors.HexColor("#b00020"))
+            canvas.drawCentredString(
+                A4[0] / 2,
+                10 * mm,
+                "ЧЕРНОВИК — ТРЕБУЕТ ДОРАБОТКИ",
+            )
+            canvas.setFillColor(colors.black)
+        if doc.page > 1:
+            canvas.setFont(self._font_name, 12)
+            canvas.drawCentredString(A4[0] / 2, A4[1] - 10 * mm, str(doc.page))
         canvas.restoreState()
 
     def _register_fonts(self) -> None:

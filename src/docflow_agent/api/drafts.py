@@ -1,5 +1,6 @@
 """HTTP API генерации проектов правовых актов."""
 
+import asyncio
 from pathlib import Path
 from typing import Annotated, Any
 from uuid import UUID
@@ -12,6 +13,8 @@ from starlette.websockets import WebSocketDisconnect
 from ..api.depends import (
     get_current_user,
     get_draft_catalog,
+    get_draft_pdf_renderer,
+    get_draft_readiness_checker,
     get_draft_repository,
     get_extract_draft_example_use_case,
     get_generate_draft_use_case,
@@ -23,13 +26,15 @@ from ..api.depends import (
 )
 from ..core.config import Settings
 from ..core.exceptions.base import AppError
-from ..core.exceptions.drafts import DraftNotFound
+from ..core.exceptions.drafts import DraftNotFound, DraftRenderError
 from ..core.logger import get_logger
+from ..domain.drafts.draft_readiness_checker import DraftReadinessChecker
 from ..domain.use_cases.extract_draft_example import ExtractDraftExampleUseCase
 from ..domain.use_cases.generate_draft import GenerateDraftUseCase
 from ..domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
 from ..domain.use_cases.improve_draft_prompt import ImproveDraftPromptUseCase
 from ..domain.use_cases.revise_draft import ReviseDraftUseCase
+from ..infrastructure.drafts.pdf_renderer import DraftPdfRenderer
 from ..infrastructure.drafts.template_catalog import DraftTemplateCatalog
 from ..infrastructure.postgres.models.draft import Draft
 from ..infrastructure.postgres.models.press_release import DraftPressRelease
@@ -72,7 +77,7 @@ def _to_read(draft: Draft) -> DraftRead:
         title=draft.title,
         issuer=draft.issuer or document.issuer,
         payload=document,
-        pdf_url=f"/api/v1/drafts/{draft.id}/pdf" if draft.pdf_path else None,
+        pdf_url=f"/api/v1/drafts/{draft.id}/pdf",
         created_at=draft.created_at,
         updated_at=draft.updated_at,
     )
@@ -374,14 +379,38 @@ async def generate_press_release(
 async def download_draft_pdf(
     draft_id: UUID,
     repo: Annotated[DraftRepository, Depends(get_draft_repository)],
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+    renderer: Annotated[
+        DraftPdfRenderer,
+        Depends(get_draft_pdf_renderer),
+    ],
+    readiness: Annotated[
+        DraftReadinessChecker,
+        Depends(get_draft_readiness_checker),
+    ],
     _user: Annotated[str, Depends(get_current_user)],
 ) -> FileResponse:
     draft = await repo.get(draft_id)
-    if draft is None or not draft.pdf_path:
+    if draft is None:
         raise DraftNotFound()
-    path = Path(draft.pdf_path)
-    if not path.exists():
-        raise DraftNotFound()
+
+    path = Path(draft.pdf_path) if draft.pdf_path else None
+    if path is None or not path.exists():
+        try:
+            document = DraftDocument.model_validate(draft.payload)
+        except ValidationError as exc:
+            raise DraftRenderError(
+                "Не удалось восстановить проект для PDF"
+            ) from exc
+        path = (settings.draft_storage_dir / f"{draft.id}.pdf").resolve()
+        await asyncio.to_thread(
+            renderer.render,
+            document,
+            path,
+            requires_revision=not readiness.is_renderable(document),
+        )
+        await repo.set_pdf_path(draft_id, str(path))
+
     return FileResponse(
         path=path,
         media_type="application/pdf",

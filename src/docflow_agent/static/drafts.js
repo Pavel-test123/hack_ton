@@ -459,15 +459,31 @@ function renderReviewFlags(flags) {
 }
 
 function renderReadiness(draft) {
-  const ready = Boolean(draft?.pdf_url);
-  els.pdfBtn.textContent = ready ? "Скачать PDF" : "PDF не готов";
-  if (ready) {
+  els.pdfBtn.textContent = "Скачать PDF";
+  if (!draft) {
+    els.readiness.classList.add("hidden");
+    return;
+  }
+  const flags = draft.payload?.review_flags || [];
+  const requiresRevision = flags.some(
+    (flag) => flag.code === "DRAFT_REQUIRES_REVISION"
+  );
+  const neutral = flags.some(
+    (flag) => flag.code === "NEUTRAL_BOILERPLATE_USED"
+  );
+  if (requiresRevision) {
+    els.readiness.className = "readiness";
+    els.readiness.textContent =
+      "PDF сформирован как черновик: в документе остались блокирующие замечания.";
+  } else if (neutral) {
+    els.readiness.className = "readiness info";
+    els.readiness.textContent =
+      "Документ дополнен нейтральными официальными формулировками. Проверьте содержание перед подписанием.";
+  } else {
     els.readiness.classList.add("hidden");
     return;
   }
   els.readiness.classList.remove("hidden");
-  els.readiness.textContent =
-    "PDF не сформирован: есть блокирующие замечания. Уточните предмет, пункты и правовое основание.";
 }
 
 function renderLegalContext(context) {

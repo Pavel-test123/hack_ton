@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..core.config import Settings
 from ..core.exceptions.unauthorized import Unauthorized
 from ..core.scheduler import PeriodicSyncScheduler
+from ..domain.drafts.draft_readiness_checker import DraftReadinessChecker
 from ..domain.use_cases.analyze_document import AnalyzeDocumentUseCase
 from ..domain.use_cases.extract_draft_example import ExtractDraftExampleUseCase
 from ..domain.use_cases.generate_draft import GenerateDraftUseCase
@@ -17,6 +18,7 @@ from ..domain.use_cases.generate_press_release import GeneratePressReleaseUseCas
 from ..domain.use_cases.improve_draft_prompt import ImproveDraftPromptUseCase
 from ..domain.use_cases.review_document import ReviewDocumentUseCase
 from ..domain.use_cases.revise_draft import ReviseDraftUseCase
+from ..infrastructure.drafts.pdf_renderer import DraftPdfRenderer
 from ..infrastructure.drafts.template_catalog import DraftTemplateCatalog
 from ..infrastructure.postgres.database import Database
 from ..infrastructure.postgres.repositories.document_repository import DocumentRepository
@@ -88,6 +90,18 @@ async def get_draft_catalog(
     container: Annotated[AsyncContainer, Depends(get_container)],
 ) -> DraftTemplateCatalog:
     return await container.get(DraftTemplateCatalog)
+
+
+async def get_draft_pdf_renderer(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> DraftPdfRenderer:
+    return await container.get(DraftPdfRenderer)
+
+
+async def get_draft_readiness_checker(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> DraftReadinessChecker:
+    return await container.get(DraftReadinessChecker)
 
 
 async def get_generate_draft_use_case(

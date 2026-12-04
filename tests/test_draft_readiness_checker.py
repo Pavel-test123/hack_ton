@@ -18,7 +18,6 @@ def test_document_with_blocking_fields_is_not_renderable() -> None:
         missing=[
             MissingField(path="/title", question="Предмет?"),
             MissingField(path="/clauses", question="Решение?"),
-            MissingField(path="/legal_bases", question="Основание?"),
         ]
     )
 
@@ -28,7 +27,7 @@ def test_document_with_blocking_fields_is_not_renderable() -> None:
     assert renderable is False
     assert checker.is_renderable(document) is False
     assert any(
-        flag.code == "DOCUMENT_NOT_RENDERABLE" for flag in annotated.review_flags
+        flag.code == "DRAFT_REQUIRES_REVISION" for flag in annotated.review_flags
     )
 
 
@@ -36,6 +35,7 @@ def test_document_with_only_non_blocking_fields_is_renderable() -> None:
     document = _document(
         missing=[
             MissingField(path="/explanatory_note", question="Записка?"),
+            MissingField(path="/legal_bases", question="Основание?"),
         ]
     )
 
@@ -45,5 +45,5 @@ def test_document_with_only_non_blocking_fields_is_renderable() -> None:
     assert renderable is True
     assert checker.blocking_fields(document) == []
     assert all(
-        flag.code != "DOCUMENT_NOT_RENDERABLE" for flag in annotated.review_flags
+        flag.code != "DRAFT_REQUIRES_REVISION" for flag in annotated.review_flags
     )

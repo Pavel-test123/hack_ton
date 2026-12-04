@@ -11,10 +11,12 @@ from ...infrastructure.postgres.database import Database
 from ...infrastructure.postgres.models.draft import Draft
 from ...infrastructure.postgres.repositories.draft_repository import DraftRepository
 from ...schemas.drafts.draft_create_request import DraftCreateRequest
+from ..drafts.draft_completer import DraftCompleter
 from ..drafts.draft_readiness_checker import DraftReadinessChecker
 from ..drafts.draft_validator import DraftValidator
 from ..drafts.legal_basis_validator import LegalBasisValidator
 from ..drafts.legal_context_resolver import LegalContextResolver
+from ..drafts.request_sanitizer import DraftRequestSanitizer
 from .progress import ProgressCallback, emit_progress
 
 
@@ -32,6 +34,8 @@ class GenerateDraftUseCase:
         legal_resolver: LegalContextResolver | None = None,
         legal_validator: LegalBasisValidator | None = None,
         readiness: DraftReadinessChecker | None = None,
+        sanitizer: DraftRequestSanitizer | None = None,
+        completer: DraftCompleter | None = None,
     ) -> None:
         self._database = database
         self._settings = settings
@@ -42,6 +46,8 @@ class GenerateDraftUseCase:
         self._legal_resolver = legal_resolver
         self._legal_validator = legal_validator
         self._readiness = readiness or DraftReadinessChecker()
+        self._sanitizer = sanitizer or DraftRequestSanitizer()
+        self._completer = completer or DraftCompleter()
 
     async def execute(
         self,
@@ -51,6 +57,9 @@ class GenerateDraftUseCase:
         progress: ProgressCallback | None = None,
     ) -> Draft:
         await emit_progress(progress, "validate_request", 5, "Проверка запроса")
+        original_prompt = request.prompt
+        request = self._sanitizer.sanitize(request)
+        answers = self._sanitizer.sanitize_answers(answers)
         profile = self._catalog.get_profile(request.document_type)
         legal_context = None
         if self._legal_resolver is not None:
@@ -78,23 +87,25 @@ class GenerateDraftUseCase:
         )
         if self._legal_validator is not None and legal_context is not None:
             document = self._legal_validator.apply(document, legal_context)
+        document = self._completer.apply(document, profile=profile)
         document, renderable = self._readiness.apply(document)
         status = "needs_input" if document.missing_fields else "ready"
 
         draft_id = uuid4()
-        pdf_path_value: str | None = None
-        if renderable:
-            pdf_path = (self._settings.draft_storage_dir / f"{draft_id}.pdf").resolve()
-            await emit_progress(progress, "render_pdf", 80, "Рендер PDF")
-            await asyncio.to_thread(self._renderer.render, document, pdf_path)
-            pdf_path_value = str(pdf_path)
-        else:
-            await emit_progress(
-                progress,
-                "render_pdf",
-                80,
-                "PDF не сформирован: нужны уточнения",
-            )
+        pdf_path = (self._settings.draft_storage_dir / f"{draft_id}.pdf").resolve()
+        await emit_progress(
+            progress,
+            "render_pdf",
+            80,
+            "Рендер PDF" if renderable else "Рендер PDF с пометкой о доработке",
+        )
+        await asyncio.to_thread(
+            self._renderer.render,
+            document,
+            pdf_path,
+            requires_revision=not renderable,
+        )
+        pdf_path_value = str(pdf_path)
 
         await emit_progress(progress, "save", 90, "Сохранение черновика")
         async with self._database.session() as session:
@@ -102,7 +113,7 @@ class GenerateDraftUseCase:
                 draft_id=draft_id,
                 document_type=document.document_type.value,
                 payload=document.model_dump(mode="json"),
-                prompt=request.prompt,
+                prompt=original_prompt,
                 title=document.title,
                 issuer=document.issuer,
                 status=status,

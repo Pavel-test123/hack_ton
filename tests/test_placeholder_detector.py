@@ -55,3 +55,11 @@ def test_phone_requires_digits() -> None:
     assert _DETECTOR.is_meaningful_phone("+7 4012") is True
     assert _DETECTOR.is_meaningful_phone("1") is False
     assert _DETECTOR.is_meaningful_phone("не знаю") is False
+
+
+def test_reference_numbers_are_not_placeholders() -> None:
+    assert _DETECTOR.is_placeholder("219") is False
+    assert _DETECTOR.is_placeholder("3593-р") is False
+    assert _DETECTOR.is_placeholder("149-ФЗ") is False
+    assert _DETECTOR.is_placeholder("123") is True
+    assert _DETECTOR.is_placeholder("1") is True

@@ -8,10 +8,12 @@ from dishka import make_async_container as make_dishka_container
 from ...domain.analysis.heuristic_document_analyzer import HeuristicDocumentAnalyzer
 from ...domain.analysis.importance_classifier import ImportanceClassifier
 from ...domain.analysis.text_summarizer import TextSummarizer
+from ...domain.drafts.draft_completer import DraftCompleter
 from ...domain.drafts.draft_readiness_checker import DraftReadinessChecker
 from ...domain.drafts.draft_validator import DraftValidator
 from ...domain.drafts.legal_basis_validator import LegalBasisValidator
 from ...domain.drafts.legal_context_resolver import LegalContextResolver
+from ...domain.drafts.request_sanitizer import DraftRequestSanitizer
 from ...domain.review.act_registry import ActRegistry
 from ...domain.review.claim_extractor import ClaimExtractor
 from ...domain.review.contradiction_candidate_generator import (
@@ -168,6 +170,14 @@ class AppProvider(Provider):
         return DraftReadinessChecker()
 
     @provide(scope=Scope.APP)
+    def draft_request_sanitizer(self) -> DraftRequestSanitizer:
+        return DraftRequestSanitizer()
+
+    @provide(scope=Scope.APP)
+    def draft_completer(self) -> DraftCompleter:
+        return DraftCompleter()
+
+    @provide(scope=Scope.APP)
     def draft_generator(
         self,
         client: LLMClient,
@@ -252,6 +262,8 @@ class AppProvider(Provider):
         legal_resolver: LegalContextResolver,
         legal_validator: LegalBasisValidator,
         readiness: DraftReadinessChecker,
+        sanitizer: DraftRequestSanitizer,
+        completer: DraftCompleter,
     ) -> GenerateDraftUseCase:
         return GenerateDraftUseCase(
             database,
@@ -263,6 +275,8 @@ class AppProvider(Provider):
             legal_resolver,
             legal_validator,
             readiness,
+            sanitizer,
+            completer,
         )
 
     @provide(scope=Scope.APP)
@@ -277,6 +291,8 @@ class AppProvider(Provider):
         legal_resolver: LegalContextResolver,
         legal_validator: LegalBasisValidator,
         readiness: DraftReadinessChecker,
+        sanitizer: DraftRequestSanitizer,
+        completer: DraftCompleter,
     ) -> ReviseDraftUseCase:
         return ReviseDraftUseCase(
             database,
@@ -288,6 +304,8 @@ class AppProvider(Provider):
             legal_resolver,
             legal_validator,
             readiness,
+            sanitizer,
+            completer,
         )
 
     @provide(scope=Scope.APP)

@@ -1,4 +1,4 @@
-"""Проверка, готов ли проект к выгрузке в PDF."""
+"""Проверка, готов ли проект к выгрузке без пометки о доработке."""
 
 from ...schemas.drafts.draft_document import DraftDocument
 from ...schemas.drafts.missing_field import MissingField
@@ -9,13 +9,12 @@ _BLOCKING_PATHS = frozenset(
         "/title",
         "/clauses",
         "/clauses/0/text",
-        "/legal_bases",
     }
 )
 
 
 class DraftReadinessChecker:
-    """Не даёт выпустить PDF без содержательной части и основания."""
+    """Определяет, нужна ли на PDF пометка «требует доработки»."""
 
     def is_renderable(self, document: DraftDocument) -> bool:
         return not self.blocking_fields(document)
@@ -39,12 +38,13 @@ class DraftReadinessChecker:
             if isinstance(flag, dict) and flag.get("code")
         }
         flags.setdefault(
-            "DOCUMENT_NOT_RENDERABLE",
+            "DRAFT_REQUIRES_REVISION",
             ReviewFlag(
-                code="DOCUMENT_NOT_RENDERABLE",
+                code="DRAFT_REQUIRES_REVISION",
                 message=(
-                    "PDF не сформирован: в проекте нет предмета регулирования, "
-                    "содержательных пунктов или проверенного правового основания."
+                    "PDF сформирован как черновик: в проекте нет предмета "
+                    "регулирования, содержательных пунктов или проверенного "
+                    "правового основания. Документ требует доработки."
                 ),
             ).model_dump(mode="json"),
         )

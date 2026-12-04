@@ -32,6 +32,10 @@ class DraftDocument(BaseModel):
     title: str | None = None
     preamble: str | None = None
     validity_term: str | None = None
+    input_preamble: str | None = None
+    input_body: str | None = None
+    input_conclusion: str | None = None
+    input_validity_term: str | None = None
     legal_bases: list[LegalBase] = Field(default_factory=list)
     clauses: list[Clause] = Field(default_factory=list)
     attachments: list[Attachment] = Field(default_factory=list)

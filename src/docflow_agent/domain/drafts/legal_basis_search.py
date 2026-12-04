@@ -12,6 +12,7 @@ from ...schemas.drafts.legal_reference_check import LegalReferenceCheck
 from ...schemas.drafts.legal_reference_extraction import LegalReferenceExtraction
 from ...schemas.drafts.legal_reference_status import LegalReferenceStatus
 from ...schemas.drafts.registry_act import RegistryAct
+from ...schemas.drafts.registry_match_type import RegistryMatchType
 
 
 class LegalBasisSearch:
@@ -38,6 +39,7 @@ class LegalBasisSearch:
         existing = {self._key(act) for act in self._known_acts(context)}
         notes = list(context.notes)
         confirmed = 0
+        ai_added = 0
         unconfirmed: list[str] = []
 
         ai_candidates = await self._ai_candidates(context, text=text, limit=limit)
@@ -89,14 +91,19 @@ class LegalBasisSearch:
                             ),
                         ):
                             confirmed += 1
+                    elif self._add_ai_check(checks, existing, candidate):
+                        ai_added += 1
                     else:
                         unconfirmed.append(self._candidate_label(candidate))
                 notes.extend(verification.notes)
             else:
-                unconfirmed.extend(
-                    self._candidate_label(candidate)
-                    for candidate in unmatched
-                )
+                for candidate in unmatched:
+                    if self._add_ai_check(checks, existing, candidate):
+                        ai_added += 1
+                    else:
+                        unconfirmed.append(
+                            self._candidate_label(candidate)
+                        )
 
         for act in self._catalog.search(text, limit=limit):
             self._add_check(
@@ -114,7 +121,8 @@ class LegalBasisSearch:
         if ai_candidates:
             notes.append(
                 f"ИИ-контур предложил {len(ai_candidates)} оснований, "
-                f"подтверждено {confirmed}."
+                f"подтверждено {confirmed}, добавлено как ИИ-предложения "
+                f"{ai_added}."
             )
         if unconfirmed:
             notes.append(
@@ -170,6 +178,7 @@ class LegalBasisSearch:
         act: RegistryAct,
         *,
         note: str,
+        status: LegalReferenceStatus = LegalReferenceStatus.FOUND,
     ) -> bool:
         key = self._key(act)
         if key in existing:
@@ -184,12 +193,47 @@ class LegalBasisSearch:
                     title=act.title,
                     raw=self._raw(act),
                 ),
-                status=LegalReferenceStatus.FOUND,
+                status=status,
                 matched_act=act,
                 note=note,
             )
         )
         return True
+
+    def _add_ai_check(
+        self,
+        checks: list[LegalReferenceCheck],
+        existing: set[tuple[str, str]],
+        candidate: LegalBasisCandidate,
+    ) -> bool:
+        if candidate.confidence < 0.7:
+            return False
+        if not (candidate.number and candidate.date and candidate.title):
+            return False
+        act = RegistryAct(
+            id=f"ai:{candidate.number}:{candidate.date}",
+            title=candidate.title,
+            act_type=candidate.act_type,
+            number=candidate.number,
+            date=candidate.date,
+            issuer=candidate.issuer,
+            region=candidate.region,
+            status="ai_suggested",
+            source_url=candidate.source_url,
+            excerpt=candidate.relevance,
+            score=candidate.confidence,
+            match_type=RegistryMatchType.AI,
+        )
+        return self._add_check(
+            checks,
+            existing,
+            act,
+            note=(
+                "Предложено ИИ-контуром и не подтверждено в официальных "
+                "источниках. Требуется юридическая проверка."
+            ),
+            status=LegalReferenceStatus.AI_SUGGESTED,
+        )
 
     def _known_acts(self, context: LegalContext) -> list[RegistryAct]:
         acts: list[RegistryAct] = []

@@ -31,8 +31,19 @@ class LegalReferenceExtractor:
         *,
         answers: dict[str, str] | None = None,
     ) -> LegalReferenceExtraction:
+        prompt = "\n".join(
+            part
+            for part in (
+                request.prompt,
+                request.preamble,
+                request.body,
+                request.conclusion,
+                request.validity_term,
+            )
+            if part
+        )
         return await self._extract(
-            prompt=request.prompt,
+            prompt=prompt,
             title=request.title,
             legal_bases=request.legal_bases,
             answers=answers,

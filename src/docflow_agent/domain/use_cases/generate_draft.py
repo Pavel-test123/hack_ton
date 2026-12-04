@@ -4,6 +4,7 @@ import asyncio
 from uuid import uuid4
 
 from ...core.config import Settings
+from ...core.exceptions.draft_input_error import DraftInputError
 from ...infrastructure.drafts.draft_generator import DraftGenerator
 from ...infrastructure.drafts.pdf_renderer import DraftPdfRenderer
 from ...infrastructure.drafts.template_catalog import DraftTemplateCatalog
@@ -11,6 +12,7 @@ from ...infrastructure.postgres.database import Database
 from ...infrastructure.postgres.models.draft import Draft
 from ...infrastructure.postgres.repositories.draft_repository import DraftRepository
 from ...schemas.drafts.draft_create_request import DraftCreateRequest
+from ..drafts.content_safety_checker import ContentSafetyChecker
 from ..drafts.draft_completer import DraftCompleter
 from ..drafts.draft_readiness_checker import DraftReadinessChecker
 from ..drafts.draft_validator import DraftValidator
@@ -38,6 +40,7 @@ class GenerateDraftUseCase:
         readiness: DraftReadinessChecker | None = None,
         sanitizer: DraftRequestSanitizer | None = None,
         completer: DraftCompleter | None = None,
+        content_safety: ContentSafetyChecker | None = None,
     ) -> None:
         self._database = database
         self._settings = settings
@@ -51,6 +54,7 @@ class GenerateDraftUseCase:
         self._readiness = readiness or DraftReadinessChecker()
         self._sanitizer = sanitizer or DraftRequestSanitizer()
         self._completer = completer or DraftCompleter()
+        self._content_safety = content_safety or ContentSafetyChecker()
 
     async def execute(
         self,
@@ -60,6 +64,14 @@ class GenerateDraftUseCase:
         progress: ProgressCallback | None = None,
     ) -> Draft:
         await emit_progress(progress, "validate_request", 5, "Проверка запроса")
+        issues = self._content_safety.check_request(request)
+        if issues:
+            raise DraftInputError(
+                "Формулировка содержит недопустимые выражения ("
+                + "; ".join(issues)
+                + "). Опишите меру регулирования официально: «установить "
+                "ответственность», «предусмотреть штраф», «определить порядок»."
+            )
         original_prompt = request.prompt
         request = self._sanitizer.sanitize(request)
         answers = self._sanitizer.sanitize_answers(answers)

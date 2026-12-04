@@ -538,7 +538,9 @@ function renderLegalContext(context) {
           ? "Найден"
           : status === "similar"
             ? "Похожие"
-            : "Не найден";
+            : status === "ai_suggested"
+              ? "ИИ-предложение"
+              : "Не найден";
       parts.push(
         `<div class="legal-item ${escapeHtml(status)}">
           <div class="legal-status">${escapeHtml(statusLabel)}</div>

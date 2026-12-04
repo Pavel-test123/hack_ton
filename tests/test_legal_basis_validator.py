@@ -192,3 +192,32 @@ def test_numeric_only_basis_is_matched_by_number() -> None:
     assert result.legal_bases[0].verification == "registry"
 
 
+def test_ai_suggested_basis_is_added_with_flag() -> None:
+    ai_act = _act().model_copy(
+        update={
+            "match_type": RegistryMatchType.AI,
+            "status": "ai_suggested",
+            "score": 0.9,
+        }
+    )
+    context = LegalContext(
+        references=[
+            LegalReferenceCheck(
+                reference=LegalReference(number="149-ФЗ"),
+                status=LegalReferenceStatus.AI_SUGGESTED,
+                matched_act=ai_act,
+                note="Предложено ИИ-контуром.",
+            )
+        ]
+    )
+
+    result = LegalBasisValidator().apply(_document_with_bases([]), context)
+
+    assert len(result.legal_bases) == 1
+    assert result.legal_bases[0].verification == "ai"
+    assert any(
+        flag.code == "LEGAL_BASIS_AI_SUGGESTED"
+        for flag in result.review_flags
+    )
+
+

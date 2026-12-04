@@ -104,7 +104,11 @@ class LegalBasisValidator:
         acts: list[RegistryAct] = []
         for check in context.references:
             if (
-                check.status is LegalReferenceStatus.FOUND
+                check.status
+                in {
+                    LegalReferenceStatus.FOUND,
+                    LegalReferenceStatus.AI_SUGGESTED,
+                }
                 and check.matched_act is not None
             ):
                 acts.append(check.matched_act)
@@ -164,6 +168,15 @@ class LegalBasisValidator:
             or "без реквизитов"
         )
 
+    def _base_matches_act(self, base: dict, act: RegistryAct) -> bool:
+        number = base.get("number")
+        title = base.get("title")
+        if number and act.number and self._same_number(number, act.number):
+            return True
+        if title and act.title and self._same_title(title, act.title):
+            return True
+        return False
+
     def _add_source_facts(
         self,
         data: dict,
@@ -215,6 +228,10 @@ class LegalBasisValidator:
             check for check in context.references
             if check.status is LegalReferenceStatus.SIMILAR
         ]
+        ai_suggested = [
+            check for check in context.references
+            if check.status is LegalReferenceStatus.AI_SUGGESTED
+        ]
         exact_ids = {
             check.matched_act.id
             for check in context.references
@@ -225,7 +242,7 @@ class LegalBasisValidator:
             act for act in context.similar_acts if act.id not in exact_ids
         ]
 
-        if not_found and "LEGAL_BASIS_NOT_FOUND" not in flags:
+        if not has_bases and not_found and "LEGAL_BASIS_NOT_FOUND" not in flags:
             flags["LEGAL_BASIS_NOT_FOUND"] = ReviewFlag(
                 code="LEGAL_BASIS_NOT_FOUND",
                 message=(
@@ -235,8 +252,10 @@ class LegalBasisValidator:
                 ),
             ).model_dump(mode="json")
 
-        if (similar or similar_acts) and (
-            "LEGAL_BASIS_SIMILAR_FOUND" not in flags
+        if (
+            not has_bases
+            and (similar or similar_acts)
+            and "LEGAL_BASIS_SIMILAR_FOUND" not in flags
         ):
             similar_labels = [
                 self._reference_label(check) for check in similar
@@ -270,6 +289,33 @@ class LegalBasisValidator:
                 ),
             ).model_dump(mode="json")
 
+        used_bases = data.get("legal_bases") or []
+        used_ai = [
+            check
+            for check in ai_suggested
+            if check.matched_act is not None
+            and any(
+                self._base_matches_act(base, check.matched_act)
+                for base in used_bases
+            )
+        ]
+        if used_ai:
+            flags["LEGAL_BASIS_AI_SUGGESTED"] = ReviewFlag(
+                code="LEGAL_BASIS_AI_SUGGESTED",
+                message=(
+                    "Часть оснований предложена ИИ-контуром и не подтверждена "
+                    "в официальных источниках. Требуется юридическая проверка: "
+                    + "; ".join(
+                        self._reference_label(check) for check in used_ai
+                    )
+                ),
+            ).model_dump(mode="json")
+
+        if has_bases:
+            flags.pop("LEGAL_BASIS_NOT_FOUND", None)
+            flags.pop("LEGAL_BASIS_SIMILAR_FOUND", None)
+            flags.pop("NO_VERIFIED_LEGAL_BASIS", None)
+
         flags.setdefault(
             "LEGAL_REVIEW_REQUIRED",
             ReviewFlag(
@@ -282,41 +328,28 @@ class LegalBasisValidator:
         )
         data["review_flags"] = list(flags.values())
 
-        if has_bases and not not_found:
+        if has_bases:
             data["missing_fields"] = [
                 item
                 for item in data.get("missing_fields") or []
                 if item.get("path") != "/legal_bases"
             ]
-
-        if not_found or not has_bases:
+        else:
             missing = {
                 item.get("path"): item
                 for item in data.get("missing_fields") or []
             }
-            question = (
-                "Проверенное правовое основание не найдено. Укажите реквизиты "
-                "акта или выберите его из похожих актов."
-                if not has_bases
-                else (
-                    "Часть правовых оснований не найдена в реестре. "
-                    "Уточните реквизиты или подтвердите основание."
-                )
-            )
             missing.setdefault(
                 "/legal_bases",
                 MissingField(
                     path="/legal_bases",
-                    question=question,
+                    question=(
+                        "Проверенное правовое основание не найдено. Укажите "
+                        "реквизиты акта или выберите его из похожих актов."
+                    ),
                 ).model_dump(mode="json"),
             )
             data["missing_fields"] = list(missing.values())
-        else:
-            data["missing_fields"] = [
-                item
-                for item in data.get("missing_fields") or []
-                if item.get("path") != "/legal_bases"
-            ]
 
     def _add_copy_flags(
         self,

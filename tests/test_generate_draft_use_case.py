@@ -2,7 +2,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from docflow_agent.core.config import Settings
+from docflow_agent.core.exceptions.draft_input_error import DraftInputError
 from docflow_agent.domain.drafts.draft_validator import DraftValidator
 from docflow_agent.domain.use_cases import generate_draft as generate_module
 from docflow_agent.domain.use_cases.generate_draft import GenerateDraftUseCase
@@ -177,5 +180,41 @@ async def test_generate_use_case_completes_empty_draft(
     }
     assert "NEUTRAL_BOILERPLATE_USED" in codes
     assert "DRAFT_REQUIRES_REVISION" not in codes
+
+
+async def test_generate_use_case_rejects_abusive_body(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    FakeRepo.created = None
+    monkeypatch.setattr(generate_module, "DraftRepository", FakeRepo)
+    catalog = DraftTemplateCatalog()
+    settings = Settings(
+        database_url="postgresql+asyncpg://u:p@localhost/db",
+        draft_storage_dir=tmp_path,
+        llm_enabled=True,
+        llm_api_key="test-key",
+    )
+    use_case = GenerateDraftUseCase(
+        FakeDatabase(),  # type: ignore[arg-type]
+        settings,
+        catalog,
+        FakeGenerator(catalog),  # type: ignore[arg-type]
+        DraftValidator(),
+        FakeRenderer(),  # type: ignore[arg-type]
+    )
+    request = DraftCreateRequest(
+        document_type=DraftType.GOVERNMENT_RESOLUTION,
+        prompt="О регулировании выгула домашних собак",
+        structured=True,
+        preamble="В целях обеспечения безопасности граждан",
+        body="1. сажать на бутылку и пиздить",
+        conclusion="Контроль возложить на заместителя Председателя.",
+    )
+
+    with pytest.raises(DraftInputError):
+        await use_case.execute(request)
+
+    assert FakeRepo.created is None
 
 

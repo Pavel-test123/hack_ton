@@ -4,8 +4,9 @@ from enum import StrEnum
 
 
 class LegalReferenceStatus(StrEnum):
-    """Найден точно, найден похожий акт или ничего не найдено."""
+    """Найден точно, предложен ИИ, найден похожий акт или не найден."""
 
     FOUND = "found"
+    AI_SUGGESTED = "ai_suggested"
     SIMILAR = "similar"
     NOT_FOUND = "not_found"

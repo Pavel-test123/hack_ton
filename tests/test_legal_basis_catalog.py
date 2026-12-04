@@ -50,6 +50,17 @@ def test_catalog_ignores_nonsense() -> None:
     assert catalog.search("придумай сам") == []
 
 
+def test_catalog_finds_drug_plants_resolution() -> None:
+    catalog = LegalBasisCatalog()
+
+    acts = catalog.search(
+        "культивирование наркосодержащих растений, статья 231 УК РФ"
+    )
+
+    numbers = [act.number for act in acts]
+    assert "934" in numbers
+
+
 def test_catalog_finds_animal_walking_laws() -> None:
     catalog = LegalBasisCatalog()
 

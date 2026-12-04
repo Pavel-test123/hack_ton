@@ -199,10 +199,12 @@ body {
 }
 .legal-item.found { border-left-color: var(--informational); }
 .legal-item.similar { border-left-color: var(--important); }
+.legal-item.ai_suggested { border-left-color: var(--accent); }
 .legal-item.missing { border-left-color: var(--critical); }
 .legal-status { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 .legal-item.found .legal-status { color: var(--informational); }
 .legal-item.similar .legal-status { color: var(--important); }
+.legal-item.ai_suggested .legal-status { color: #9cc0ff; }
 .legal-item.missing .legal-status { color: var(--critical); }
 .legal-ref { margin: 4px 0 8px; font-size: 13px; }
 .act { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }

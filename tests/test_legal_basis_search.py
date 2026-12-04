@@ -90,7 +90,7 @@ async def test_ai_candidate_is_verified_by_catalog() -> None:
     assert any("ИИ-контуром" in (check.note or "") for check in found)
 
 
-async def test_unverified_ai_candidate_is_not_added() -> None:
+async def test_unverified_ai_candidate_is_added_as_ai_suggestion() -> None:
     candidate = LegalBasisCandidate(
         act_type="Федеральный закон",
         number="999-ФЗ",
@@ -104,8 +104,35 @@ async def test_unverified_ai_candidate_is_not_added() -> None:
         text="Регулирование выгула домашних собак",
     )
 
+    ai_checks = [
+        check
+        for check in result.references
+        if check.status is LegalReferenceStatus.AI_SUGGESTED
+        and check.matched_act is not None
+        and check.matched_act.number == "999-ФЗ"
+    ]
+    assert ai_checks
+    assert "юридическая проверка" in (ai_checks[0].note or "").casefold()
+    assert any("ИИ-предложения" in note for note in result.notes)
+
+
+async def test_low_confidence_ai_candidate_is_not_added() -> None:
+    candidate = LegalBasisCandidate(
+        act_type="Федеральный закон",
+        number="999-ФЗ",
+        date="2020-01-01",
+        title="О несуществующем предмете",
+        confidence=0.3,
+    )
+
+    result = await _search(FakeSearcher([candidate])).enrich(
+        LegalContext(),
+        text="Регулирование выгула домашних собак",
+    )
+
     assert all(
         check.matched_act is None or check.matched_act.number != "999-ФЗ"
         for check in result.references
     )
     assert any("не удалось подтвердить" in note for note in result.notes)
+

@@ -54,6 +54,11 @@ class DraftValidator:
         if request:
             self._apply_request_fields(data, request)
             self._apply_structured_fallback(data, request)
+            if request.structured:
+                data["input_preamble"] = request.preamble
+                data["input_body"] = request.body
+                data["input_conclusion"] = request.conclusion
+                data["input_validity_term"] = request.validity_term
         self._normalize_clauses(data)
         self._normalize_legal_bases(data)
         self._normalize_preamble(data)

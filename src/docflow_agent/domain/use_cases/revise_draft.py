@@ -4,6 +4,7 @@ import asyncio
 from uuid import UUID
 
 from ...core.config import Settings
+from ...core.exceptions.draft_input_error import DraftInputError
 from ...core.exceptions.draft_not_found import DraftNotFound
 from ...infrastructure.drafts.draft_generator import DraftGenerator
 from ...infrastructure.drafts.pdf_renderer import DraftPdfRenderer
@@ -12,6 +13,7 @@ from ...infrastructure.postgres.database import Database
 from ...infrastructure.postgres.models.draft import Draft
 from ...infrastructure.postgres.repositories.draft_repository import DraftRepository
 from ...schemas.drafts.draft_document import DraftDocument
+from ..drafts.content_safety_checker import ContentSafetyChecker
 from ..drafts.draft_completer import DraftCompleter
 from ..drafts.draft_readiness_checker import DraftReadinessChecker
 from ..drafts.draft_validator import DraftValidator
@@ -39,6 +41,7 @@ class ReviseDraftUseCase:
         readiness: DraftReadinessChecker | None = None,
         sanitizer: DraftRequestSanitizer | None = None,
         completer: DraftCompleter | None = None,
+        content_safety: ContentSafetyChecker | None = None,
     ) -> None:
         self._database = database
         self._settings = settings
@@ -52,6 +55,7 @@ class ReviseDraftUseCase:
         self._readiness = readiness or DraftReadinessChecker()
         self._sanitizer = sanitizer or DraftRequestSanitizer()
         self._completer = completer or DraftCompleter()
+        self._content_safety = content_safety or ContentSafetyChecker()
 
     async def execute(
         self,
@@ -62,6 +66,17 @@ class ReviseDraftUseCase:
         progress: ProgressCallback | None = None,
     ) -> Draft:
         await emit_progress(progress, "load", 5, "Загрузка черновика")
+        issues = self._content_safety.check_text(instruction)
+        if answers:
+            issues.extend(
+                self._content_safety.check_values(list(answers.values()))
+            )
+        if issues:
+            raise DraftInputError(
+                "Инструкция содержит недопустимые выражения ("
+                + "; ".join(dict.fromkeys(issues))
+                + "). Опишите изменение официальным языком."
+            )
         answers = self._sanitizer.sanitize_answers(answers)
         async with self._database.session() as session:
             draft = await DraftRepository(session).get(draft_id)

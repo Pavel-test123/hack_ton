@@ -7,6 +7,12 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from .draft_type import DraftType
 
 _ISO_DATE_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
+_VALIDITY_RE = re.compile(
+    r"(\d{1,2}[.\-/]\d{1,2}[.\-/]\d{2,4})"
+    r"|(\d{1,2}\s+[а-яё]+\s+\d{4})"
+    r"|(\d{4}\s*(?:год|г\.?))",
+    re.IGNORECASE,
+)
 
 
 class DraftCreateRequest(BaseModel):
@@ -98,6 +104,23 @@ class DraftCreateRequest(BaseModel):
             return None
         text = value.strip()
         return text or None
+
+    @field_validator("validity_term")
+    @classmethod
+    def _validate_validity_term(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        text = value.strip()
+        if not text:
+            return None
+        if text.casefold() in {"бессрочно", "бессрочный"}:
+            return text
+        if not _VALIDITY_RE.search(text):
+            raise ValueError(
+                "Срок действия укажите как «до 31.12.2027» "
+                "или «с 01.01.2027 по 31.12.2027»."
+            )
+        return text
 
     @model_validator(mode="after")
     def _validate_structured_parts(self) -> "DraftCreateRequest":

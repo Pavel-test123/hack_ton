@@ -181,10 +181,17 @@ class DraftPdfRenderer:
         story: list[object] = [
             self._paragraph(profile.issuer.upper(), header),
             self._paragraph(profile.printed_kind, header),
-            Spacer(1, 5 * mm),
-            self._place_and_year(document),
-            self._paragraph(document.title or "ПРОЕКТ", title),
         ]
+        registration_line = self._registration_line(document)
+        if registration_line:
+            story.append(self._paragraph(registration_line, header))
+        story.extend(
+            [
+                Spacer(1, 5 * mm),
+                self._place_and_year(document),
+                self._paragraph(document.title or "ПРОЕКТ", title),
+            ]
+        )
 
         if document.preamble:
             story.append(self._paragraph(document.preamble, body))
@@ -201,7 +208,9 @@ class DraftPdfRenderer:
             text = f"{clause.number}. {clause.text or ''}".strip()
             story.append(self._paragraph(text, body))
             for subclause in clause.subclauses:
-                sub_text = f"{subclause.number}) {subclause.text or ''}".strip()
+                number = str(subclause.number or "").strip().rstrip(".)")
+                prefix = f"{number}. " if number else ""
+                sub_text = f"{prefix}{subclause.text or ''}".strip()
                 story.append(
                     self._paragraph(
                         sub_text,
@@ -281,23 +290,27 @@ class DraftPdfRenderer:
         )
         return [Spacer(1, 3 * 14), table]
 
-    def _place_and_year(self, document: DraftDocument) -> Table:
+    def _registration_line(self, document: DraftDocument) -> str:
+        parts: list[str] = []
+        if document.document_date:
+            date = document.document_date.strip()
+            if not date.casefold().startswith("от "):
+                date = f"от {date}"
+            parts.append(date)
+        if document.registration_number:
+            parts.append(f"№ {document.registration_number.strip()}")
+        return " ".join(parts)
+
+    def _place_and_year(self, document: DraftDocument) -> Paragraph:
         style = ParagraphStyle(
             "Place",
             fontName=self._font_name,
-            fontSize=14,
-            leading=16,
+            fontSize=12,
+            leading=14,
             alignment=TA_LEFT,
         )
-        return Table(
-            [
-                [
-                    self._paragraph(document.place, style),
-                    self._paragraph(str(document.draft_year), style),
-                ]
-            ],
-            colWidths=[120 * mm, 50 * mm],
-        )
+        place = (document.place or "Калининград").strip()
+        return self._paragraph(f"{place}, {document.draft_year}", style)
 
     def _executor_line(self, document: DraftDocument) -> str:
         executor = document.executor

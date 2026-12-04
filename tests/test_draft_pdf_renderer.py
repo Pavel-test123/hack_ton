@@ -94,3 +94,73 @@ def test_pdf_marks_revision_needed(tmp_path: Path) -> None:
     text = pymupdf.open(output)[0].get_text()
     assert "ТРЕБУЕТ ДОРАБОТКИ" in text
     assert "ЧЕРНОВИК" in text
+
+
+def test_pdf_renders_subclause_number_with_dot(tmp_path: Path) -> None:
+    font = _find_font()
+    if font is None:
+        pytest.skip("Нет TTF-шрифта с кириллицей")
+
+    catalog = DraftTemplateCatalog()
+    template = catalog.get_template(DraftType.GOVERNMENT_RESOLUTION)
+    template.update(
+        {
+            "title": "О взаимодействии с территориальными органами",
+            "clauses": [
+                {
+                    "id": "clause-1",
+                    "number": 1,
+                    "text": "Утвердить порядок взаимодействия.",
+                    "subclauses": [
+                        {
+                            "id": "sub-1",
+                            "number": "1.1",
+                            "text": "взаимодействие с территориальными органами",
+                        }
+                    ],
+                }
+            ],
+        }
+    )
+    document = DraftDocument.model_validate(template)
+    output = tmp_path / "draft-subclause.pdf"
+
+    DraftPdfRenderer(Settings(draft_font_path=font), catalog).render(document, output)
+
+    text = pymupdf.open(output)[0].get_text()
+    flat = " ".join(text.split())
+    assert "1.1. взаимодействие с территориальными органами" in flat
+    assert "1.1)" not in flat
+
+
+def test_pdf_header_contains_date_number_and_place(tmp_path: Path) -> None:
+    font = _find_font()
+    if font is None:
+        pytest.skip("Нет TTF-шрифта с кириллицей")
+
+    catalog = DraftTemplateCatalog()
+    template = catalog.get_template(DraftType.GOVERNMENT_RESOLUTION)
+    template.update(
+        {
+            "title": "О мерах поддержки семей",
+            "document_date": "04.12.2026",
+            "registration_number": "123-п",
+            "place": "Калининград",
+            "clauses": [
+                {
+                    "id": "clause-1",
+                    "number": 1,
+                    "text": "Утвердить порядок предоставления мер поддержки.",
+                }
+            ],
+        }
+    )
+    document = DraftDocument.model_validate(template)
+    output = tmp_path / "draft-header.pdf"
+
+    DraftPdfRenderer(Settings(draft_font_path=font), catalog).render(document, output)
+
+    text = pymupdf.open(output)[0].get_text()
+    flat = " ".join(text.split())
+    assert "от 04.12.2026 № 123-п" in flat
+    assert "Калининград, 2026" in flat

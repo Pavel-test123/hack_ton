@@ -60,12 +60,18 @@ class DraftGenerator:
             profile=profile,
             draft_year=request.draft_year,
             legal_context=legal_context,
+            document_date=request.document_date,
+            registration_number=request.registration_number,
+            place=request.place,
         )
         return await self._validate_or_repair(
             payload,
             profile=profile,
             draft_year=request.draft_year,
             legal_context=legal_context,
+            document_date=request.document_date,
+            registration_number=request.registration_number,
+            place=request.place,
         )
 
     async def revise(
@@ -96,12 +102,18 @@ class DraftGenerator:
             profile=profile,
             draft_year=document.draft_year,
             legal_context=legal_context,
+            document_date=document.document_date,
+            registration_number=document.registration_number,
+            place=document.place,
         )
         return await self._validate_or_repair(
             payload,
             profile=profile,
             draft_year=document.draft_year,
             legal_context=legal_context,
+            document_date=document.document_date,
+            registration_number=document.registration_number,
+            place=document.place,
         )
 
     async def _validate_or_repair(
@@ -111,6 +123,9 @@ class DraftGenerator:
         profile: DraftProfile,
         draft_year: int | None,
         legal_context: LegalContext | None = None,
+        document_date: str | None = None,
+        registration_number: str | None = None,
+        place: str | None = None,
     ) -> DraftDocument:
         try:
             return DraftDocument.model_validate(payload)
@@ -137,6 +152,9 @@ class DraftGenerator:
                 profile=profile,
                 draft_year=draft_year,
                 legal_context=legal_context,
+                document_date=document_date,
+                registration_number=registration_number,
+                place=place,
             )
             try:
                 return DraftDocument.model_validate(repaired_payload)
@@ -158,15 +176,18 @@ class DraftGenerator:
         profile: DraftProfile,
         draft_year: int | None,
         legal_context: LegalContext | None = None,
+        document_date: str | None = None,
+        registration_number: str | None = None,
+        place: str | None = None,
     ) -> dict[str, Any]:
         payload = dict(raw)
         payload["schema_version"] = "0.1.0"
         payload["stage"] = "draft"
         payload["document_type"] = profile.document_type.value
         payload["issuer"] = profile.issuer
-        payload["place"] = "Калининград"
-        payload["document_date"] = None
-        payload["registration_number"] = None
+        payload["place"] = place or "Калининград"
+        payload["document_date"] = document_date
+        payload["registration_number"] = registration_number
         year = draft_year or payload.get("draft_year")
         payload["draft_year"] = year if isinstance(year, int) else date.today().year
 

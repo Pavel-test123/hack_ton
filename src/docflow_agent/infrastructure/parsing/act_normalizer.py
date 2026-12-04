@@ -200,7 +200,7 @@ class ActDocumentNormalizer:
     def _front_indices(self, lines: list[tuple[int, str]]) -> dict[str, int | None]:
         kind = self._find_kind_index(lines)
         date = self._find_date_index(lines, kind)
-        place = self._find_place_index(lines, date)
+        place = self._find_place_index(lines, date, kind)
         title_start, title_end = self._find_title_range(lines, kind, date, place)
         preamble_start, preamble_end = self._find_preamble_range(lines, title_end)
 
@@ -253,10 +253,14 @@ class ActDocumentNormalizer:
         self,
         lines: list[tuple[int, str]],
         date_index: int | None,
+        kind_index: int | None = None,
     ) -> int | None:
-        if date_index is None:
-            return None
-        for index in range(date_index + 1, min(len(lines), date_index + 6)):
+        start = (
+            date_index
+            if date_index is not None
+            else (kind_index if kind_index is not None else 0)
+        )
+        for index in range(start + 1, min(len(lines), start + 7)):
             normalized = self._normalize(lines[index][1])
             if (
                 _TITLE_START_RE.match(normalized)
@@ -265,6 +269,10 @@ class ActDocumentNormalizer:
                 or _KIND_RE.match(normalized)
             ):
                 return None
+            if _NUMBER_RE.search(normalized):
+                continue
+            if not re.search(r"[а-яёa-z]", normalized):
+                continue
             if len(normalized) <= 40:
                 return index
         return None

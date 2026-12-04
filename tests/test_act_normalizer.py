@@ -114,6 +114,27 @@ def test_builds_subclauses_and_attachments_across_pages() -> None:
     assert multi_page.page_to is None
 
 
+def test_finds_place_without_document_date() -> None:
+    pages = [
+        "\n".join(
+            [
+                "ПРАВИТЕЛЬСТВО КАЛИНИНГРАДСКОЙ ОБЛАСТИ",
+                "ПОСТАНОВЛЕНИЕ",
+                "Калининград, 2026",
+                "О мерах поддержки семей",
+                "1. Утвердить порядок предоставления мер поддержки.",
+            ]
+        )
+    ]
+
+    document = ActDocumentNormalizer().normalize(pages)
+
+    assert document.metadata.document_date is None
+    assert document.metadata.place == "Калининград, 2026"
+    assert document.metadata.title == "О мерах поддержки семей"
+    assert document.parse_quality.status is ParseQualityStatus.OK
+
+
 def test_text_is_not_lost_during_normalization() -> None:
     pages = [
         "ПОСТАНОВЛЕНИЕ\nот 3 декабря 2026 г. № 12-п\nОб утверждении правил",

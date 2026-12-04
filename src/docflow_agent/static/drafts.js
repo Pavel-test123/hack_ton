@@ -17,6 +17,9 @@ const els = {
   documentType: document.getElementById("document-type"),
   profileHint: document.getElementById("profile-hint"),
   draftYear: document.getElementById("draft-year"),
+  documentDate: document.getElementById("document-date"),
+  registrationNumber: document.getElementById("registration-number"),
+  place: document.getElementById("place"),
   deadline: document.getElementById("deadline"),
   prompt: document.getElementById("prompt"),
   improveBtn: document.getElementById("improve-btn"),
@@ -288,6 +291,9 @@ function buildCreatePayload() {
   if (year) payload.draft_year = year;
 
   const optional = {
+    document_date: els.documentDate,
+    registration_number: els.registrationNumber,
+    place: els.place,
     deadline: els.deadline,
     title: els.title,
     legal_bases: els.legalBases,
@@ -904,6 +910,7 @@ function downloadJson() {
 
 els.token.value = state.token;
 els.draftYear.value = new Date().getFullYear();
+els.place.value = "Калининград";
 els.token.addEventListener("change", async () => {
   state.token = els.token.value.trim();
   localStorage.setItem(TOKEN_KEY, state.token);

@@ -173,3 +173,43 @@ def test_validator_ignores_placeholder_request_fields() -> None:
     assert result.signature_block.name is None
     assert result.signature_block.position is None
 
+
+def test_validator_applies_document_metadata_from_request() -> None:
+    catalog = DraftTemplateCatalog()
+    profile = catalog.get_profile(DraftType.GOVERNMENT_RESOLUTION)
+    document = _template_document()
+    request = DraftCreateRequest(
+        document_type=DraftType.GOVERNMENT_RESOLUTION,
+        prompt="Подготовь постановление о мерах поддержки.",
+        document_date="2026-12-04",
+        registration_number="123-п",
+        place="Калининград",
+    )
+
+    result = DraftValidator().apply(document, profile=profile, request=request)
+
+    assert result.document_date == "04.12.2026"
+    assert result.registration_number == "123-п"
+    assert result.place == "Калининград"
+
+
+def test_validator_preserves_document_metadata_without_request() -> None:
+    catalog = DraftTemplateCatalog()
+    profile = catalog.get_profile(DraftType.GOVERNMENT_RESOLUTION)
+    document = _template_document()
+    data = document.model_dump(mode="json")
+    data.update(
+        {
+            "document_date": "04.12.2026",
+            "registration_number": "123-п",
+            "place": "Калининград",
+        }
+    )
+    document = DraftDocument.model_validate(data)
+
+    result = DraftValidator().apply(document, profile=profile)
+
+    assert result.document_date == "04.12.2026"
+    assert result.registration_number == "123-п"
+    assert result.place == "Калининград"
+

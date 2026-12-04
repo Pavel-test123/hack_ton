@@ -1,8 +1,12 @@
 """Запрос на создание проекта акта."""
 
-from pydantic import BaseModel, Field
+import re
+
+from pydantic import BaseModel, Field, field_validator
 
 from .draft_type import DraftType
+
+_ISO_DATE_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
 
 
 class DraftCreateRequest(BaseModel):
@@ -15,6 +19,21 @@ class DraftCreateRequest(BaseModel):
         description="Что должно быть в документе: суть поручения свободным текстом.",
     )
     draft_year: int | None = Field(default=None, ge=2020, le=2100)
+    document_date: str | None = Field(
+        default=None,
+        max_length=64,
+        description="Дата акта, например 04.12.2026.",
+    )
+    registration_number: str | None = Field(
+        default=None,
+        max_length=64,
+        description="Регистрационный номер акта, например 123-п.",
+    )
+    place: str | None = Field(
+        default=None,
+        max_length=255,
+        description="Место издания, по умолчанию Калининград.",
+    )
     deadline: str | None = Field(
         default=None,
         description="Срок исполнения или сдачи проекта, если он известен.",
@@ -33,3 +52,25 @@ class DraftCreateRequest(BaseModel):
         max_length=30000,
         description="Текст примера документа для стиля и структуры.",
     )
+
+    @field_validator("document_date")
+    @classmethod
+    def _normalize_date(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        text = value.strip()
+        if not text:
+            return None
+        match = _ISO_DATE_RE.fullmatch(text)
+        if match:
+            year, month, day = match.groups()
+            return f"{day}.{month}.{year}"
+        return text
+
+    @field_validator("registration_number", "place")
+    @classmethod
+    def _strip_optional(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        text = value.strip()
+        return text or None

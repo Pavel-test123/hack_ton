@@ -98,3 +98,35 @@ async def test_generator_requires_llm_configuration() -> None:
 
     with pytest.raises(DraftGenerationError):
         await generator.generate(request)
+
+
+async def test_generator_applies_document_metadata_from_request() -> None:
+    catalog = DraftTemplateCatalog()
+    payload = catalog.get_template(DraftType.GOVERNMENT_RESOLUTION)
+    payload.update(
+        {
+            "title": "О мерах поддержки семей",
+            "clauses": [
+                {
+                    "id": "clause-1",
+                    "number": 1,
+                    "text": "Утвердить порядок предоставления мер поддержки.",
+                }
+            ],
+        }
+    )
+    client = FakeLLMClient([payload])
+    generator = DraftGenerator(client, catalog, _settings())  # type: ignore[arg-type]
+    request = DraftCreateRequest(
+        document_type=DraftType.GOVERNMENT_RESOLUTION,
+        prompt="Подготовь постановление о мерах поддержки семей.",
+        document_date="2026-12-04",
+        registration_number="123-п",
+        place="Калининград",
+    )
+
+    document = await generator.generate(request)
+
+    assert document.document_date == "04.12.2026"
+    assert document.registration_number == "123-п"
+    assert document.place == "Калининград"

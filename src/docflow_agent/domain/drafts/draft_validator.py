@@ -29,7 +29,8 @@ class DraftValidator:
     ) -> DraftDocument:
         data = document.model_dump(mode="json")
         data["stage"] = "draft"
-        data["place"] = "Калининград"
+        request_place = request.place if request and request.place else None
+        data["place"] = request_place or document.place or "Калининград"
         data["issuer"] = profile.issuer
         data["document_type"] = profile.document_type.value
         data["draft_year"] = (
@@ -37,8 +38,12 @@ class DraftValidator:
             or document.draft_year
             or date.today().year
         )
-        data["document_date"] = None
-        data["registration_number"] = None
+        request_date = request.document_date if request else None
+        request_number = request.registration_number if request else None
+        data["document_date"] = request_date or document.document_date
+        data["registration_number"] = (
+            request_number or document.registration_number
+        )
 
         if request and request.title:
             self._set_title_from_request(data, request.title)

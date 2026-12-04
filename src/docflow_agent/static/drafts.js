@@ -3,6 +3,7 @@ const TOKEN_KEY = "docflow_token";
 const state = {
   token: localStorage.getItem(TOKEN_KEY) || "dev-token",
   templates: [],
+  subtypes: [],
   draft: null,
   busy: false,
   exampleText: "",
@@ -16,6 +17,8 @@ const els = {
   token: document.getElementById("token"),
   documentType: document.getElementById("document-type"),
   profileHint: document.getElementById("profile-hint"),
+  draftSubtype: document.getElementById("draft-subtype"),
+  subtypeHint: document.getElementById("subtype-hint"),
   draftYear: document.getElementById("draft-year"),
   documentDate: document.getElementById("document-date"),
   registrationNumber: document.getElementById("registration-number"),
@@ -256,6 +259,7 @@ async function loadTemplates() {
       )
       .join("");
     renderProfileHint();
+    await loadSubtypes();
     setStatus(`Профилей: ${state.templates.length}`, "ok");
   } catch (error) {
     setStatus(`Ошибка загрузки профилей: ${error.message}`, "error");
@@ -263,6 +267,56 @@ async function loadTemplates() {
   } finally {
     setBusy(false);
   }
+}
+
+async function loadSubtypes() {
+  const documentType = els.documentType.value;
+  if (!documentType) return;
+  try {
+    const items = await api(
+      `/api/v1/drafts/templates/subtypes?document_type=${encodeURIComponent(
+        documentType
+      )}`
+    );
+    state.subtypes = items;
+    els.draftSubtype.innerHTML =
+      '<option value="">Не использовать подтип</option>' +
+      items
+        .map(
+          (item) =>
+            `<option value="${escapeHtml(item.id)}">${escapeHtml(
+              item.label
+            )}</option>`
+        )
+        .join("");
+  } catch (error) {
+    state.subtypes = [];
+    els.draftSubtype.innerHTML =
+      '<option value="">Не использовать подтип</option>';
+    els.subtypeHint.textContent = `Не удалось загрузить подтипы: ${error.message}`;
+    return;
+  }
+  renderSubtypeHint();
+}
+
+const SUBTYPE_SUPPORT_LABELS = {
+  strong: "подтверждён корпусом",
+  medium: "частично подтверждён корпусом",
+  weak: "слабо подтверждён корпусом",
+  none: "требует ручной юридической проверки",
+};
+
+function renderSubtypeHint() {
+  const subtype = state.subtypes.find(
+    (item) => item.id === els.draftSubtype.value
+  );
+  if (!subtype) {
+    els.subtypeHint.textContent =
+      "Подтип задаёт структуру и типовые пункты, а ИИ заполняет его по вашему тексту.";
+    return;
+  }
+  const support = SUBTYPE_SUPPORT_LABELS[subtype.support] || "требует проверки";
+  els.subtypeHint.textContent = `${subtype.label} · ${support}`;
 }
 
 function renderProfileHint() {
@@ -286,6 +340,7 @@ function buildCreatePayload() {
     body: els.body.value.trim(),
     conclusion: els.conclusion.value.trim(),
   };
+  if (els.draftSubtype.value) payload.subtype = els.draftSubtype.value;
   const year = Number(els.draftYear.value);
   if (year) payload.draft_year = year;
 
@@ -359,7 +414,6 @@ async function createDraft(event) {
     );
     return;
   }
-
   if (sendDraftsWs({ action: "generate", payload: buildCreatePayload() })) {
     setBusy(true);
     setStatus("Генерация через WebSocket...");
@@ -896,7 +950,11 @@ els.token.addEventListener("change", async () => {
   await loadTemplates();
   connectDraftsWs();
 });
-els.documentType.addEventListener("change", renderProfileHint);
+els.documentType.addEventListener("change", () => {
+  renderProfileHint();
+  void loadSubtypes();
+});
+els.draftSubtype.addEventListener("change", renderSubtypeHint);
 els.createForm.addEventListener("submit", createDraft);
 els.answersBtn.addEventListener("click", sendAnswers);
 els.reviseBtn.addEventListener("click", reviseDraft);

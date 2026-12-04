@@ -1,0 +1,460 @@
+{
+  "template_format": "docflow.subtype_template",
+  "format_version": "1.0.0",
+  "id": "funds_allocation",
+  "subtype": "funds_allocation",
+  "family": "budget",
+  "label": "Выделение денежных средств из резервного фонда",
+  "short_label": "Выделение средств",
+  "description": "Оперативный акт о выделении денежных средств из резервного фонда или иного источника с указанием получателя, суммы и цели.",
+  "when_to_use": [
+    "Выделяются деньги из резервного фонда Правительства.",
+    "Нужно оперативно направить средства конкретному получателю."
+  ],
+  "not_for": [
+    "Субсидии по утверждённому порядку — используйте subsidy.",
+    "Межбюджетные трансферты — используйте budget_transfer."
+  ],
+  "keywords": [
+    "выделение денежных средств",
+    "резервный фонд",
+    "денежные средства",
+    "ассигнования"
+  ],
+  "priority": "core",
+  "corpus": {
+    "sample_size": 600,
+    "matched_documents": 38,
+    "matched_share_pct": 6.3,
+    "support": "strong",
+    "examples": [
+      {
+        "file": "na_rp229_2023.pdf",
+        "title": "О выделении денежных средств",
+        "document_type": "government_order"
+      },
+      {
+        "file": "na_rp64_2022.pdf",
+        "title": "О выделении денежных средств",
+        "document_type": "government_order"
+      },
+      {
+        "file": "na_rp350_2025.pdf",
+        "title": "О выделении денежных средств",
+        "document_type": "government_order"
+      }
+    ],
+    "method": "Первые страницы 600 PDF (100 + 500 случайных) из архива Desktop/agora/files; поиск по заголовкам, не полная вычитка 5305 актов."
+  },
+  "document_types": [
+    "government_order",
+    "government_resolution"
+  ],
+  "placeholders": [
+    {
+      "key": "legal_basis",
+      "label": "Правовое основание",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "норма права или акт, подтверждённый источником",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "source": "user"
+    },
+    {
+      "key": "effective_date_rule",
+      "label": "Порядок вступления в силу",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "со дня его официального опубликования",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "source": "user"
+    },
+    {
+      "key": "executor_name",
+      "label": "ФИО исполнителя",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/executor/full_name",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кто готовит проект и отвечает за него?",
+      "source": "user"
+    },
+    {
+      "key": "executor_phone",
+      "label": "Телефон исполнителя",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/executor/phone",
+      "example": "+7 (4012) 000-00-00",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "executor_department",
+      "label": "Подразделение исполнителя",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/executor/department",
+      "example": "Министерство финансов Калининградской области",
+      "question": "Какое подразделение указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "signer_position",
+      "label": "Должность подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/position",
+      "example": "должность уполномоченного лица",
+      "question": "Кто уполномочен подписать проект?",
+      "source": "user"
+    },
+    {
+      "key": "signer_name",
+      "label": "Имя и инициалы подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/name",
+      "example": "И.О. Фамилия",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "source": "user"
+    },
+    {
+      "key": "act_noun",
+      "label": "Название вида акта в тексте",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "постановление/распоряжение/Указ",
+      "question": "Как называть акт в тексте (постановление/распоряжение/Указ)?",
+      "source": "profile"
+    },
+    {
+      "key": "recipient",
+      "label": "Получатель средств (винительный падеж)",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "Министерство здравоохранения Калининградской области",
+      "question": "Кому выделяются средства?",
+      "source": "user"
+    },
+    {
+      "key": "fund_source",
+      "label": "Источник средств",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "резервного фонда Правительства Калининградской области",
+      "question": "Из какого источника?",
+      "source": "user"
+    },
+    {
+      "key": "amount",
+      "label": "Сумма с валютой",
+      "type": "money",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "62 253 810 (шестьдесят два миллиона ...) рублей",
+      "question": "Какая сумма выделяется?",
+      "source": "user"
+    },
+    {
+      "key": "funds_purpose",
+      "label": "Цель расходов",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses/0/subclauses/0/text",
+      "example": "приобретение ...",
+      "question": "На что направляются средства?",
+      "source": "user"
+    },
+    {
+      "key": "funds_conditions",
+      "label": "Условия/срок",
+      "type": "text",
+      "required": false,
+      "json_pointer": "/clauses/1/text",
+      "example": "в срок до ...",
+      "question": "Есть ли срок или условия использования?",
+      "source": "user"
+    }
+  ],
+  "legal_basis_hints": [
+    {
+      "act": "Бюджетный кодекс Российской Федерации",
+      "articles": "пункт 5 статьи 81",
+      "note": "Использование бюджетных ассигнований резервного фонда."
+    },
+    {
+      "act": "Порядок использования бюджетных ассигнований резервного фонда",
+      "articles": "по предмету",
+      "note": "Региональный акт, например постановление № 228."
+    }
+  ],
+  "required_fields": [
+    "title",
+    "preamble",
+    "clauses",
+    "legal_bases",
+    "signature_block",
+    "executor"
+  ],
+  "missing_fields_template": [
+    {
+      "path": "/preamble",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/full_name",
+      "question": "Кто готовит проект и отвечает за него?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/phone",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/position",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/name",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/0/text",
+      "question": "Кому выделяются средства? Из какого источника? Какая сумма выделяется?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/0/subclauses/0/text",
+      "question": "На что направляются средства?",
+      "blocks_review": true
+    }
+  ],
+  "generation_rules": [
+    "Не выдумывать реквизиты актов, даты, номера, суммы, ФИО, сроки, полномочия и результаты экспертиз.",
+    "Неизвестное значение оставлять null и добавлять вопрос в missing_fields.",
+    "Использовать только подтверждённые legal_bases; не заменять их общей фразой «действующее законодательство», если есть точные акты.",
+    "Не включать в preamble формулу «постановляет:»/«постановляю:» — её добавляет рендерер по профилю.",
+    "Не добавлять пункт о контроле и срок исполнения в каждый акт: только если они действительно нужны по предмету.",
+    "Проверять, что каждая ссылка на приложение имеет соответствующее вложение в attachments и наоборот.",
+    "Соблюдать официальный деловой стиль, арабскую нумерацию пунктов и закрывающую скобку у подпунктов.",
+    "Согласовывать падежи: «Об утверждении …» требует родительного падежа, «Утвердить …» — винительного, «О проведении …» — родительного, «Провести …» — винительного, «Назначить/наградить …» — винительного.",
+    "Сумму указывать цифрами и прописью.",
+    "Указывать конкретного получателя и цель.",
+    "Не выдумывать основание выделения и срок."
+  ],
+  "risk_notes": [
+    "Расходование резервного фонда имеет особый режим.",
+    "Нужна проверка бюджетной классификации и остатка ассигнований."
+  ],
+  "variants": {
+    "government_order": {
+      "document_type": "government_order",
+      "type_label": "Распоряжение Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "РАСПОРЯЖЕНИЕ",
+        "operative_formula": null,
+        "number_suffix": "-рп"
+      },
+      "title_template": "О выделении денежных средств",
+      "preamble_template": "В соответствии с пунктом 5 статьи 81 Бюджетного кодекса Российской Федерации, {{legal_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "instruction",
+          "text_template": "Выделить {{recipient}} из {{fund_source}} {{amount}} для направления:",
+          "subclauses": [
+            {
+              "number": "1",
+              "text_template": "{{funds_purpose}}"
+            }
+          ],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "{{funds_conditions}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": [
+              {
+                "id": "subclause-1-1",
+                "number": "1",
+                "text": null
+              }
+            ]
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_order",
+        "title": "О выделении денежных средств",
+        "preamble": "В соответствии с пунктом 5 статьи 81 Бюджетного кодекса Российской Федерации, {{legal_basis}}",
+        "body": "1. Выделить {{recipient}} из {{fund_source}} {{amount}} для направления:\n1) {{funds_purpose}}",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": null
+      },
+      "notes": []
+    },
+    "government_resolution": {
+      "document_type": "government_resolution",
+      "type_label": "Постановление Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "ПОСТАНОВЛЕНИЕ",
+        "operative_formula": "Правительство Калининградской области постановляет:",
+        "number_suffix": "-п"
+      },
+      "title_template": "О выделении денежных средств",
+      "preamble_template": "В соответствии с пунктом 5 статьи 81 Бюджетного кодекса Российской Федерации, {{legal_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "instruction",
+          "text_template": "Выделить {{recipient}} из {{fund_source}} {{amount}} для направления:",
+          "subclauses": [
+            {
+              "number": "1",
+              "text_template": "{{funds_purpose}}"
+            }
+          ],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "{{funds_conditions}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": [
+              {
+                "id": "subclause-1-1",
+                "number": "1",
+                "text": null
+              }
+            ]
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_resolution",
+        "title": "О выделении денежных средств",
+        "preamble": "В соответствии с пунктом 5 статьи 81 Бюджетного кодекса Российской Федерации, {{legal_basis}}",
+        "body": "1. Выделить {{recipient}} из {{fund_source}} {{amount}} для направления:\n1) {{funds_purpose}}",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": null
+      },
+      "notes": []
+    }
+  }
+}

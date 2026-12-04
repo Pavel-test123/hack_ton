@@ -7,11 +7,13 @@ from ...core.config import Settings
 from ...core.exceptions.draft_input_error import DraftInputError
 from ...infrastructure.drafts.draft_generator import DraftGenerator
 from ...infrastructure.drafts.pdf_renderer import DraftPdfRenderer
+from ...infrastructure.drafts.subtype_catalog import DraftSubtypeCatalog
 from ...infrastructure.drafts.template_catalog import DraftTemplateCatalog
 from ...infrastructure.postgres.database import Database
 from ...infrastructure.postgres.models.draft import Draft
 from ...infrastructure.postgres.repositories.draft_repository import DraftRepository
 from ...schemas.drafts.draft_create_request import DraftCreateRequest
+from ...schemas.drafts.draft_subtype_template import DraftSubtypeTemplate
 from ..drafts.content_safety_checker import ContentSafetyChecker
 from ..drafts.draft_completer import DraftCompleter
 from ..drafts.draft_readiness_checker import DraftReadinessChecker
@@ -41,6 +43,7 @@ class GenerateDraftUseCase:
         sanitizer: DraftRequestSanitizer | None = None,
         completer: DraftCompleter | None = None,
         content_safety: ContentSafetyChecker | None = None,
+        subtypes: DraftSubtypeCatalog | None = None,
     ) -> None:
         self._database = database
         self._settings = settings
@@ -48,6 +51,7 @@ class GenerateDraftUseCase:
         self._generator = generator
         self._validator = validator
         self._renderer = renderer
+        self._subtypes = subtypes or DraftSubtypeCatalog()
         self._legal_resolver = legal_resolver
         self._legal_validator = legal_validator
         self._legal_search = legal_search
@@ -85,6 +89,24 @@ class GenerateDraftUseCase:
         request = self._sanitizer.sanitize(request)
         answers = self._sanitizer.sanitize_answers(answers)
         profile = self._catalog.get_profile(request.document_type)
+        subtype_template: DraftSubtypeTemplate | None = None
+        if request.subtype:
+            await emit_progress(
+                progress,
+                "subtype",
+                10,
+                "Подбор шаблона подтипа",
+            )
+            try:
+                subtype_template = self._subtypes.get(
+                    request.document_type,
+                    request.subtype,
+                )
+            except (FileNotFoundError, ValueError) as exc:
+                raise DraftInputError(
+                    f"Подтип «{request.subtype}» недоступен для выбранного "
+                    "типа акта."
+                ) from exc
         legal_context = None
         if self._legal_resolver is not None:
             await emit_progress(
@@ -113,6 +135,7 @@ class GenerateDraftUseCase:
             request,
             answers=answers,
             legal_context=legal_context,
+            subtype_template=subtype_template,
         )
         await emit_progress(progress, "validate", 65, "Валидация документа")
         document = self._validator.apply(

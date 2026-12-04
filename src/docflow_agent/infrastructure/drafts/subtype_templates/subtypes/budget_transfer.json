@@ -1,0 +1,361 @@
+{
+  "template_format": "docflow.subtype_template",
+  "format_version": "1.0.0",
+  "id": "budget_transfer",
+  "subtype": "budget_transfer",
+  "family": "budget",
+  "label": "Межбюджетные трансферты и распределение субсидий местным бюджетам",
+  "short_label": "Межбюджетные трансферты",
+  "description": "Акт об утверждении или изменении распределения межбюджетных трансфертов, дотаций, субсидий и иных transfers местным бюджетам.",
+  "when_to_use": [
+    "Распределяются межбюджетные трансферты, дотации или субсидии местным бюджетам.",
+    "Меняется распределение, утверждённое законом об областном бюджете."
+  ],
+  "not_for": [
+    "Субсидии юридическим лицам — используйте subsidy.",
+    "Выделение средств из резервного фонда — используйте funds_allocation."
+  ],
+  "keywords": [
+    "межбюджетные трансферты",
+    "дотации",
+    "распределение субсидий",
+    "местные бюджеты",
+    "бюджетные ассигнования"
+  ],
+  "priority": "core",
+  "corpus": {
+    "sample_size": 600,
+    "matched_documents": 31,
+    "matched_share_pct": 5.2,
+    "support": "strong",
+    "examples": [
+      {
+        "file": "na_p194_2021.pdf",
+        "title": "О внесении изменений в распределение субсидий бюджетам муниципальных образований Калининградской области на 2021 год",
+        "document_type": "government_resolution"
+      },
+      {
+        "file": "na_p138_2022.pdf",
+        "title": "О перераспределении бюджетных ассигнований по объектам капитального строительства",
+        "document_type": "government_resolution"
+      },
+      {
+        "file": "na_p648_2022.pdf",
+        "title": "О внесении изменений в распределение субсидий местным бюджетам на 2022 год",
+        "document_type": "government_resolution"
+      }
+    ],
+    "method": "Первые страницы 600 PDF (100 + 500 случайных) из архива Desktop/agora/files; поиск по заголовкам, не полная вычитка 5305 актов."
+  },
+  "document_types": [
+    "government_resolution"
+  ],
+  "placeholders": [
+    {
+      "key": "legal_basis",
+      "label": "Правовое основание",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "норма права или акт, подтверждённый источником",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "source": "user"
+    },
+    {
+      "key": "effective_date_rule",
+      "label": "Порядок вступления в силу",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "со дня его официального опубликования",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "source": "user"
+    },
+    {
+      "key": "executor_name",
+      "label": "ФИО исполнителя",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/executor/full_name",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кто готовит проект и отвечает за него?",
+      "source": "user"
+    },
+    {
+      "key": "executor_phone",
+      "label": "Телефон исполнителя",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/executor/phone",
+      "example": "+7 (4012) 000-00-00",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "executor_department",
+      "label": "Подразделение исполнителя",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/executor/department",
+      "example": "Министерство финансов Калининградской области",
+      "question": "Какое подразделение указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "signer_position",
+      "label": "Должность подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/position",
+      "example": "должность уполномоченного лица",
+      "question": "Кто уполномочен подписать проект?",
+      "source": "user"
+    },
+    {
+      "key": "signer_name",
+      "label": "Имя и инициалы подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/name",
+      "example": "И.О. Фамилия",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "source": "user"
+    },
+    {
+      "key": "act_noun",
+      "label": "Название вида акта в тексте",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "постановление/распоряжение/Указ",
+      "question": "Как называть акт в тексте (постановление/распоряжение/Указ)?",
+      "source": "profile"
+    },
+    {
+      "key": "year",
+      "label": "Бюджетный год",
+      "type": "number",
+      "required": true,
+      "json_pointer": "/title",
+      "example": "2026",
+      "question": "На какой год распределяются средства?",
+      "source": "user"
+    },
+    {
+      "key": "transfer_name",
+      "label": "Вид трансферта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/title",
+      "example": "субсидий на ...",
+      "question": "Что распределяется?",
+      "source": "user"
+    },
+    {
+      "key": "recipient_budgets",
+      "label": "Получатели",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/title",
+      "example": "муниципальных образований Калининградской области",
+      "question": "Каким бюджетам предоставляются средства?",
+      "source": "user"
+    },
+    {
+      "key": "transfer_conditions",
+      "label": "Условия предоставления",
+      "type": "text",
+      "required": false,
+      "json_pointer": "/clauses/1/text",
+      "example": "при условии ...",
+      "question": "Есть ли условия или критерии?",
+      "source": "user"
+    }
+  ],
+  "legal_basis_hints": [
+    {
+      "act": "Бюджетный кодекс Российской Федерации",
+      "articles": "пункт 4 статьи 139",
+      "note": "Межбюджетные трансферты местным бюджетам."
+    },
+    {
+      "act": "Закон Калининградской области об областном бюджете",
+      "articles": "по предмету",
+      "note": "Проверить утверждённое распределение."
+    },
+    {
+      "act": "Закон Калининградской области от 10.10.2007 № 173 «О бюджетном процессе»",
+      "articles": "по предмету",
+      "note": "Региональные требования."
+    }
+  ],
+  "required_fields": [
+    "title",
+    "preamble",
+    "clauses",
+    "legal_bases",
+    "signature_block",
+    "executor",
+    "attachments"
+  ],
+  "missing_fields_template": [
+    {
+      "path": "/preamble",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/full_name",
+      "question": "Кто готовит проект и отвечает за него?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/phone",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/position",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/name",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/title",
+      "question": "На какой год распределяются средства? Что распределяется? Каким бюджетам предоставляются средства?",
+      "blocks_review": true
+    }
+  ],
+  "generation_rules": [
+    "Не выдумывать реквизиты актов, даты, номера, суммы, ФИО, сроки, полномочия и результаты экспертиз.",
+    "Неизвестное значение оставлять null и добавлять вопрос в missing_fields.",
+    "Использовать только подтверждённые legal_bases; не заменять их общей фразой «действующее законодательство», если есть точные акты.",
+    "Не включать в preamble формулу «постановляет:»/«постановляю:» — её добавляет рендерер по профилю.",
+    "Не добавлять пункт о контроле и срок исполнения в каждый акт: только если они действительно нужны по предмету.",
+    "Проверять, что каждая ссылка на приложение имеет соответствующее вложение в attachments и наоборот.",
+    "Соблюдать официальный деловой стиль, арабскую нумерацию пунктов и закрывающую скобку у подпунктов.",
+    "Согласовывать падежи: «Об утверждении …» требует родительного падежа, «Утвердить …» — винительного, «О проведении …» — родительного, «Провести …» — винительного, «Назначить/наградить …» — винительного.",
+    "Различать утверждение нового распределения и изменение уже утверждённого.",
+    "Не выдумывать суммы по муниципалитетам.",
+    "Проверить, требуется ли приложение с таблицей распределения."
+  ],
+  "risk_notes": [
+    "Суммы должны соответствовать закону об областном бюджете и сводной бюджетной росписи.",
+    "Ошибка в распределении затрагивает местные бюджеты."
+  ],
+  "variants": {
+    "government_resolution": {
+      "document_type": "government_resolution",
+      "type_label": "Постановление Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "ПОСТАНОВЛЕНИЕ",
+        "operative_formula": "Правительство Калининградской области постановляет:",
+        "number_suffix": "-п"
+      },
+      "title_template": "Об утверждении распределения в {{year}} году {{transfer_name}} бюджетам {{recipient_budgets}}",
+      "preamble_template": "В соответствии с абзацем вторым пункта 4 статьи 139 Бюджетного кодекса Российской Федерации, {{legal_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "approval",
+          "text_template": "Утвердить распределение в {{year}} году {{transfer_name}} бюджетам {{recipient_budgets}} согласно приложению.",
+          "subclauses": [],
+          "attachment_ids": [
+            "attachment-1"
+          ],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "{{transfer_conditions}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "Распределение {{transfer_name}}",
+          "mark": "УТВЕРЖДЕНО",
+          "required": true
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "approval",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [
+              "attachment-1"
+            ],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [
+          {
+            "id": "attachment-1",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕНО"
+          }
+        ],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_resolution",
+        "title": "Об утверждении распределения в {{year}} году {{transfer_name}} бюджетам {{recipient_budgets}}",
+        "preamble": "В соответствии с абзацем вторым пункта 4 статьи 139 Бюджетного кодекса Российской Федерации, {{legal_basis}}",
+        "body": "1. Утвердить распределение в {{year}} году {{transfer_name}} бюджетам {{recipient_budgets}} согласно приложению.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": "Распределение {{transfer_name}}"
+      },
+      "notes": []
+    }
+  }
+}

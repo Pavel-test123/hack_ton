@@ -1,0 +1,488 @@
+{
+  "template_format": "docflow.subtype_template",
+  "format_version": "1.0.0",
+  "id": "tariff",
+  "subtype": "tariff",
+  "family": "economy",
+  "label": "Тарифы, цены, индексы платы",
+  "short_label": "Тарифы",
+  "description": "Акт об установлении тарифов, цен, предельных индексов изменения платы или порядка регулирования цен.",
+  "when_to_use": [
+    "Устанавливаются тарифы, цены или предельные индексы.",
+    "Утверждается порядок государственного регулирования цен."
+  ],
+  "not_for": [
+    "Субсидия на возмещение недополученных доходов — используйте subsidy.",
+    "Бюджетное распределение — используйте budget_transfer."
+  ],
+  "keywords": [
+    "тариф",
+    "цена",
+    "предельные индексы",
+    "плата граждан",
+    "регулирование цен"
+  ],
+  "priority": "core",
+  "corpus": {
+    "sample_size": 600,
+    "matched_documents": 12,
+    "matched_share_pct": 2.0,
+    "support": "medium",
+    "examples": [
+      {
+        "file": "na_u113_2025.pdf",
+        "title": "Об утверждении предельных (максимальных) индексов изменения размера вносимой гражданами платы за коммунальные услуги в муниципальных образованиях Калининградской области на 2026 год",
+        "document_type": "governor_decree"
+      },
+      {
+        "file": "na_p635_2021.pdf",
+        "title": "О региональном государственном контроле (надзоре) в области регулируемых государством цен (тарифов) на территории Калининградской области",
+        "document_type": "government_resolution"
+      }
+    ],
+    "method": "Первые страницы 600 PDF (100 + 500 случайных) из архива Desktop/agora/files; поиск по заголовкам, не полная вычитка 5305 актов."
+  },
+  "document_types": [
+    "government_resolution",
+    "governor_decree"
+  ],
+  "placeholders": [
+    {
+      "key": "legal_basis",
+      "label": "Правовое основание",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "норма права или акт, подтверждённый источником",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "source": "user"
+    },
+    {
+      "key": "effective_date_rule",
+      "label": "Порядок вступления в силу",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "со дня его официального опубликования",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "source": "user"
+    },
+    {
+      "key": "executor_name",
+      "label": "ФИО исполнителя",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/executor/full_name",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кто готовит проект и отвечает за него?",
+      "source": "user"
+    },
+    {
+      "key": "executor_phone",
+      "label": "Телефон исполнителя",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/executor/phone",
+      "example": "+7 (4012) 000-00-00",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "executor_department",
+      "label": "Подразделение исполнителя",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/executor/department",
+      "example": "Министерство финансов Калининградской области",
+      "question": "Какое подразделение указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "signer_position",
+      "label": "Должность подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/position",
+      "example": "должность уполномоченного лица",
+      "question": "Кто уполномочен подписать проект?",
+      "source": "user"
+    },
+    {
+      "key": "signer_name",
+      "label": "Имя и инициалы подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/name",
+      "example": "И.О. Фамилия",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "source": "user"
+    },
+    {
+      "key": "act_noun",
+      "label": "Название вида акта в тексте",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "постановление/распоряжение/Указ",
+      "question": "Как называть акт в тексте (постановление/распоряжение/Указ)?",
+      "source": "profile"
+    },
+    {
+      "key": "tariff_document",
+      "label": "Тарифный документ",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/attachments/0/title",
+      "example": "предельные (максимальные) индексы изменения размера платы ...",
+      "question": "Что утверждается?",
+      "source": "user"
+    },
+    {
+      "key": "service_name",
+      "label": "Тарифы/услуга",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/clauses/1/text",
+      "example": "тарифы на коммунальные услуги",
+      "question": "Какие тарифы или услуга регулируются?",
+      "source": "user"
+    },
+    {
+      "key": "tariff_value",
+      "label": "Значение тарифа/индекса",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/attachments/0/text",
+      "example": "9,5 %",
+      "question": "Какое значение устанавливается?",
+      "source": "user"
+    },
+    {
+      "key": "tariff_period",
+      "label": "Период регулирования",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/title",
+      "example": "2026 год",
+      "question": "На какой период устанавливается тариф?",
+      "source": "user"
+    },
+    {
+      "key": "application_rule",
+      "label": "Правила применения",
+      "type": "text",
+      "required": false,
+      "json_pointer": "/clauses/1/text",
+      "example": "применяется с ...",
+      "question": "Есть ли особые правила применения?",
+      "source": "user"
+    }
+  ],
+  "legal_basis_hints": [
+    {
+      "act": "Жилищный кодекс Российской Федерации",
+      "articles": "статья 157.1",
+      "note": "Для предельных индексов платы граждан."
+    },
+    {
+      "act": "Постановление Правительства РФ от 30.04.2014 № 400",
+      "articles": "по предмету",
+      "note": "Формирование индексов изменения платы."
+    },
+    {
+      "act": "Отраслевое законодательство о тарифах",
+      "articles": "по предмету",
+      "note": "Для тарифов естественных монополий и регулируемых услуг."
+    }
+  ],
+  "required_fields": [
+    "title",
+    "preamble",
+    "clauses",
+    "legal_bases",
+    "signature_block",
+    "executor",
+    "attachments"
+  ],
+  "missing_fields_template": [
+    {
+      "path": "/preamble",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/full_name",
+      "question": "Кто готовит проект и отвечает за него?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/phone",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/position",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/name",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/attachments/0/title",
+      "question": "Что утверждается?",
+      "blocks_review": true
+    }
+  ],
+  "generation_rules": [
+    "Не выдумывать реквизиты актов, даты, номера, суммы, ФИО, сроки, полномочия и результаты экспертиз.",
+    "Неизвестное значение оставлять null и добавлять вопрос в missing_fields.",
+    "Использовать только подтверждённые legal_bases; не заменять их общей фразой «действующее законодательство», если есть точные акты.",
+    "Не включать в preamble формулу «постановляет:»/«постановляю:» — её добавляет рендерер по профилю.",
+    "Не добавлять пункт о контроле и срок исполнения в каждый акт: только если они действительно нужны по предмету.",
+    "Проверять, что каждая ссылка на приложение имеет соответствующее вложение в attachments и наоборот.",
+    "Соблюдать официальный деловой стиль, арабскую нумерацию пунктов и закрывающую скобку у подпунктов.",
+    "Согласовывать падежи: «Об утверждении …» требует родительного падежа, «Утвердить …» — винительного, «О проведении …» — родительного, «Провести …» — винительного, «Назначить/наградить …» — винительного.",
+    "В заголовке «Об утверждении …» tariff_document ставится в родительный падеж, в пункте 1 — в винительный.",
+    "Не выдумывать значения тарифов и период регулирования.",
+    "Проверить, кто устанавливает тариф и требуется ли экспертиза.",
+    "Тарифные таблицы оформлять отдельным приложением."
+  ],
+  "risk_notes": [
+    "Тарифы требуют расчётов и обоснований; JSON-шаблон их не заменяет.",
+    "Нельзя переносить значения из другого периода без проверки."
+  ],
+  "variants": {
+    "government_resolution": {
+      "document_type": "government_resolution",
+      "type_label": "Постановление Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "ПОСТАНОВЛЕНИЕ",
+        "operative_formula": "Правительство Калининградской области постановляет:",
+        "number_suffix": "-п"
+      },
+      "title_template": "Об утверждении {{tariff_document}}",
+      "preamble_template": "В соответствии с {{legal_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "approval",
+          "text_template": "Утвердить {{tariff_document}} согласно приложению.",
+          "subclauses": [],
+          "attachment_ids": [
+            "attachment-1"
+          ],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "Установить {{service_name}} в размере {{tariff_value}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "{{application_rule}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 4,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "{{tariff_document}}",
+          "mark": "УТВЕРЖДЕН",
+          "required": true
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "approval",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [
+              "attachment-1"
+            ],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [
+          {
+            "id": "attachment-1",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕН"
+          }
+        ],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_resolution",
+        "title": "Об утверждении {{tariff_document}}",
+        "preamble": "В соответствии с {{legal_basis}}",
+        "body": "1. Утвердить {{tariff_document}} согласно приложению.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": "{{tariff_document}}"
+      },
+      "notes": []
+    },
+    "governor_decree": {
+      "document_type": "governor_decree",
+      "type_label": "Указ Губернатора Калининградской области",
+      "profile": {
+        "issuer": "Губернатор Калининградской области",
+        "printed_kind": "УКАЗ",
+        "operative_formula": "постановляю:",
+        "number_suffix": "-у"
+      },
+      "title_template": "Об утверждении предельных (максимальных) индексов изменения размера вносимой гражданами платы за коммунальные услуги в муниципальных образованиях Калининградской области на {{tariff_period}}",
+      "preamble_template": "В соответствии со статьёй 157.1 Жилищного кодекса Российской Федерации, постановлением Правительства Российской Федерации от 30.04.2014 № 400, {{legal_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "approval",
+          "text_template": "Утвердить {{tariff_document}} согласно приложению.",
+          "subclauses": [],
+          "attachment_ids": [
+            "attachment-1"
+          ],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "Установить {{service_name}} в размере {{tariff_value}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "{{application_rule}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 4,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящий {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "{{tariff_document}}",
+          "mark": "УТВЕРЖДЕН",
+          "required": true
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "approval",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [
+              "attachment-1"
+            ],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [
+          {
+            "id": "attachment-1",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕН"
+          }
+        ],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "governor_decree",
+        "title": "Об утверждении предельных (максимальных) индексов изменения размера вносимой гражданами платы за коммунальные услуги в муниципальных образованиях Калининградской области на {{tariff_period}}",
+        "preamble": "В соответствии со статьёй 157.1 Жилищного кодекса Российской Федерации, постановлением Правительства Российской Федерации от 30.04.2014 № 400, {{legal_basis}}",
+        "body": "1. Утвердить {{tariff_document}} согласно приложению.",
+        "conclusion": "Настоящий {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": "{{tariff_document}}"
+      },
+      "notes": []
+    }
+  }
+}

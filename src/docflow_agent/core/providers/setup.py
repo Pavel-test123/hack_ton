@@ -62,6 +62,7 @@ from ...infrastructure.drafts.legal_reference_extractor import (
 from ...infrastructure.drafts.legal_registry import LegalRegistry
 from ...infrastructure.drafts.pdf_renderer import DraftPdfRenderer
 from ...infrastructure.drafts.press_release_generator import PressReleaseGenerator
+from ...infrastructure.drafts.subtype_catalog import DraftSubtypeCatalog
 from ...infrastructure.drafts.template_catalog import DraftTemplateCatalog
 from ...infrastructure.http.client import HttpClient
 from ...infrastructure.llm.client import LLMClient
@@ -195,6 +196,10 @@ class AppProvider(Provider):
         return DraftTemplateCatalog()
 
     @provide(scope=Scope.APP)
+    def draft_subtype_catalog(self) -> DraftSubtypeCatalog:
+        return DraftSubtypeCatalog()
+
+    @provide(scope=Scope.APP)
     def draft_validator(self) -> DraftValidator:
         return DraftValidator()
 
@@ -310,6 +315,7 @@ class AppProvider(Provider):
         readiness: DraftReadinessChecker,
         sanitizer: DraftRequestSanitizer,
         completer: DraftCompleter,
+        subtypes: DraftSubtypeCatalog,
     ) -> GenerateDraftUseCase:
         return GenerateDraftUseCase(
             database,
@@ -324,6 +330,7 @@ class AppProvider(Provider):
             readiness,
             sanitizer,
             completer,
+            subtypes=subtypes,
         )
 
     @provide(scope=Scope.APP)
@@ -341,6 +348,7 @@ class AppProvider(Provider):
         readiness: DraftReadinessChecker,
         sanitizer: DraftRequestSanitizer,
         completer: DraftCompleter,
+        subtypes: DraftSubtypeCatalog,
     ) -> ReviseDraftUseCase:
         return ReviseDraftUseCase(
             database,
@@ -355,6 +363,7 @@ class AppProvider(Provider):
             readiness,
             sanitizer,
             completer,
+            subtypes=subtypes,
         )
 
     @provide(scope=Scope.APP)

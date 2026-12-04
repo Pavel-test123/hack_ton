@@ -1,0 +1,381 @@
+{
+  "template_format": "docflow.subtype_template",
+  "format_version": "1.0.0",
+  "id": "land_category_transfer",
+  "subtype": "land_category_transfer",
+  "family": "land",
+  "label": "Перевод земельного участка из одной категории в другую",
+  "short_label": "Перевод земель",
+  "description": "Акт о переводе земельного участка из одной категории в другую по ходатайству правообладателя или органа.",
+  "when_to_use": [
+    "Меняется категория земельного участка.",
+    "Есть ходатайство и документы о земельном участке."
+  ],
+  "not_for": [
+    "Изменение вида разрешённого использования — проверьте иной акт.",
+    "Публичный сервитут — используйте land_servitude."
+  ],
+  "keywords": [
+    "перевод земель",
+    "категория земель",
+    "земельный участок",
+    "кадастровый номер"
+  ],
+  "priority": "extended",
+  "corpus": {
+    "sample_size": 600,
+    "matched_documents": 6,
+    "matched_share_pct": 1.0,
+    "support": "medium",
+    "examples": [
+      {
+        "file": "na_p476_2022.pdf",
+        "title": "О переводе земельного участка из одной категории в другую",
+        "document_type": "government_resolution"
+      },
+      {
+        "file": "na_p186_2023.pdf",
+        "title": "О переводе земельных участков из одной категории в другую",
+        "document_type": "government_resolution"
+      },
+      {
+        "file": "na_p115_2023.pdf",
+        "title": "О переводе земельных участков из одной категории в другую",
+        "document_type": "government_resolution"
+      }
+    ],
+    "method": "Первые страницы 600 PDF (100 + 500 случайных) из архива Desktop/agora/files; поиск по заголовкам, не полная вычитка 5305 актов."
+  },
+  "document_types": [
+    "government_resolution"
+  ],
+  "placeholders": [
+    {
+      "key": "legal_basis",
+      "label": "Правовое основание",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "норма права или акт, подтверждённый источником",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "source": "user"
+    },
+    {
+      "key": "effective_date_rule",
+      "label": "Порядок вступления в силу",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "со дня его официального опубликования",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "source": "user"
+    },
+    {
+      "key": "executor_name",
+      "label": "ФИО исполнителя",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/executor/full_name",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кто готовит проект и отвечает за него?",
+      "source": "user"
+    },
+    {
+      "key": "executor_phone",
+      "label": "Телефон исполнителя",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/executor/phone",
+      "example": "+7 (4012) 000-00-00",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "executor_department",
+      "label": "Подразделение исполнителя",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/executor/department",
+      "example": "Министерство финансов Калининградской области",
+      "question": "Какое подразделение указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "signer_position",
+      "label": "Должность подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/position",
+      "example": "должность уполномоченного лица",
+      "question": "Кто уполномочен подписать проект?",
+      "source": "user"
+    },
+    {
+      "key": "signer_name",
+      "label": "Имя и инициалы подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/name",
+      "example": "И.О. Фамилия",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "source": "user"
+    },
+    {
+      "key": "act_noun",
+      "label": "Название вида акта в тексте",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "постановление/распоряжение/Указ",
+      "question": "Как называть акт в тексте (постановление/распоряжение/Указ)?",
+      "source": "profile"
+    },
+    {
+      "key": "cadastral_number",
+      "label": "Кадастровый номер",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "39:13:020021:318",
+      "question": "Какой кадастровый номер участка?",
+      "source": "user"
+    },
+    {
+      "key": "area",
+      "label": "Площадь",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "89 300",
+      "question": "Какова площадь участка?",
+      "source": "user"
+    },
+    {
+      "key": "location",
+      "label": "Местоположение",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "Калининградская область, ...",
+      "question": "Где расположен участок?",
+      "source": "user"
+    },
+    {
+      "key": "source_category",
+      "label": "Исходная категория",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "земель сельскохозяйственного назначения",
+      "question": "Из какой категории переводится?",
+      "source": "user"
+    },
+    {
+      "key": "target_category",
+      "label": "Целевая категория (винительный падеж)",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "земли промышленности, энергетики, транспорта ...",
+      "question": "В какую категорию переводится?",
+      "source": "user"
+    },
+    {
+      "key": "land_purpose",
+      "label": "Цель использования",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "добычи песчано-гравийного материала ...",
+      "question": "Для какой цели переводится участок?",
+      "source": "user"
+    },
+    {
+      "key": "land_conditions",
+      "label": "Дополнительные условия",
+      "type": "text",
+      "required": false,
+      "json_pointer": "/clauses/1/text",
+      "example": "при условии ...",
+      "question": "Есть ли дополнительные условия перевода?",
+      "source": "user"
+    },
+    {
+      "key": "applicant",
+      "label": "Заявитель",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "ОАО «...»",
+      "question": "Кто подал ходатайство?",
+      "source": "user"
+    }
+  ],
+  "legal_basis_hints": [
+    {
+      "act": "Федеральный закон от 21.12.2004 № 172-ФЗ «О переводе земель или земельных участков из одной категории в другую»",
+      "articles": "часть 4 статьи 3, пункт 8 части 1 статьи 7, часть 2 статьи 15",
+      "note": "Основание перевода."
+    },
+    {
+      "act": "Земельный кодекс Российской Федерации",
+      "articles": "статья 8",
+      "note": "Категории земель."
+    },
+    {
+      "act": "Закон Калининградской области от 21.12.2006 № 105",
+      "articles": "пункт 6 статьи 5",
+      "note": "Региональные особенности."
+    }
+  ],
+  "required_fields": [
+    "title",
+    "preamble",
+    "clauses",
+    "legal_bases",
+    "signature_block",
+    "executor"
+  ],
+  "missing_fields_template": [
+    {
+      "path": "/preamble",
+      "question": "Какие нормы и акты являются правовым основанием проекта? Кто подал ходатайство?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/full_name",
+      "question": "Кто готовит проект и отвечает за него?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/phone",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/position",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/name",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/0/text",
+      "question": "Какой кадастровый номер участка? Какова площадь участка? Где расположен участок? Из какой категории переводится? В какую категорию переводится? Для какой цели переводится участок?",
+      "blocks_review": true
+    }
+  ],
+  "generation_rules": [
+    "Не выдумывать реквизиты актов, даты, номера, суммы, ФИО, сроки, полномочия и результаты экспертиз.",
+    "Неизвестное значение оставлять null и добавлять вопрос в missing_fields.",
+    "Использовать только подтверждённые legal_bases; не заменять их общей фразой «действующее законодательство», если есть точные акты.",
+    "Не включать в preamble формулу «постановляет:»/«постановляю:» — её добавляет рендерер по профилю.",
+    "Не добавлять пункт о контроле и срок исполнения в каждый акт: только если они действительно нужны по предмету.",
+    "Проверять, что каждая ссылка на приложение имеет соответствующее вложение в attachments и наоборот.",
+    "Соблюдать официальный деловой стиль, арабскую нумерацию пунктов и закрывающую скобку у подпунктов.",
+    "Согласовывать падежи: «Об утверждении …» требует родительного падежа, «Утвердить …» — винительного, «О проведении …» — родительного, «Провести …» — винительного, «Назначить/наградить …» — винительного.",
+    "Не выдумывать кадастровый номер, площадь и координаты.",
+    "Проверить выписку ЕГРН и ходатайство.",
+    "Указывать категории и цель использования точно."
+  ],
+  "risk_notes": [
+    "Ошибка в кадастровом номере или категории делает акт неприменимым.",
+    "Нужна проверка ограничений и охранных зон."
+  ],
+  "variants": {
+    "government_resolution": {
+      "document_type": "government_resolution",
+      "type_label": "Постановление Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "ПОСТАНОВЛЕНИЕ",
+        "operative_formula": "Правительство Калининградской области постановляет:",
+        "number_suffix": "-п"
+      },
+      "title_template": "О переводе земельного участка из одной категории в другую",
+      "preamble_template": "По результатам рассмотрения ходатайства {{applicant}}, в соответствии с частью 4 статьи 3, пунктом 8 части 1 статьи 7, частью 2 статьи 15 Федерального закона от 21.12.2004 № 172-ФЗ «О переводе земель или земельных участков из одной категории в другую», {{legal_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "instruction",
+          "text_template": "Перевести земельный участок с кадастровым номером {{cadastral_number}} площадью {{area}} кв. м, местоположение: {{location}}, из категории {{source_category}} в категорию {{target_category}} для {{land_purpose}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "{{land_conditions}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_resolution",
+        "title": "О переводе земельного участка из одной категории в другую",
+        "preamble": "По результатам рассмотрения ходатайства {{applicant}}, в соответствии с частью 4 статьи 3, пунктом 8 части 1 статьи 7, частью 2 статьи 15 Федерального закона от 21.12.2004 № 172-ФЗ «О переводе земель или земельных участков из одной категории в другую», {{legal_basis}}",
+        "body": "1. Перевести земельный участок с кадастровым номером {{cadastral_number}} площадью {{area}} кв. м, местоположение: {{location}}, из категории {{source_category}} в категорию {{target_category}} для {{land_purpose}}.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": null
+      },
+      "notes": []
+    }
+  }
+}

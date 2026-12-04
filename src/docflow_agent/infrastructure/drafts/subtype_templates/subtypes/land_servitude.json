@@ -1,0 +1,440 @@
+{
+  "template_format": "docflow.subtype_template",
+  "format_version": "1.0.0",
+  "id": "land_servitude",
+  "subtype": "land_servitude",
+  "family": "land",
+  "label": "Публичный сервитут",
+  "short_label": "Сервитут",
+  "description": "Акт об установлении публичного сервитута для размещения, реконструкции или эксплуатации линейных объектов и иных общественно значимых целей.",
+  "when_to_use": [
+    "Устанавливается публичный сервитут на земли/земельные участки.",
+    "Нужно утвердить границы и срок сервитута."
+  ],
+  "not_for": [
+    "Изъятие земельных участков — используйте land_seizure.",
+    "Перевод земель из категории в категорию — используйте land_category_transfer."
+  ],
+  "keywords": [
+    "публичный сервитут",
+    "сервитут",
+    "линейный объект",
+    "электросетевое хозяйство",
+    "газопровод"
+  ],
+  "priority": "core",
+  "corpus": {
+    "sample_size": 600,
+    "matched_documents": 11,
+    "matched_share_pct": 1.8,
+    "support": "strong",
+    "examples": [
+      {
+        "file": "na_p438_2023.pdf",
+        "title": "Об установлении публичного сервитута в целях размещения неотъемлемых технологических частей линейного объекта регионального значения «Газопровод ...»",
+        "document_type": "government_resolution"
+      },
+      {
+        "file": "na_p131_2025.pdf",
+        "title": "Об установлении публичного сервитута в целях эксплуатации существующего объекта электросетевого хозяйства регионального значения «Воздушная линия ...»",
+        "document_type": "government_resolution"
+      },
+      {
+        "file": "na_p247_2025.pdf",
+        "title": "Об установлении публичного сервитута в целях реконструкции и эксплуатации линейного объекта системы газоснабжения регионального значения",
+        "document_type": "government_resolution"
+      }
+    ],
+    "method": "Первые страницы 600 PDF (100 + 500 случайных) из архива Desktop/agora/files; поиск по заголовкам, не полная вычитка 5305 актов."
+  },
+  "document_types": [
+    "government_resolution"
+  ],
+  "placeholders": [
+    {
+      "key": "legal_basis",
+      "label": "Правовое основание",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "норма права или акт, подтверждённый источником",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "source": "user"
+    },
+    {
+      "key": "effective_date_rule",
+      "label": "Порядок вступления в силу",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "со дня его официального опубликования",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "source": "user"
+    },
+    {
+      "key": "executor_name",
+      "label": "ФИО исполнителя",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/executor/full_name",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кто готовит проект и отвечает за него?",
+      "source": "user"
+    },
+    {
+      "key": "executor_phone",
+      "label": "Телефон исполнителя",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/executor/phone",
+      "example": "+7 (4012) 000-00-00",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "executor_department",
+      "label": "Подразделение исполнителя",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/executor/department",
+      "example": "Министерство финансов Калининградской области",
+      "question": "Какое подразделение указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "signer_position",
+      "label": "Должность подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/position",
+      "example": "должность уполномоченного лица",
+      "question": "Кто уполномочен подписать проект?",
+      "source": "user"
+    },
+    {
+      "key": "signer_name",
+      "label": "Имя и инициалы подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/name",
+      "example": "И.О. Фамилия",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "source": "user"
+    },
+    {
+      "key": "act_noun",
+      "label": "Название вида акта в тексте",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "постановление/распоряжение/Указ",
+      "question": "Как называть акт в тексте (постановление/распоряжение/Указ)?",
+      "source": "profile"
+    },
+    {
+      "key": "servitude_purpose",
+      "label": "Цель сервитута",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/title",
+      "example": "эксплуатации существующего объекта электросетевого хозяйства",
+      "question": "Для какой цели устанавливается сервитут?",
+      "source": "user"
+    },
+    {
+      "key": "land_objects",
+      "label": "Земли/участки",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "земель кадастровых кварталов ... и земельных участков по перечню",
+      "question": "В отношении каких земель/участков?",
+      "source": "user"
+    },
+    {
+      "key": "servitude_term",
+      "label": "Срок сервитута",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/2/text",
+      "example": "49 лет",
+      "question": "На какой срок устанавливается сервитут?",
+      "source": "user"
+    },
+    {
+      "key": "beneficiary",
+      "label": "Правообладатель/бенефициар",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/3/text",
+      "example": "АО «Россети Янтарь»",
+      "question": "Кто является бенефициаром?",
+      "source": "user"
+    },
+    {
+      "key": "servitude_obligations",
+      "label": "Обязанности бенефициара",
+      "type": "text",
+      "required": false,
+      "json_pointer": "/clauses/3/text",
+      "example": "обеспечить ...",
+      "question": "Какие обязанности возлагаются?",
+      "source": "user"
+    },
+    {
+      "key": "applicant",
+      "label": "Заявитель/ходатайство",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "АО «Россети Янтарь»",
+      "question": "Кто подал ходатайство?",
+      "source": "user"
+    }
+  ],
+  "legal_basis_hints": [
+    {
+      "act": "Земельный кодекс Российской Федерации",
+      "articles": "статья 23, подпункт 1 статьи 39.37, пункт 4 статьи 39.38",
+      "note": "Публичный сервитут."
+    },
+    {
+      "act": "Федеральный закон от 25.10.2001 № 137-ФЗ",
+      "articles": "статья 3",
+      "note": "Введение в действие Земельного кодекса."
+    },
+    {
+      "act": "Закон Калининградской области от 21.12.2006 № 105",
+      "articles": "пункт 8 статьи 5",
+      "note": "Региональные особенности земельных отношений."
+    }
+  ],
+  "required_fields": [
+    "title",
+    "preamble",
+    "clauses",
+    "legal_bases",
+    "signature_block",
+    "executor",
+    "attachments"
+  ],
+  "missing_fields_template": [
+    {
+      "path": "/preamble",
+      "question": "Какие нормы и акты являются правовым основанием проекта? Кто подал ходатайство?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/full_name",
+      "question": "Кто готовит проект и отвечает за него?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/phone",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/position",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/name",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/title",
+      "question": "Для какой цели устанавливается сервитут?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/0/text",
+      "question": "В отношении каких земель/участков?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/2/text",
+      "question": "На какой срок устанавливается сервитут?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/3/text",
+      "question": "Кто является бенефициаром?",
+      "blocks_review": true
+    }
+  ],
+  "generation_rules": [
+    "Не выдумывать реквизиты актов, даты, номера, суммы, ФИО, сроки, полномочия и результаты экспертиз.",
+    "Неизвестное значение оставлять null и добавлять вопрос в missing_fields.",
+    "Использовать только подтверждённые legal_bases; не заменять их общей фразой «действующее законодательство», если есть точные акты.",
+    "Не включать в preamble формулу «постановляет:»/«постановляю:» — её добавляет рендерер по профилю.",
+    "Не добавлять пункт о контроле и срок исполнения в каждый акт: только если они действительно нужны по предмету.",
+    "Проверять, что каждая ссылка на приложение имеет соответствующее вложение в attachments и наоборот.",
+    "Соблюдать официальный деловой стиль, арабскую нумерацию пунктов и закрывающую скобку у подпунктов.",
+    "Согласовывать падежи: «Об утверждении …» требует родительного падежа, «Утвердить …» — винительного, «О проведении …» — родительного, «Провести …» — винительного, «Назначить/наградить …» — винительного.",
+    "Не выдумывать кадастровые номера, координаты, площадь и срок.",
+    "Проверить ходатайство и правоустанавливающие документы.",
+    "Границы оформлять отдельным приложением."
+  ],
+  "risk_notes": [
+    "Сервитут ограничивает права собственников; ошибки в границах критичны.",
+    "Нужна проверка публичной процедуры и согласований."
+  ],
+  "variants": {
+    "government_resolution": {
+      "document_type": "government_resolution",
+      "type_label": "Постановление Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "ПОСТАНОВЛЕНИЕ",
+        "operative_formula": "Правительство Калининградской области постановляет:",
+        "number_suffix": "-п"
+      },
+      "title_template": "Об установлении публичного сервитута в целях {{servitude_purpose}}",
+      "preamble_template": "В соответствии со статьёй 23, подпунктом 1 статьи 39.37, пунктом 4 статьи 39.38 Земельного кодекса Российской Федерации, статьёй 3 Федерального закона от 25.10.2001 № 137-ФЗ, {{legal_basis}}, на основании ходатайства {{applicant}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "instruction",
+          "text_template": "Установить публичный сервитут для использования земель и земельных участков в целях {{servitude_purpose}} в отношении {{land_objects}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "approval",
+          "text_template": "Утвердить прилагаемые границы публичного сервитута.",
+          "subclauses": [],
+          "attachment_ids": [
+            "attachment-1"
+          ],
+          "optional": false
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "Определить срок публичного сервитута — {{servitude_term}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 4,
+          "kind": "instruction",
+          "text_template": "{{beneficiary}} обеспечить {{servitude_obligations}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 5,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "Границы публичного сервитута",
+          "mark": "УТВЕРЖДЕНЫ",
+          "required": true
+        },
+        {
+          "id": "attachment-2",
+          "title_template": "Перечень земельных участков",
+          "mark": "УТВЕРЖДЕН",
+          "required": false
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "approval",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [
+              "attachment-1"
+            ],
+            "subclauses": []
+          },
+          {
+            "id": "clause-3",
+            "number": 3,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-4",
+            "number": 4,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [
+          {
+            "id": "attachment-1",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕНЫ"
+          }
+        ],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_resolution",
+        "title": "Об установлении публичного сервитута в целях {{servitude_purpose}}",
+        "preamble": "В соответствии со статьёй 23, подпунктом 1 статьи 39.37, пунктом 4 статьи 39.38 Земельного кодекса Российской Федерации, статьёй 3 Федерального закона от 25.10.2001 № 137-ФЗ, {{legal_basis}}, на основании ходатайства {{applicant}}",
+        "body": "1. Установить публичный сервитут для использования земель и земельных участков в целях {{servitude_purpose}} в отношении {{land_objects}}.\n2. Утвердить прилагаемые границы публичного сервитута.\n3. Определить срок публичного сервитута — {{servitude_term}}.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": "Границы публичного сервитута"
+      },
+      "notes": []
+    }
+  }
+}

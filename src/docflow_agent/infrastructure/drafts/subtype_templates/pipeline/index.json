@@ -1,0 +1,469 @@
+{
+  "format": "docflow.pipeline_index",
+  "format_version": "1.0.0",
+  "generated_at": "2026-12-04",
+  "base_template_dir": "../base",
+  "entries": {
+    "government_order.amendment": {
+      "subtype_file": "../subtypes/amendment.json",
+      "variant": "government_order",
+      "label": "Внесение изменений в действующий акт",
+      "short_label": "Изменения",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/government_order.json",
+      "full_template": "../full/government_order.amendment.json"
+    },
+    "government_order.appointment": {
+      "subtype_file": "../subtypes/appointment.json",
+      "variant": "government_order",
+      "label": "Назначение на должность / освобождение от должности",
+      "short_label": "Назначение",
+      "priority": "core",
+      "support": "none",
+      "base_template": "../base/government_order.json",
+      "full_template": "../full/government_order.appointment.json"
+    },
+    "government_order.approval": {
+      "subtype_file": "../subtypes/approval.json",
+      "variant": "government_order",
+      "label": "Утверждение порядка, положения, инструкции или регламента",
+      "short_label": "Утверждение порядка",
+      "priority": "core",
+      "support": "medium",
+      "base_template": "../base/government_order.json",
+      "full_template": "../full/government_order.approval.json"
+    },
+    "government_order.commission": {
+      "subtype_file": "../subtypes/commission.json",
+      "variant": "government_order",
+      "label": "Создание комиссии, совета, рабочей группы или штаба",
+      "short_label": "Комиссия/совет",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/government_order.json",
+      "full_template": "../full/government_order.commission.json"
+    },
+    "government_order.event": {
+      "subtype_file": "../subtypes/event.json",
+      "variant": "government_order",
+      "label": "Проведение мероприятия, конкурса, форума",
+      "short_label": "Мероприятие",
+      "priority": "extended",
+      "support": "weak",
+      "base_template": "../base/government_order.json",
+      "full_template": "../full/government_order.event.json"
+    },
+    "government_order.funds_allocation": {
+      "subtype_file": "../subtypes/funds_allocation.json",
+      "variant": "government_order",
+      "label": "Выделение денежных средств из резервного фонда",
+      "short_label": "Выделение средств",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/government_order.json",
+      "full_template": "../full/government_order.funds_allocation.json"
+    },
+    "government_order.land_seizure": {
+      "subtype_file": "../subtypes/land_seizure.json",
+      "variant": "government_order",
+      "label": "Изъятие земельных участков для государственных нужд",
+      "short_label": "Изъятие участков",
+      "priority": "extended",
+      "support": "medium",
+      "base_template": "../base/government_order.json",
+      "full_template": "../full/government_order.land_seizure.json"
+    },
+    "government_order.property_transfer": {
+      "subtype_file": "../subtypes/property_transfer.json",
+      "variant": "government_order",
+      "label": "Передача имущества в собственность муниципалитета/организации",
+      "short_label": "Передача имущества",
+      "priority": "extended",
+      "support": "weak",
+      "base_template": "../base/government_order.json",
+      "full_template": "../full/government_order.property_transfer.json"
+    },
+    "government_order.repeal": {
+      "subtype_file": "../subtypes/repeal.json",
+      "variant": "government_order",
+      "label": "Признание акта утратившим силу",
+      "short_label": "Отмена",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/government_order.json",
+      "full_template": "../full/government_order.repeal.json"
+    },
+    "government_resolution.agreement_approval": {
+      "subtype_file": "../subtypes/agreement_approval.json",
+      "variant": "government_resolution",
+      "label": "Согласование сделки государственного предприятия",
+      "short_label": "Согласование сделки",
+      "priority": "extended",
+      "support": "weak",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.agreement_approval.json"
+    },
+    "government_resolution.amendment": {
+      "subtype_file": "../subtypes/amendment.json",
+      "variant": "government_resolution",
+      "label": "Внесение изменений в действующий акт",
+      "short_label": "Изменения",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.amendment.json"
+    },
+    "government_resolution.approval": {
+      "subtype_file": "../subtypes/approval.json",
+      "variant": "government_resolution",
+      "label": "Утверждение порядка, положения, инструкции или регламента",
+      "short_label": "Утверждение порядка",
+      "priority": "core",
+      "support": "medium",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.approval.json"
+    },
+    "government_resolution.award": {
+      "subtype_file": "../subtypes/award.json",
+      "variant": "government_resolution",
+      "label": "Награждение, поощрение, присвоение звания",
+      "short_label": "Награждение",
+      "priority": "extended",
+      "support": "weak",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.award.json"
+    },
+    "government_resolution.budget_transfer": {
+      "subtype_file": "../subtypes/budget_transfer.json",
+      "variant": "government_resolution",
+      "label": "Межбюджетные трансферты и распределение субсидий местным бюджетам",
+      "short_label": "Межбюджетные трансферты",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.budget_transfer.json"
+    },
+    "government_resolution.cadastral_valuation": {
+      "subtype_file": "../subtypes/cadastral_valuation.json",
+      "variant": "government_resolution",
+      "label": "Результаты кадастровой оценки",
+      "short_label": "Кадастровая стоимость",
+      "priority": "extended",
+      "support": "medium",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.cadastral_valuation.json"
+    },
+    "government_resolution.commission": {
+      "subtype_file": "../subtypes/commission.json",
+      "variant": "government_resolution",
+      "label": "Создание комиссии, совета, рабочей группы или штаба",
+      "short_label": "Комиссия/совет",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.commission.json"
+    },
+    "government_resolution.event": {
+      "subtype_file": "../subtypes/event.json",
+      "variant": "government_resolution",
+      "label": "Проведение мероприятия, конкурса, форума",
+      "short_label": "Мероприятие",
+      "priority": "extended",
+      "support": "weak",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.event.json"
+    },
+    "government_resolution.funds_allocation": {
+      "subtype_file": "../subtypes/funds_allocation.json",
+      "variant": "government_resolution",
+      "label": "Выделение денежных средств из резервного фонда",
+      "short_label": "Выделение средств",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.funds_allocation.json"
+    },
+    "government_resolution.housing_provision": {
+      "subtype_file": "../subtypes/housing_provision.json",
+      "variant": "government_resolution",
+      "label": "Предоставление служебного жилья и жилищных гарантий",
+      "short_label": "Жилищное обеспечение",
+      "priority": "extended",
+      "support": "medium",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.housing_provision.json"
+    },
+    "government_resolution.it_system": {
+      "subtype_file": "../subtypes/it_system.json",
+      "variant": "government_resolution",
+      "label": "Создание, развитие или ввод в эксплуатацию ГИС",
+      "short_label": "ГИС",
+      "priority": "core",
+      "support": "medium",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.it_system.json"
+    },
+    "government_resolution.land_category_transfer": {
+      "subtype_file": "../subtypes/land_category_transfer.json",
+      "variant": "government_resolution",
+      "label": "Перевод земельного участка из одной категории в другую",
+      "short_label": "Перевод земель",
+      "priority": "extended",
+      "support": "medium",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.land_category_transfer.json"
+    },
+    "government_resolution.land_planning": {
+      "subtype_file": "../subtypes/land_planning.json",
+      "variant": "government_resolution",
+      "label": "Правила землепользования, территориальное планирование, зоны охраны",
+      "short_label": "Землепользование",
+      "priority": "extended",
+      "support": "strong",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.land_planning.json"
+    },
+    "government_resolution.land_seizure": {
+      "subtype_file": "../subtypes/land_seizure.json",
+      "variant": "government_resolution",
+      "label": "Изъятие земельных участков для государственных нужд",
+      "short_label": "Изъятие участков",
+      "priority": "extended",
+      "support": "medium",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.land_seizure.json"
+    },
+    "government_resolution.land_servitude": {
+      "subtype_file": "../subtypes/land_servitude.json",
+      "variant": "government_resolution",
+      "label": "Публичный сервитут",
+      "short_label": "Сервитут",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.land_servitude.json"
+    },
+    "government_resolution.privatization": {
+      "subtype_file": "../subtypes/privatization.json",
+      "variant": "government_resolution",
+      "label": "Условия приватизации государственного имущества",
+      "short_label": "Приватизация",
+      "priority": "extended",
+      "support": "weak",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.privatization.json"
+    },
+    "government_resolution.procurement_regulation": {
+      "subtype_file": "../subtypes/procurement_regulation.json",
+      "variant": "government_resolution",
+      "label": "Нормативный акт о закупках: типовое положение, нормирование, требования",
+      "short_label": "Госзакупки",
+      "priority": "core",
+      "support": "medium",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.procurement_regulation.json"
+    },
+    "government_resolution.property_transfer": {
+      "subtype_file": "../subtypes/property_transfer.json",
+      "variant": "government_resolution",
+      "label": "Передача имущества в собственность муниципалитета/организации",
+      "short_label": "Передача имущества",
+      "priority": "extended",
+      "support": "weak",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.property_transfer.json"
+    },
+    "government_resolution.repeal": {
+      "subtype_file": "../subtypes/repeal.json",
+      "variant": "government_resolution",
+      "label": "Признание акта утратившим силу",
+      "short_label": "Отмена",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.repeal.json"
+    },
+    "government_resolution.social_payment": {
+      "subtype_file": "../subtypes/social_payment.json",
+      "variant": "government_resolution",
+      "label": "Социальная выплата, пособие, материальная помощь",
+      "short_label": "Соцвыплата",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.social_payment.json"
+    },
+    "government_resolution.state_program": {
+      "subtype_file": "../subtypes/state_program.json",
+      "variant": "government_resolution",
+      "label": "Утверждение государственной программы",
+      "short_label": "Госпрограмма",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.state_program.json"
+    },
+    "government_resolution.subsidy": {
+      "subtype_file": "../subtypes/subsidy.json",
+      "variant": "government_resolution",
+      "label": "Предоставление субсидии или гранта",
+      "short_label": "Субсидия/грант",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.subsidy.json"
+    },
+    "government_resolution.tariff": {
+      "subtype_file": "../subtypes/tariff.json",
+      "variant": "government_resolution",
+      "label": "Тарифы, цены, индексы платы",
+      "short_label": "Тарифы",
+      "priority": "core",
+      "support": "medium",
+      "base_template": "../base/government_resolution.json",
+      "full_template": "../full/government_resolution.tariff.json"
+    },
+    "governor_decree.amendment": {
+      "subtype_file": "../subtypes/amendment.json",
+      "variant": "governor_decree",
+      "label": "Внесение изменений в действующий акт",
+      "short_label": "Изменения",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/governor_decree.json",
+      "full_template": "../full/governor_decree.amendment.json"
+    },
+    "governor_decree.approval": {
+      "subtype_file": "../subtypes/approval.json",
+      "variant": "governor_decree",
+      "label": "Утверждение порядка, положения, инструкции или регламента",
+      "short_label": "Утверждение порядка",
+      "priority": "core",
+      "support": "medium",
+      "base_template": "../base/governor_decree.json",
+      "full_template": "../full/governor_decree.approval.json"
+    },
+    "governor_decree.award": {
+      "subtype_file": "../subtypes/award.json",
+      "variant": "governor_decree",
+      "label": "Награждение, поощрение, присвоение звания",
+      "short_label": "Награждение",
+      "priority": "extended",
+      "support": "weak",
+      "base_template": "../base/governor_decree.json",
+      "full_template": "../full/governor_decree.award.json"
+    },
+    "governor_decree.commission": {
+      "subtype_file": "../subtypes/commission.json",
+      "variant": "governor_decree",
+      "label": "Создание комиссии, совета, рабочей группы или штаба",
+      "short_label": "Комиссия/совет",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/governor_decree.json",
+      "full_template": "../full/governor_decree.commission.json"
+    },
+    "governor_decree.org_reorganization": {
+      "subtype_file": "../subtypes/org_reorganization.json",
+      "variant": "governor_decree",
+      "label": "Образование, реорганизация или ликвидация органа/учреждения",
+      "short_label": "Реорганизация органа",
+      "priority": "core",
+      "support": "medium",
+      "base_template": "../base/governor_decree.json",
+      "full_template": "../full/governor_decree.org_reorganization.json"
+    },
+    "governor_decree.quarantine": {
+      "subtype_file": "../subtypes/quarantine.json",
+      "variant": "governor_decree",
+      "label": "Ограничительные мероприятия (карантин)",
+      "short_label": "Карантин",
+      "priority": "core",
+      "support": "medium",
+      "base_template": "../base/governor_decree.json",
+      "full_template": "../full/governor_decree.quarantine.json"
+    },
+    "governor_decree.repeal": {
+      "subtype_file": "../subtypes/repeal.json",
+      "variant": "governor_decree",
+      "label": "Признание акта утратившим силу",
+      "short_label": "Отмена",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/governor_decree.json",
+      "full_template": "../full/governor_decree.repeal.json"
+    },
+    "governor_decree.tariff": {
+      "subtype_file": "../subtypes/tariff.json",
+      "variant": "governor_decree",
+      "label": "Тарифы, цены, индексы платы",
+      "short_label": "Тарифы",
+      "priority": "core",
+      "support": "medium",
+      "base_template": "../base/governor_decree.json",
+      "full_template": "../full/governor_decree.tariff.json"
+    },
+    "governor_order.amendment": {
+      "subtype_file": "../subtypes/amendment.json",
+      "variant": "governor_order",
+      "label": "Внесение изменений в действующий акт",
+      "short_label": "Изменения",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/governor_order.json",
+      "full_template": "../full/governor_order.amendment.json"
+    },
+    "governor_order.appointment": {
+      "subtype_file": "../subtypes/appointment.json",
+      "variant": "governor_order",
+      "label": "Назначение на должность / освобождение от должности",
+      "short_label": "Назначение",
+      "priority": "core",
+      "support": "none",
+      "base_template": "../base/governor_order.json",
+      "full_template": "../full/governor_order.appointment.json"
+    },
+    "governor_order.approval": {
+      "subtype_file": "../subtypes/approval.json",
+      "variant": "governor_order",
+      "label": "Утверждение порядка, положения, инструкции или регламента",
+      "short_label": "Утверждение порядка",
+      "priority": "core",
+      "support": "medium",
+      "base_template": "../base/governor_order.json",
+      "full_template": "../full/governor_order.approval.json"
+    },
+    "governor_order.commission": {
+      "subtype_file": "../subtypes/commission.json",
+      "variant": "governor_order",
+      "label": "Создание комиссии, совета, рабочей группы или штаба",
+      "short_label": "Комиссия/совет",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/governor_order.json",
+      "full_template": "../full/governor_order.commission.json"
+    },
+    "governor_order.event": {
+      "subtype_file": "../subtypes/event.json",
+      "variant": "governor_order",
+      "label": "Проведение мероприятия, конкурса, форума",
+      "short_label": "Мероприятие",
+      "priority": "extended",
+      "support": "weak",
+      "base_template": "../base/governor_order.json",
+      "full_template": "../full/governor_order.event.json"
+    },
+    "governor_order.repeal": {
+      "subtype_file": "../subtypes/repeal.json",
+      "variant": "governor_order",
+      "label": "Признание акта утратившим силу",
+      "short_label": "Отмена",
+      "priority": "core",
+      "support": "strong",
+      "base_template": "../base/governor_order.json",
+      "full_template": "../full/governor_order.repeal.json"
+    }
+  },
+  "usage": "Выбрать ключ document_type.subtype, загрузить subtype_file, взять variants[variant], наложить llm_template_patch на base_template."
+}

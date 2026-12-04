@@ -13,6 +13,11 @@ class DraftCreateRequest(BaseModel):
     """Структурированные ответы пользователя для генерации."""
 
     document_type: DraftType
+    subtype: str | None = Field(
+        default=None,
+        max_length=64,
+        description="Необязательный подтип шаблона, например amendment.",
+    )
     preamble: str = Field(
         min_length=10,
         max_length=20000,
@@ -75,7 +80,7 @@ class DraftCreateRequest(BaseModel):
             return f"{day}.{month}.{year}"
         return text
 
-    @field_validator("registration_number", "place")
+    @field_validator("registration_number", "place", "subtype")
     @classmethod
     def _strip_optional(cls, value: str | None) -> str | None:
         if value is None:

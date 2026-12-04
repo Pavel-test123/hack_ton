@@ -1,0 +1,378 @@
+{
+  "template_format": "docflow.subtype_template",
+  "format_version": "1.0.0",
+  "id": "org_reorganization",
+  "subtype": "org_reorganization",
+  "family": "organization",
+  "label": "Образование, реорганизация или ликвидация органа/учреждения",
+  "short_label": "Реорганизация органа",
+  "description": "Акт об образовании, реорганизации, ликвидации или переименовании органа исполнительной власти, учреждения или структурного подразделения.",
+  "when_to_use": [
+    "Создаётся новый орган исполнительной власти или учреждение.",
+    "Проводится реорганизация, ликвидация или переименование."
+  ],
+  "not_for": [
+    "Создание комиссии/совета — используйте commission.",
+    "Утверждение штатного расписания — проверьте отдельный вид акта."
+  ],
+  "keywords": [
+    "образование",
+    "реорганизация",
+    "ликвидация",
+    "министерство",
+    "учреждение",
+    "структура"
+  ],
+  "priority": "core",
+  "corpus": {
+    "sample_size": 600,
+    "matched_documents": 15,
+    "matched_share_pct": 2.5,
+    "support": "medium",
+    "examples": [
+      {
+        "file": "na_u57_2026.pdf",
+        "title": "Об образовании Министерства региональной безопасности Калининградской области",
+        "document_type": "governor_decree"
+      },
+      {
+        "file": "na_u72_2023.pdf",
+        "title": "О реорганизации Министерства сельского хозяйства Калининградской области",
+        "document_type": "governor_decree"
+      }
+    ],
+    "method": "Первые страницы 600 PDF (100 + 500 случайных) из архива Desktop/agora/files; поиск по заголовкам, не полная вычитка 5305 актов."
+  },
+  "document_types": [
+    "governor_decree"
+  ],
+  "placeholders": [
+    {
+      "key": "legal_basis",
+      "label": "Правовое основание",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "норма права или акт, подтверждённый источником",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "source": "user"
+    },
+    {
+      "key": "effective_date_rule",
+      "label": "Порядок вступления в силу",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "со дня его официального опубликования",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "source": "user"
+    },
+    {
+      "key": "executor_name",
+      "label": "ФИО исполнителя",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/executor/full_name",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кто готовит проект и отвечает за него?",
+      "source": "user"
+    },
+    {
+      "key": "executor_phone",
+      "label": "Телефон исполнителя",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/executor/phone",
+      "example": "+7 (4012) 000-00-00",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "executor_department",
+      "label": "Подразделение исполнителя",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/executor/department",
+      "example": "Министерство финансов Калининградской области",
+      "question": "Какое подразделение указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "signer_position",
+      "label": "Должность подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/position",
+      "example": "должность уполномоченного лица",
+      "question": "Кто уполномочен подписать проект?",
+      "source": "user"
+    },
+    {
+      "key": "signer_name",
+      "label": "Имя и инициалы подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/name",
+      "example": "И.О. Фамилия",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "source": "user"
+    },
+    {
+      "key": "act_noun",
+      "label": "Название вида акта в тексте",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "постановление/распоряжение/Указ",
+      "question": "Как называть акт в тексте (постановление/распоряжение/Указ)?",
+      "source": "profile"
+    },
+    {
+      "key": "organization_name",
+      "label": "Наименование органа/учреждения",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "Министерство ... Калининградской области",
+      "question": "Какой орган создаётся/реорганизуется?",
+      "source": "user"
+    },
+    {
+      "key": "reorganization_action",
+      "label": "Действие",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "Образовать",
+      "question": "Что делаем: образовать, реорганизовать, ликвидировать, переименовать?",
+      "source": "user"
+    },
+    {
+      "key": "reorganization_form",
+      "label": "Форма реорганизации",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/clauses/0/text",
+      "example": "в форме слияния",
+      "question": "Если реорганизация, какая это форма?",
+      "source": "user"
+    },
+    {
+      "key": "organization_functions",
+      "label": "Функции органа",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "проведение государственной политики ...",
+      "question": "Какие функции возлагаются?",
+      "source": "user"
+    },
+    {
+      "key": "transferred_functions",
+      "label": "Передаваемые функции",
+      "type": "text",
+      "required": false,
+      "json_pointer": "/clauses/1/subclauses/0/text",
+      "example": "функции ...",
+      "question": "Какие функции передаются от других органов?",
+      "source": "user"
+    },
+    {
+      "key": "transition_measures",
+      "label": "Переходные мероприятия",
+      "type": "text",
+      "required": false,
+      "json_pointer": "/clauses/2/text",
+      "example": "обеспечить ...",
+      "question": "Какие переходные меры нужны?",
+      "source": "user"
+    }
+  ],
+  "legal_basis_hints": [
+    {
+      "act": "Устав (Основной Закон) Калининградской области",
+      "articles": "пункт 3 статьи 41",
+      "note": "Компетенция Губернатора по образованию органов."
+    },
+    {
+      "act": "Уставный закон Калининградской области от 12.10.2011 № 42 «О Правительстве Калининградской области»",
+      "articles": "по компетенции",
+      "note": "Проверить структуру и полномочия."
+    }
+  ],
+  "required_fields": [
+    "title",
+    "preamble",
+    "clauses",
+    "legal_bases",
+    "signature_block",
+    "executor"
+  ],
+  "missing_fields_template": [
+    {
+      "path": "/preamble",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/full_name",
+      "question": "Кто готовит проект и отвечает за него?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/phone",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/position",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/name",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/0/text",
+      "question": "Какой орган создаётся/реорганизуется? Что делаем: образовать, реорганизовать, ликвидировать, переименовать? Какие функции возлагаются?",
+      "blocks_review": true
+    }
+  ],
+  "generation_rules": [
+    "Не выдумывать реквизиты актов, даты, номера, суммы, ФИО, сроки, полномочия и результаты экспертиз.",
+    "Неизвестное значение оставлять null и добавлять вопрос в missing_fields.",
+    "Использовать только подтверждённые legal_bases; не заменять их общей фразой «действующее законодательство», если есть точные акты.",
+    "Не включать в preamble формулу «постановляет:»/«постановляю:» — её добавляет рендерер по профилю.",
+    "Не добавлять пункт о контроле и срок исполнения в каждый акт: только если они действительно нужны по предмету.",
+    "Проверять, что каждая ссылка на приложение имеет соответствующее вложение в attachments и наоборот.",
+    "Соблюдать официальный деловой стиль, арабскую нумерацию пунктов и закрывающую скобку у подпунктов.",
+    "Согласовывать падежи: «Об утверждении …» требует родительного падежа, «Утвердить …» — винительного, «О проведении …» — родительного, «Провести …» — винительного, «Назначить/наградить …» — винительного.",
+    "Для реорганизации/ликвидации замените заголовок на «О реорганизации …»/«О ликвидации …» и соответствующее действие в пункте 1.",
+    "Проверить, не дублирует ли новый орган существующие функции.",
+    "Указать переходные положения, если меняется структура.",
+    "Не выдумывать штатную численность и финансирование."
+  ],
+  "risk_notes": [
+    "Реорганизация затрагивает штат, бюджет и правопреемство.",
+    "Нужна проверка компетенции подписанта и согласования."
+  ],
+  "variants": {
+    "governor_decree": {
+      "document_type": "governor_decree",
+      "type_label": "Указ Губернатора Калининградской области",
+      "profile": {
+        "issuer": "Губернатор Калининградской области",
+        "printed_kind": "УКАЗ",
+        "operative_formula": "постановляю:",
+        "number_suffix": "-у"
+      },
+      "title_template": "Об образовании {{organization_name}}",
+      "preamble_template": "В соответствии с пунктом 3 статьи 41 Устава (Основного Закона) Калининградской области, {{legal_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "instruction",
+          "text_template": "{{reorganization_action}} {{organization_name}} {{reorganization_form}}, возложив на него следующие функции:",
+          "subclauses": [
+            {
+              "number": "1",
+              "text_template": "{{organization_functions}}"
+            }
+          ],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "Передать {{organization_name}} функции:",
+          "subclauses": [
+            {
+              "number": "1",
+              "text_template": "{{transferred_functions}}"
+            }
+          ],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "{{transition_measures}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 4,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящий {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": [
+              {
+                "id": "subclause-1-1",
+                "number": "1",
+                "text": null
+              }
+            ]
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "governor_decree",
+        "title": "Об образовании {{organization_name}}",
+        "preamble": "В соответствии с пунктом 3 статьи 41 Устава (Основного Закона) Калининградской области, {{legal_basis}}",
+        "body": "1. {{reorganization_action}} {{organization_name}} {{reorganization_form}}, возложив на него следующие функции:\n1) {{organization_functions}}",
+        "conclusion": "Настоящий {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": null
+      },
+      "notes": []
+    }
+  }
+}

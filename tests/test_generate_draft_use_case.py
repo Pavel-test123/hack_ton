@@ -55,7 +55,14 @@ class FakeGenerator:
     def __init__(self, catalog: DraftTemplateCatalog) -> None:
         self._catalog = catalog
 
-    async def generate(self, request, *, answers=None, legal_context=None):
+    async def generate(
+        self,
+        request,
+        *,
+        answers=None,
+        legal_context=None,
+        subtype_template=None,
+    ):
         template = self._catalog.get_template(request.document_type)
         template.update(
             {
@@ -97,7 +104,14 @@ class FakeEmptyGenerator:
     def __init__(self, catalog: DraftTemplateCatalog) -> None:
         self._catalog = catalog
 
-    async def generate(self, request, *, answers=None, legal_context=None):
+    async def generate(
+        self,
+        request,
+        *,
+        answers=None,
+        legal_context=None,
+        subtype_template=None,
+    ):
         template = self._catalog.get_template(request.document_type)
         template.update(
             {
@@ -218,5 +232,100 @@ async def test_generate_use_case_rejects_abusive_body(
         await use_case.execute(request)
 
     assert FakeRepo.created is None
+
+
+async def test_generate_use_case_rejects_unknown_subtype(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    FakeRepo.created = None
+    monkeypatch.setattr(generate_module, "DraftRepository", FakeRepo)
+    catalog = DraftTemplateCatalog()
+    settings = Settings(
+        database_url="postgresql+asyncpg://u:p@localhost/db",
+        draft_storage_dir=tmp_path,
+        llm_enabled=True,
+        llm_api_key="test-key",
+    )
+    use_case = GenerateDraftUseCase(
+        FakeDatabase(),  # type: ignore[arg-type]
+        settings,
+        catalog,
+        FakeGenerator(catalog),  # type: ignore[arg-type]
+        DraftValidator(),
+        FakeRenderer(),  # type: ignore[arg-type]
+    )
+    request = DraftCreateRequest(
+        document_type=DraftType.GOVERNMENT_RESOLUTION,
+        subtype="quarantine",
+        preamble="В целях поддержки получателей субсидий.",
+        body="1. Утвердить порядок предоставления субсидий.",
+        conclusion="Настоящее постановление вступает в силу со дня опубликования.",
+    )
+
+    with pytest.raises(DraftInputError):
+        await use_case.execute(request)
+
+    assert FakeRepo.created is None
+
+
+async def test_generate_use_case_passes_subtype_template_to_generator(
+    monkeypatch,
+    tmp_path: Path,
+) -> None:
+    FakeRepo.created = None
+    monkeypatch.setattr(generate_module, "DraftRepository", FakeRepo)
+    catalog = DraftTemplateCatalog()
+
+    class SubtypeGenerator(FakeGenerator):
+        used_subtype = None
+
+        async def generate(
+            self,
+            request,
+            *,
+            answers=None,
+            legal_context=None,
+            subtype_template=None,
+        ):
+            type(self).used_subtype = subtype_template
+            return await super().generate(
+                request,
+                answers=answers,
+                legal_context=legal_context,
+                subtype_template=subtype_template,
+            )
+
+    settings = Settings(
+        database_url="postgresql+asyncpg://u:p@localhost/db",
+        draft_storage_dir=tmp_path,
+        llm_enabled=True,
+        llm_api_key="test-key",
+    )
+    use_case = GenerateDraftUseCase(
+        FakeDatabase(),  # type: ignore[arg-type]
+        settings,
+        catalog,
+        SubtypeGenerator(catalog),  # type: ignore[arg-type]
+        DraftValidator(),
+        FakeRenderer(),  # type: ignore[arg-type]
+    )
+    request = DraftCreateRequest(
+        document_type=DraftType.GOVERNMENT_RESOLUTION,
+        subtype="subsidy",
+        preamble="В целях поддержки получателей субсидий.",
+        body="1. Утвердить порядок предоставления субсидий.",
+        conclusion="Настоящее постановление вступает в силу со дня опубликования.",
+    )
+    stages: list[str] = []
+
+    async def progress(stage: str, percent: int, message: str) -> None:
+        stages.append(stage)
+
+    await use_case.execute(request, progress=progress)
+
+    assert "subtype" in stages
+    assert SubtypeGenerator.used_subtype is not None
+    assert SubtypeGenerator.used_subtype.id == "subsidy"
 
 

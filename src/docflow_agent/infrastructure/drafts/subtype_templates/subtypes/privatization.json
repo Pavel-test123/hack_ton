@@ -1,0 +1,383 @@
+{
+  "template_format": "docflow.subtype_template",
+  "format_version": "1.0.0",
+  "id": "privatization",
+  "subtype": "privatization",
+  "family": "property",
+  "label": "Условия приватизации государственного имущества",
+  "short_label": "Приватизация",
+  "description": "Акт об утверждении условий приватизации государственного имущества Калининградской области.",
+  "when_to_use": [
+    "Приватизируется объект государственной собственности.",
+    "Нужно утвердить условия приватизации."
+  ],
+  "not_for": [
+    "Передача имущества муниципалитету — используйте property_transfer.",
+    "Аренда — проверьте отдельный акт."
+  ],
+  "keywords": [
+    "приватизация",
+    "условия приватизации",
+    "государственное имущество",
+    "имущественный комплекс"
+  ],
+  "priority": "extended",
+  "corpus": {
+    "sample_size": 600,
+    "matched_documents": 1,
+    "matched_share_pct": 0.2,
+    "support": "weak",
+    "examples": [
+      {
+        "file": "na_p25_2022.pdf",
+        "title": "Об условиях приватизации государственного имущества Калининградской области, входящего в состав имущественного комплекса, расположенного по адресу: ...",
+        "document_type": "government_resolution"
+      }
+    ],
+    "method": "Первые страницы 600 PDF (100 + 500 случайных) из архива Desktop/agora/files; поиск по заголовкам, не полная вычитка 5305 актов."
+  },
+  "document_types": [
+    "government_resolution"
+  ],
+  "placeholders": [
+    {
+      "key": "legal_basis",
+      "label": "Правовое основание",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "норма права или акт, подтверждённый источником",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "source": "user"
+    },
+    {
+      "key": "effective_date_rule",
+      "label": "Порядок вступления в силу",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "со дня его официального опубликования",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "source": "user"
+    },
+    {
+      "key": "executor_name",
+      "label": "ФИО исполнителя",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/executor/full_name",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кто готовит проект и отвечает за него?",
+      "source": "user"
+    },
+    {
+      "key": "executor_phone",
+      "label": "Телефон исполнителя",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/executor/phone",
+      "example": "+7 (4012) 000-00-00",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "executor_department",
+      "label": "Подразделение исполнителя",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/executor/department",
+      "example": "Министерство финансов Калининградской области",
+      "question": "Какое подразделение указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "signer_position",
+      "label": "Должность подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/position",
+      "example": "должность уполномоченного лица",
+      "question": "Кто уполномочен подписать проект?",
+      "source": "user"
+    },
+    {
+      "key": "signer_name",
+      "label": "Имя и инициалы подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/name",
+      "example": "И.О. Фамилия",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "source": "user"
+    },
+    {
+      "key": "act_noun",
+      "label": "Название вида акта в тексте",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "постановление/распоряжение/Указ",
+      "question": "Как называть акт в тексте (постановление/распоряжение/Указ)?",
+      "source": "profile"
+    },
+    {
+      "key": "property_name",
+      "label": "Наименование имущества",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "имущественный комплекс ...",
+      "question": "Что приватизируется?",
+      "source": "user"
+    },
+    {
+      "key": "property_address",
+      "label": "Адрес",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "г. Калининград, ул. ...",
+      "question": "Где находится имущество?",
+      "source": "user"
+    },
+    {
+      "key": "privatization_conditions",
+      "label": "Условия приватизации",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/attachments/0/text",
+      "example": "способ приватизации, срок ...",
+      "question": "Какие условия приватизации?",
+      "source": "user"
+    },
+    {
+      "key": "authorized_body",
+      "label": "Ответственный орган",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/1/text",
+      "example": "Министерство ...",
+      "question": "Кто обеспечивает приватизацию?",
+      "source": "user"
+    },
+    {
+      "key": "privatization_measures",
+      "label": "Меры",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses/1/text",
+      "example": "организацию ...",
+      "question": "Какие меры нужно обеспечить?",
+      "source": "user"
+    }
+  ],
+  "legal_basis_hints": [
+    {
+      "act": "Федеральный закон от 21.12.2001 № 178-ФЗ «О приватизации государственного и муниципального имущества»",
+      "articles": "по предмету",
+      "note": "Общие требования."
+    },
+    {
+      "act": "Закон Калининградской области от 12.07.2006 № 31",
+      "articles": "пункт 3 статьи 35",
+      "note": "Региональный порядок."
+    }
+  ],
+  "required_fields": [
+    "title",
+    "preamble",
+    "clauses",
+    "legal_bases",
+    "signature_block",
+    "executor",
+    "attachments"
+  ],
+  "missing_fields_template": [
+    {
+      "path": "/preamble",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/full_name",
+      "question": "Кто готовит проект и отвечает за него?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/phone",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/position",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/name",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/0/text",
+      "question": "Что приватизируется? Где находится имущество?",
+      "blocks_review": true
+    },
+    {
+      "path": "/attachments/0/text",
+      "question": "Какие условия приватизации?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/1/text",
+      "question": "Кто обеспечивает приватизацию? Какие меры нужно обеспечить?",
+      "blocks_review": true
+    }
+  ],
+  "generation_rules": [
+    "Не выдумывать реквизиты актов, даты, номера, суммы, ФИО, сроки, полномочия и результаты экспертиз.",
+    "Неизвестное значение оставлять null и добавлять вопрос в missing_fields.",
+    "Использовать только подтверждённые legal_bases; не заменять их общей фразой «действующее законодательство», если есть точные акты.",
+    "Не включать в preamble формулу «постановляет:»/«постановляю:» — её добавляет рендерер по профилю.",
+    "Не добавлять пункт о контроле и срок исполнения в каждый акт: только если они действительно нужны по предмету.",
+    "Проверять, что каждая ссылка на приложение имеет соответствующее вложение в attachments и наоборот.",
+    "Соблюдать официальный деловой стиль, арабскую нумерацию пунктов и закрывающую скобку у подпунктов.",
+    "Согласовывать падежи: «Об утверждении …» требует родительного падежа, «Утвердить …» — винительного, «О проведении …» — родительного, «Провести …» — винительного, «Назначить/наградить …» — винительного.",
+    "Не выдумывать способ приватизации, оценку и сроки.",
+    "Проверить включение объекта в прогнозный план приватизации."
+  ],
+  "risk_notes": [
+    "Приватизация требует оценки, решения об условиях и соблюдения процедур.",
+    "Корпусная поддержка слабая: в выборке один акт."
+  ],
+  "variants": {
+    "government_resolution": {
+      "document_type": "government_resolution",
+      "type_label": "Постановление Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "ПОСТАНОВЛЕНИЕ",
+        "operative_formula": "Правительство Калининградской области постановляет:",
+        "number_suffix": "-п"
+      },
+      "title_template": "Об условиях приватизации государственного имущества Калининградской области — {{property_name}}",
+      "preamble_template": "В соответствии с пунктом 3 статьи 35 Закона Калининградской области от 12.07.2006 № 31 «О порядке управления и распоряжения государственной собственностью Калининградской области», {{legal_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "approval",
+          "text_template": "Утвердить условия приватизации государственного имущества Калининградской области — {{property_name}}, расположенного по адресу: {{property_address}}, согласно приложению.",
+          "subclauses": [],
+          "attachment_ids": [
+            "attachment-1"
+          ],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "Установить, что условиями приватизации являются: {{privatization_conditions}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "{{authorized_body}} обеспечить {{privatization_measures}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 4,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "Условия приватизации {{property_name}}",
+          "mark": "УТВЕРЖДЕНЫ",
+          "required": true
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "approval",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [
+              "attachment-1"
+            ],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-3",
+            "number": 3,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [
+          {
+            "id": "attachment-1",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕНЫ"
+          }
+        ],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_resolution",
+        "title": "Об условиях приватизации государственного имущества Калининградской области — {{property_name}}",
+        "preamble": "В соответствии с пунктом 3 статьи 35 Закона Калининградской области от 12.07.2006 № 31 «О порядке управления и распоряжения государственной собственностью Калининградской области», {{legal_basis}}",
+        "body": "1. Утвердить условия приватизации государственного имущества Калининградской области — {{property_name}}, расположенного по адресу: {{property_address}}, согласно приложению.\n2. {{authorized_body}} обеспечить {{privatization_measures}}.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": "Условия приватизации {{property_name}}"
+      },
+      "notes": []
+    }
+  }
+}

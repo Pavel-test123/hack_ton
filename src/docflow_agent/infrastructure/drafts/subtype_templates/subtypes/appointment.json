@@ -1,0 +1,445 @@
+{
+  "template_format": "docflow.subtype_template",
+  "format_version": "1.0.0",
+  "id": "appointment",
+  "subtype": "appointment",
+  "family": "personnel",
+  "label": "Назначение на должность / освобождение от должности",
+  "short_label": "Назначение",
+  "description": "Кадровый акт о назначении на должность, освобождении от должности или возложении исполнения обязанностей. В публичном корпусе кадровые акты не встречаются; шаблон собран по общим требованиям делопроизводства и помечен как не имеющий корпусной поддержки.",
+  "when_to_use": [
+    "Нужно назначить или освободить должностное лицо.",
+    "Нужно возложить исполнение обязанностей на период отсутствия."
+  ],
+  "not_for": [
+    "Приказ руководителя органа исполнительной власти — это отдельный вид документа, не входящий в четыре профиля актов.",
+    "Поощрение или награждение — используйте award."
+  ],
+  "keywords": [
+    "назначение",
+    "освобождение",
+    "должность",
+    "исполнение обязанностей",
+    "кадры"
+  ],
+  "priority": "core",
+  "corpus": {
+    "sample_size": 600,
+    "matched_documents": 0,
+    "matched_share_pct": 0.0,
+    "support": "none",
+    "examples": [],
+    "method": "Первые страницы 600 PDF (100 + 500 случайных) из архива Desktop/agora/files; поиск по заголовкам, не полная вычитка 5305 актов."
+  },
+  "document_types": [
+    "government_order",
+    "governor_order"
+  ],
+  "placeholders": [
+    {
+      "key": "legal_basis",
+      "label": "Правовое основание",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "норма права или акт, подтверждённый источником",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "source": "user"
+    },
+    {
+      "key": "effective_date_rule",
+      "label": "Порядок вступления в силу",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "со дня его официального опубликования",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "source": "user"
+    },
+    {
+      "key": "executor_name",
+      "label": "ФИО исполнителя",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/executor/full_name",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кто готовит проект и отвечает за него?",
+      "source": "user"
+    },
+    {
+      "key": "executor_phone",
+      "label": "Телефон исполнителя",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/executor/phone",
+      "example": "+7 (4012) 000-00-00",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "executor_department",
+      "label": "Подразделение исполнителя",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/executor/department",
+      "example": "Министерство финансов Калининградской области",
+      "question": "Какое подразделение указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "signer_position",
+      "label": "Должность подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/position",
+      "example": "должность уполномоченного лица",
+      "question": "Кто уполномочен подписать проект?",
+      "source": "user"
+    },
+    {
+      "key": "signer_name",
+      "label": "Имя и инициалы подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/name",
+      "example": "И.О. Фамилия",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "source": "user"
+    },
+    {
+      "key": "act_noun",
+      "label": "Название вида акта в тексте",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "постановление/распоряжение/Указ",
+      "question": "Как называть акт в тексте (постановление/распоряжение/Указ)?",
+      "source": "profile"
+    },
+    {
+      "key": "person_name",
+      "label": "ФИО лица (винительный падеж)",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кого назначают или освобождают?",
+      "source": "user"
+    },
+    {
+      "key": "position",
+      "label": "Должность (винительный падеж)",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "заместителя министра ...",
+      "question": "На какую должность назначается лицо?",
+      "source": "user"
+    },
+    {
+      "key": "appointment_basis",
+      "label": "Основание назначения",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "представление руководителя органа исполнительной власти, заявление лица",
+      "question": "Каким документом и чьим решением предлагается назначение?",
+      "source": "user"
+    },
+    {
+      "key": "appointment_term",
+      "label": "Срок полномочий",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/clauses/1/text",
+      "example": "на срок полномочий ...",
+      "question": "На какой срок назначается лицо?",
+      "source": "user"
+    },
+    {
+      "key": "appointment_conditions",
+      "label": "Дополнительные условия",
+      "type": "text",
+      "required": false,
+      "json_pointer": "/clauses/2/text",
+      "example": "испытание ...",
+      "question": "Есть ли испытание, особые условия или ограничения?",
+      "source": "user"
+    }
+  ],
+  "legal_basis_hints": [
+    {
+      "act": "Устав (Основной Закон) Калининградской области",
+      "articles": "по компетенции",
+      "note": "Проверить, кто вправе назначать на должность."
+    },
+    {
+      "act": "Уставный закон Калининградской области от 29.09.2005 № 651 «О Губернаторе Калининградской области»",
+      "articles": "по компетенции",
+      "note": "Для назначений Губернатором."
+    },
+    {
+      "act": "Трудовое законодательство и законодательство о государственной гражданской службе",
+      "articles": "по предмету",
+      "note": "Проверить ограничения, испытание, согласие лица и конфликт интересов."
+    }
+  ],
+  "required_fields": [
+    "title",
+    "preamble",
+    "clauses",
+    "legal_bases",
+    "signature_block",
+    "executor"
+  ],
+  "missing_fields_template": [
+    {
+      "path": "/preamble",
+      "question": "Какие нормы и акты являются правовым основанием проекта? Каким документом и чьим решением предлагается назначение?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/full_name",
+      "question": "Кто готовит проект и отвечает за него?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/phone",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/position",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/name",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/0/text",
+      "question": "Кого назначают или освобождают? На какую должность назначается лицо?",
+      "blocks_review": true
+    }
+  ],
+  "generation_rules": [
+    "Не выдумывать реквизиты актов, даты, номера, суммы, ФИО, сроки, полномочия и результаты экспертиз.",
+    "Неизвестное значение оставлять null и добавлять вопрос в missing_fields.",
+    "Использовать только подтверждённые legal_bases; не заменять их общей фразой «действующее законодательство», если есть точные акты.",
+    "Не включать в preamble формулу «постановляет:»/«постановляю:» — её добавляет рендерер по профилю.",
+    "Не добавлять пункт о контроле и срок исполнения в каждый акт: только если они действительно нужны по предмету.",
+    "Проверять, что каждая ссылка на приложение имеет соответствующее вложение в attachments и наоборот.",
+    "Соблюдать официальный деловой стиль, арабскую нумерацию пунктов и закрывающую скобку у подпунктов.",
+    "Согласовывать падежи: «Об утверждении …» требует родительного падежа, «Утвердить …» — винительного, «О проведении …» — родительного, «Провести …» — винительного, «Назначить/наградить …» — винительного.",
+    "Проверить полномочия подписанта и наличие представления/заявления.",
+    "Не придумывать ФИО, должность, срок и основания.",
+    "Для освобождения от должности заменить формулировку на «Освободить ... от должности ...».",
+    "Не включать персональные данные, не нужные для акта."
+  ],
+  "risk_notes": [
+    "В выборке 600 первых страниц нет кадровых актов: шаблон не подтверждён корпусом и требует ручной юридической проверки.",
+    "Назначение может требовать согласования, конкурса, спецпроверки или согласия лица.",
+    "Нельзя подменять приказ руководителя органа распоряжением Правительства/Губернатора без проверки компетенции."
+  ],
+  "variants": {
+    "government_order": {
+      "document_type": "government_order",
+      "type_label": "Распоряжение Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "РАСПОРЯЖЕНИЕ",
+        "operative_formula": null,
+        "number_suffix": "-рп"
+      },
+      "title_template": "О назначении {{person_name}} на должность {{position}}",
+      "preamble_template": "В соответствии с {{legal_basis}}, на основании {{appointment_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "instruction",
+          "text_template": "Назначить {{person_name}} на должность {{position}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "Установить {{person_name}} {{appointment_term}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "{{appointment_conditions}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 4,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_order",
+        "title": "О назначении {{person_name}} на должность {{position}}",
+        "preamble": "В соответствии с {{legal_basis}}, на основании {{appointment_basis}}",
+        "body": "1. Назначить {{person_name}} на должность {{position}}.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": null
+      },
+      "notes": [
+        "Для освобождения от должности используйте заголовок «Об освобождении ... от должности ...»."
+      ]
+    },
+    "governor_order": {
+      "document_type": "governor_order",
+      "type_label": "Распоряжение Губернатора Калининградской области",
+      "profile": {
+        "issuer": "Губернатор Калининградской области",
+        "printed_kind": "РАСПОРЯЖЕНИЕ",
+        "operative_formula": null,
+        "number_suffix": "-р"
+      },
+      "title_template": "О назначении {{person_name}} на должность {{position}}",
+      "preamble_template": "В соответствии с {{legal_basis}}, на основании {{appointment_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "instruction",
+          "text_template": "Назначить {{person_name}} на должность {{position}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "Установить {{person_name}} {{appointment_term}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "{{appointment_conditions}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 4,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "governor_order",
+        "title": "О назначении {{person_name}} на должность {{position}}",
+        "preamble": "В соответствии с {{legal_basis}}, на основании {{appointment_basis}}",
+        "body": "1. Назначить {{person_name}} на должность {{position}}.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": null
+      },
+      "notes": [
+        "Для освобождения от должности используйте заголовок «Об освобождении ... от должности ...»."
+      ]
+    }
+  }
+}

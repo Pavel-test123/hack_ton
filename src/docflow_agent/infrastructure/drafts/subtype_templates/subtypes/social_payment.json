@@ -1,0 +1,429 @@
+{
+  "template_format": "docflow.subtype_template",
+  "format_version": "1.0.0",
+  "id": "social_payment",
+  "subtype": "social_payment",
+  "family": "social",
+  "label": "Социальная выплата, пособие, материальная помощь",
+  "short_label": "Соцвыплата",
+  "description": "Акт об установлении дополнительной меры социальной поддержки, денежной выплаты, пособия, материальной помощи или компенсации.",
+  "when_to_use": [
+    "Вводится новая социальная выплата или пособие.",
+    "Утверждается порядок предоставления меры поддержки."
+  ],
+  "not_for": [
+    "Субсидия юридическим лицам — используйте subsidy.",
+    "Награждение/поощрение — используйте award."
+  ],
+  "keywords": [
+    "социальная поддержка",
+    "денежная выплата",
+    "пособие",
+    "материальная помощь",
+    "компенсация",
+    "льгота"
+  ],
+  "priority": "core",
+  "corpus": {
+    "sample_size": 600,
+    "matched_documents": 26,
+    "matched_share_pct": 4.3,
+    "support": "strong",
+    "examples": [
+      {
+        "file": "na_p382_2023.pdf",
+        "title": "О дополнительной разовой мере социальной поддержки в 2023 году в виде денежной выплаты отдельным категориям военнослужащих",
+        "document_type": "government_resolution"
+      },
+      {
+        "file": "na_p37_2026.pdf",
+        "title": "О дополнительной разовой мере социальной поддержки в 2026 году в виде компенсации расходов на газификацию жилого помещения",
+        "document_type": "government_resolution"
+      },
+      {
+        "file": "na_p126_2022.pdf",
+        "title": "Об установлении порядка и условий оказания единовременной материальной помощи, финансовой помощи, выплаты единовременных пособий",
+        "document_type": "government_resolution"
+      }
+    ],
+    "method": "Первые страницы 600 PDF (100 + 500 случайных) из архива Desktop/agora/files; поиск по заголовкам, не полная вычитка 5305 актов."
+  },
+  "document_types": [
+    "government_resolution"
+  ],
+  "placeholders": [
+    {
+      "key": "legal_basis",
+      "label": "Правовое основание",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "норма права или акт, подтверждённый источником",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "source": "user"
+    },
+    {
+      "key": "effective_date_rule",
+      "label": "Порядок вступления в силу",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "со дня его официального опубликования",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "source": "user"
+    },
+    {
+      "key": "executor_name",
+      "label": "ФИО исполнителя",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/executor/full_name",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кто готовит проект и отвечает за него?",
+      "source": "user"
+    },
+    {
+      "key": "executor_phone",
+      "label": "Телефон исполнителя",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/executor/phone",
+      "example": "+7 (4012) 000-00-00",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "executor_department",
+      "label": "Подразделение исполнителя",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/executor/department",
+      "example": "Министерство финансов Калининградской области",
+      "question": "Какое подразделение указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "signer_position",
+      "label": "Должность подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/position",
+      "example": "должность уполномоченного лица",
+      "question": "Кто уполномочен подписать проект?",
+      "source": "user"
+    },
+    {
+      "key": "signer_name",
+      "label": "Имя и инициалы подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/name",
+      "example": "И.О. Фамилия",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "source": "user"
+    },
+    {
+      "key": "act_noun",
+      "label": "Название вида акта в тексте",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "постановление/распоряжение/Указ",
+      "question": "Как называть акт в тексте (постановление/распоряжение/Указ)?",
+      "source": "profile"
+    },
+    {
+      "key": "year",
+      "label": "Год выплаты",
+      "type": "number",
+      "required": true,
+      "json_pointer": "/title",
+      "example": "2026",
+      "question": "В каком году действует выплата?",
+      "source": "user"
+    },
+    {
+      "key": "payment_form",
+      "label": "Форма меры поддержки",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "дополнительную разовую меру социальной поддержки",
+      "question": "Что устанавливается?",
+      "source": "user"
+    },
+    {
+      "key": "payment_name",
+      "label": "Наименование выплаты (родительный падеж)",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/title",
+      "example": "денежной выплаты",
+      "question": "Как называется выплата?",
+      "source": "user"
+    },
+    {
+      "key": "payment_amount",
+      "label": "Размер выплаты",
+      "type": "money",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "100 000 (сто тысяч) рублей",
+      "question": "Каков размер выплаты?",
+      "source": "user"
+    },
+    {
+      "key": "recipient_category",
+      "label": "Категория получателей",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/title",
+      "example": "отдельным категориям граждан",
+      "question": "Кому предоставляется выплата?",
+      "source": "user"
+    },
+    {
+      "key": "authorized_body",
+      "label": "Уполномоченный орган",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/clauses/2/text",
+      "example": "Министерство социальной политики ...",
+      "question": "Кто предоставляет выплату?",
+      "source": "user"
+    },
+    {
+      "key": "payment_implementation",
+      "label": "Меры по реализации выплаты",
+      "type": "text",
+      "required": false,
+      "json_pointer": "/clauses/2/text",
+      "example": "организацию предоставления выплаты ...",
+      "question": "Что должен обеспечить уполномоченный орган?",
+      "source": "user"
+    },
+    {
+      "key": "payment_conditions",
+      "label": "Условия предоставления",
+      "type": "text",
+      "required": false,
+      "json_pointer": "/clauses/3/text",
+      "example": "при условии ...",
+      "question": "Есть ли условия или ограничения?",
+      "source": "user"
+    }
+  ],
+  "legal_basis_hints": [
+    {
+      "act": "Закон Калининградской области от 07.10.2019 № 318 «Социальный кодекс Калининградской области»",
+      "articles": "по предмету",
+      "note": "Базовое региональное основание."
+    },
+    {
+      "act": "Бюджетный кодекс Российской Федерации",
+      "articles": "по предмету",
+      "note": "Проверить бюджетные ассигнования."
+    }
+  ],
+  "required_fields": [
+    "title",
+    "preamble",
+    "clauses",
+    "legal_bases",
+    "signature_block",
+    "executor",
+    "attachments"
+  ],
+  "missing_fields_template": [
+    {
+      "path": "/preamble",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/full_name",
+      "question": "Кто готовит проект и отвечает за него?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/phone",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/position",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/name",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/title",
+      "question": "В каком году действует выплата? Как называется выплата? Кому предоставляется выплата?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/0/text",
+      "question": "Что устанавливается? Каков размер выплаты?",
+      "blocks_review": true
+    }
+  ],
+  "generation_rules": [
+    "Не выдумывать реквизиты актов, даты, номера, суммы, ФИО, сроки, полномочия и результаты экспертиз.",
+    "Неизвестное значение оставлять null и добавлять вопрос в missing_fields.",
+    "Использовать только подтверждённые legal_bases; не заменять их общей фразой «действующее законодательство», если есть точные акты.",
+    "Не включать в preamble формулу «постановляет:»/«постановляю:» — её добавляет рендерер по профилю.",
+    "Не добавлять пункт о контроле и срок исполнения в каждый акт: только если они действительно нужны по предмету.",
+    "Проверять, что каждая ссылка на приложение имеет соответствующее вложение в attachments и наоборот.",
+    "Соблюдать официальный деловой стиль, арабскую нумерацию пунктов и закрывающую скобку у подпунктов.",
+    "Согласовывать падежи: «Об утверждении …» требует родительного падежа, «Утвердить …» — винительного, «О проведении …» — родительного, «Провести …» — винительного, «Назначить/наградить …» — винительного.",
+    "Не выдумывать размер выплаты, категории получателей и условия.",
+    "Проверить, что выплата не дублирует уже действующую меру.",
+    "Указывать источник финансирования, если он известен."
+  ],
+  "risk_notes": [
+    "Социальные выплаты требуют финансового обоснования и прогноза получателей.",
+    "Нужна проверка категорий и оснований предоставления."
+  ],
+  "variants": {
+    "government_resolution": {
+      "document_type": "government_resolution",
+      "type_label": "Постановление Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "ПОСТАНОВЛЕНИЕ",
+        "operative_formula": "Правительство Калининградской области постановляет:",
+        "number_suffix": "-п"
+      },
+      "title_template": "О дополнительной разовой мере социальной поддержки в {{year}} году в виде {{payment_name}} {{recipient_category}}",
+      "preamble_template": "В соответствии с {{legal_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "instruction",
+          "text_template": "Установить {{payment_form}} в {{year}} году в виде {{payment_name}} {{recipient_category}} в размере {{payment_amount}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "approval",
+          "text_template": "Утвердить порядок предоставления {{payment_name}} согласно приложению.",
+          "subclauses": [],
+          "attachment_ids": [
+            "attachment-1"
+          ],
+          "optional": false
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "{{authorized_body}} обеспечить {{payment_implementation}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 4,
+          "kind": "instruction",
+          "text_template": "{{payment_conditions}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 5,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "Порядок предоставления {{payment_name}}",
+          "mark": "УТВЕРЖДЕН",
+          "required": true
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "approval",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [
+              "attachment-1"
+            ],
+            "subclauses": []
+          },
+          {
+            "id": "clause-3",
+            "number": 3,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [
+          {
+            "id": "attachment-1",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕН"
+          }
+        ],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_resolution",
+        "title": "О дополнительной разовой мере социальной поддержки в {{year}} году в виде {{payment_name}} {{recipient_category}}",
+        "preamble": "В соответствии с {{legal_basis}}",
+        "body": "1. Установить {{payment_form}} в {{year}} году в виде {{payment_name}} {{recipient_category}} в размере {{payment_amount}}.\n2. Утвердить порядок предоставления {{payment_name}} согласно приложению.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": "Порядок предоставления {{payment_name}}"
+      },
+      "notes": []
+    }
+  }
+}

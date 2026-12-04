@@ -1,0 +1,405 @@
+{
+  "template_format": "docflow.subtype_template",
+  "format_version": "1.0.0",
+  "id": "subsidy",
+  "subtype": "subsidy",
+  "family": "budget",
+  "label": "Предоставление субсидии или гранта",
+  "short_label": "Субсидия/грант",
+  "description": "Акт о предоставлении субсидий или грантов в форме субсидий юридическим лицам, ИП, НКО или бюджетам, а также об утверждении порядка их предоставления.",
+  "when_to_use": [
+    "Предоставляются субсидии/гранты из областного бюджета.",
+    "Утверждается порядок предоставления субсидий.",
+    "Определяются получатели, цели, условия и уполномоченный орган."
+  ],
+  "not_for": [
+    "Межбюджетные трансферты местным бюджетам — используйте budget_transfer.",
+    "Выделение денежных средств из резервного фонда — используйте funds_allocation.",
+    "Закупка товаров/работ/услуг — используйте procurement_regulation, если это нормативный акт."
+  ],
+  "keywords": [
+    "субсидия",
+    "грант",
+    "субсидии юридическим лицам",
+    "НКО",
+    "порядок предоставления субсидий"
+  ],
+  "priority": "core",
+  "corpus": {
+    "sample_size": 600,
+    "matched_documents": 45,
+    "matched_share_pct": 7.5,
+    "support": "strong",
+    "examples": [
+      {
+        "file": "na_p206_2021.pdf",
+        "title": "О предоставлении в 2021 году из областного бюджета грантов в форме субсидий некоммерческим организациям, не являющимся казёнными учреждениями",
+        "document_type": "government_resolution"
+      },
+      {
+        "file": "na_p813_2020.pdf",
+        "title": "Об установлении порядка и условий предоставления в 2020 году субсидий из областного бюджета юридическим лицам и индивидуальным предпринимателям",
+        "document_type": "government_resolution"
+      }
+    ],
+    "method": "Первые страницы 600 PDF (100 + 500 случайных) из архива Desktop/agora/files; поиск по заголовкам, не полная вычитка 5305 актов."
+  },
+  "document_types": [
+    "government_resolution"
+  ],
+  "placeholders": [
+    {
+      "key": "legal_basis",
+      "label": "Правовое основание",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "норма права или акт, подтверждённый источником",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "source": "user"
+    },
+    {
+      "key": "effective_date_rule",
+      "label": "Порядок вступления в силу",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "со дня его официального опубликования",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "source": "user"
+    },
+    {
+      "key": "executor_name",
+      "label": "ФИО исполнителя",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/executor/full_name",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кто готовит проект и отвечает за него?",
+      "source": "user"
+    },
+    {
+      "key": "executor_phone",
+      "label": "Телефон исполнителя",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/executor/phone",
+      "example": "+7 (4012) 000-00-00",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "executor_department",
+      "label": "Подразделение исполнителя",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/executor/department",
+      "example": "Министерство финансов Калининградской области",
+      "question": "Какое подразделение указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "signer_position",
+      "label": "Должность подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/position",
+      "example": "должность уполномоченного лица",
+      "question": "Кто уполномочен подписать проект?",
+      "source": "user"
+    },
+    {
+      "key": "signer_name",
+      "label": "Имя и инициалы подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/name",
+      "example": "И.О. Фамилия",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "source": "user"
+    },
+    {
+      "key": "act_noun",
+      "label": "Название вида акта в тексте",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "постановление/распоряжение/Указ",
+      "question": "Как называть акт в тексте (постановление/распоряжение/Указ)?",
+      "source": "profile"
+    },
+    {
+      "key": "year",
+      "label": "Год предоставления",
+      "type": "number",
+      "required": true,
+      "json_pointer": "/title",
+      "example": "2026",
+      "question": "В каком году предоставляются субсидии?",
+      "source": "user"
+    },
+    {
+      "key": "subsidy_form",
+      "label": "Форма поддержки",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/title",
+      "example": "субсидии",
+      "question": "Это субсидии или гранты в форме субсидий?",
+      "source": "user"
+    },
+    {
+      "key": "recipient_category",
+      "label": "Категория получателей",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/title",
+      "example": "юридическим лицам, индивидуальным предпринимателям",
+      "question": "Кому предоставляются средства?",
+      "source": "user"
+    },
+    {
+      "key": "subsidy_purpose",
+      "label": "Цель предоставления",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/title",
+      "example": "возмещение части затрат ...",
+      "question": "На какие цели предоставляются средства?",
+      "source": "user"
+    },
+    {
+      "key": "authorized_body",
+      "label": "Уполномоченный орган",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/clauses/2/text",
+      "example": "Министерство ...",
+      "question": "Кто предоставляет субсидию?",
+      "source": "user"
+    },
+    {
+      "key": "subsidy_conditions",
+      "label": "Условия предоставления",
+      "type": "text",
+      "required": false,
+      "json_pointer": "/clauses/3/text",
+      "example": "при условии ...",
+      "question": "Есть ли дополнительные условия?",
+      "source": "user"
+    }
+  ],
+  "legal_basis_hints": [
+    {
+      "act": "Бюджетный кодекс Российской Федерации",
+      "articles": "пункт 4 статьи 78.1",
+      "note": "Для субсидий юридическим лицам, ИП, НКО."
+    },
+    {
+      "act": "Постановление Правительства РФ от 18.09.2020 № 1492",
+      "articles": "общие требования к актам о субсидиях",
+      "note": "Проверить применимость."
+    },
+    {
+      "act": "Закон Калининградской области об областном бюджете",
+      "articles": "по предмету",
+      "note": "Проверить наличие ассигнований."
+    }
+  ],
+  "required_fields": [
+    "title",
+    "preamble",
+    "clauses",
+    "legal_bases",
+    "signature_block",
+    "executor",
+    "attachments"
+  ],
+  "missing_fields_template": [
+    {
+      "path": "/preamble",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/full_name",
+      "question": "Кто готовит проект и отвечает за него?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/phone",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/position",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/name",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/title",
+      "question": "В каком году предоставляются субсидии? Это субсидии или гранты в форме субсидий? Кому предоставляются средства? На какие цели предоставляются средства?",
+      "blocks_review": true
+    }
+  ],
+  "generation_rules": [
+    "Не выдумывать реквизиты актов, даты, номера, суммы, ФИО, сроки, полномочия и результаты экспертиз.",
+    "Неизвестное значение оставлять null и добавлять вопрос в missing_fields.",
+    "Использовать только подтверждённые legal_bases; не заменять их общей фразой «действующее законодательство», если есть точные акты.",
+    "Не включать в preamble формулу «постановляет:»/«постановляю:» — её добавляет рендерер по профилю.",
+    "Не добавлять пункт о контроле и срок исполнения в каждый акт: только если они действительно нужны по предмету.",
+    "Проверять, что каждая ссылка на приложение имеет соответствующее вложение в attachments и наоборот.",
+    "Соблюдать официальный деловой стиль, арабскую нумерацию пунктов и закрывающую скобку у подпунктов.",
+    "Согласовывать падежи: «Об утверждении …» требует родительного падежа, «Утвердить …» — винительного, «О проведении …» — родительного, «Провести …» — винительного, «Назначить/наградить …» — винительного.",
+    "Не выдумывать суммы, категории получателей и цели.",
+    "Проверить, что порядок соответствует требованиям Бюджетного кодекса и актам Правительства РФ.",
+    "Не смешивать субсидии юридическим лицам и межбюджетные трансферты."
+  ],
+  "risk_notes": [
+    "Суммы и условия требуют финансово-экономического обоснования.",
+    "Нужна проверка наличия бюджетных ассигнований."
+  ],
+  "variants": {
+    "government_resolution": {
+      "document_type": "government_resolution",
+      "type_label": "Постановление Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "ПОСТАНОВЛЕНИЕ",
+        "operative_formula": "Правительство Калининградской области постановляет:",
+        "number_suffix": "-п"
+      },
+      "title_template": "О предоставлении в {{year}} году из областного бюджета {{subsidy_form}} {{recipient_category}} на {{subsidy_purpose}}",
+      "preamble_template": "В соответствии с пунктом 4 статьи 78.1 Бюджетного кодекса Российской Федерации, {{legal_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "instruction",
+          "text_template": "Установить, что в {{year}} году из областного бюджета предоставляются {{subsidy_form}} {{recipient_category}} на {{subsidy_purpose}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "approval",
+          "text_template": "Утвердить порядок предоставления {{subsidy_form}} согласно приложению.",
+          "subclauses": [],
+          "attachment_ids": [
+            "attachment-1"
+          ],
+          "optional": false
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "Определить {{authorized_body}} уполномоченным органом по предоставлению {{subsidy_form}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 4,
+          "kind": "instruction",
+          "text_template": "{{subsidy_conditions}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 5,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "Порядок предоставления {{subsidy_form}}",
+          "mark": "УТВЕРЖДЕН",
+          "required": true
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "approval",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [
+              "attachment-1"
+            ],
+            "subclauses": []
+          },
+          {
+            "id": "clause-3",
+            "number": 3,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [
+          {
+            "id": "attachment-1",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕН"
+          }
+        ],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_resolution",
+        "title": "О предоставлении в {{year}} году из областного бюджета {{subsidy_form}} {{recipient_category}} на {{subsidy_purpose}}",
+        "preamble": "В соответствии с пунктом 4 статьи 78.1 Бюджетного кодекса Российской Федерации, {{legal_basis}}",
+        "body": "1. Установить, что в {{year}} году из областного бюджета предоставляются {{subsidy_form}} {{recipient_category}} на {{subsidy_purpose}}.\n2. Утвердить порядок предоставления {{subsidy_form}} согласно приложению.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": "Порядок предоставления {{subsidy_form}}"
+      },
+      "notes": []
+    }
+  }
+}

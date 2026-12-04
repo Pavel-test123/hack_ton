@@ -11,6 +11,7 @@ from ...core.exceptions.draft_generation_error import DraftGenerationError
 from ...schemas.drafts.draft_create_request import DraftCreateRequest
 from ...schemas.drafts.draft_document import DraftDocument
 from ...schemas.drafts.draft_profile import DraftProfile
+from ...schemas.drafts.draft_subtype_template import DraftSubtypeTemplate
 from ...schemas.drafts.legal_context import LegalContext
 from ..llm.client import LLMClient
 from ..llm.prompts.draft_generation import (
@@ -40,16 +41,20 @@ class DraftGenerator:
         *,
         answers: dict[str, str] | None = None,
         legal_context: LegalContext | None = None,
+        subtype_template: DraftSubtypeTemplate | None = None,
     ) -> DraftDocument:
         self._ensure_llm_configured()
         profile = self._catalog.get_profile(request.document_type)
         template = self._catalog.get_template(request.document_type)
+        if subtype_template is not None:
+            template = subtype_template.merge_into(template)
         user_prompt = build_draft_generation_prompt(
             profile=profile,
             template=template,
             request=request,
             answers=answers,
             legal_context=legal_context,
+            subtype=subtype_template,
         )
         raw = await self._client.complete_json(
             system_prompt=DRAFT_SYSTEM_PROMPT,
@@ -63,6 +68,8 @@ class DraftGenerator:
             document_date=request.document_date,
             registration_number=request.registration_number,
             place=request.place,
+            subtype=request.subtype
+            or (subtype_template.id if subtype_template is not None else None),
         )
         return await self._validate_or_repair(
             payload,
@@ -72,6 +79,8 @@ class DraftGenerator:
             document_date=request.document_date,
             registration_number=request.registration_number,
             place=request.place,
+            subtype=request.subtype
+            or (subtype_template.id if subtype_template is not None else None),
         )
 
     async def revise(
@@ -81,10 +90,13 @@ class DraftGenerator:
         instruction: str,
         answers: dict[str, str] | None = None,
         legal_context: LegalContext | None = None,
+        subtype_template: DraftSubtypeTemplate | None = None,
     ) -> DraftDocument:
         self._ensure_llm_configured()
         profile = self._catalog.get_profile(document.document_type)
         template = self._catalog.get_template(document.document_type)
+        if subtype_template is not None:
+            template = subtype_template.merge_into(template)
         user_prompt = build_draft_revision_prompt(
             profile=profile,
             template=template,
@@ -92,6 +104,7 @@ class DraftGenerator:
             instruction=instruction,
             answers=answers,
             legal_context=legal_context,
+            subtype=subtype_template,
         )
         raw = await self._client.complete_json(
             system_prompt=DRAFT_SYSTEM_PROMPT,
@@ -105,6 +118,8 @@ class DraftGenerator:
             document_date=document.document_date,
             registration_number=document.registration_number,
             place=document.place,
+            subtype=document.subtype
+            or (subtype_template.id if subtype_template is not None else None),
         )
         return await self._validate_or_repair(
             payload,
@@ -114,6 +129,8 @@ class DraftGenerator:
             document_date=document.document_date,
             registration_number=document.registration_number,
             place=document.place,
+            subtype=document.subtype
+            or (subtype_template.id if subtype_template is not None else None),
         )
 
     async def _validate_or_repair(
@@ -126,6 +143,7 @@ class DraftGenerator:
         document_date: str | None = None,
         registration_number: str | None = None,
         place: str | None = None,
+        subtype: str | None = None,
     ) -> DraftDocument:
         try:
             return DraftDocument.model_validate(payload)
@@ -155,6 +173,7 @@ class DraftGenerator:
                 document_date=document_date,
                 registration_number=registration_number,
                 place=place,
+                subtype=subtype,
             )
             try:
                 return DraftDocument.model_validate(repaired_payload)
@@ -179,11 +198,13 @@ class DraftGenerator:
         document_date: str | None = None,
         registration_number: str | None = None,
         place: str | None = None,
+        subtype: str | None = None,
     ) -> dict[str, Any]:
         payload = dict(raw)
         payload["schema_version"] = "0.1.0"
         payload["stage"] = "draft"
         payload["document_type"] = profile.document_type.value
+        payload["subtype"] = subtype
         payload["issuer"] = profile.issuer
         payload["place"] = place or "Калининград"
         payload["document_date"] = document_date

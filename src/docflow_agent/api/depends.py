@@ -19,6 +19,7 @@ from ..domain.use_cases.generate_press_release import GeneratePressReleaseUseCas
 from ..domain.use_cases.review_document import ReviewDocumentUseCase
 from ..domain.use_cases.revise_draft import ReviseDraftUseCase
 from ..infrastructure.drafts.pdf_renderer import DraftPdfRenderer
+from ..infrastructure.drafts.subtype_catalog import DraftSubtypeCatalog
 from ..infrastructure.drafts.template_catalog import DraftTemplateCatalog
 from ..infrastructure.postgres.database import Database
 from ..infrastructure.postgres.repositories.document_repository import DocumentRepository
@@ -97,6 +98,12 @@ async def get_draft_catalog(
     container: Annotated[AsyncContainer, Depends(get_container)],
 ) -> DraftTemplateCatalog:
     return await container.get(DraftTemplateCatalog)
+
+
+async def get_draft_subtype_catalog(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> DraftSubtypeCatalog:
+    return await container.get(DraftSubtypeCatalog)
 
 
 async def get_draft_pdf_renderer(

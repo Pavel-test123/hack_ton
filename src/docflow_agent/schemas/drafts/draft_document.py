@@ -24,6 +24,7 @@ class DraftDocument(BaseModel):
     schema_version: str = "0.1.0"
     stage: str = "draft"
     document_type: DraftType
+    subtype: str | None = None
     draft_year: int
     issuer: str
     place: str = "Калининград"

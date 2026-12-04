@@ -1,0 +1,649 @@
+{
+  "template_format": "docflow.subtype_template",
+  "format_version": "1.0.0",
+  "id": "event",
+  "subtype": "event",
+  "family": "organization",
+  "label": "Проведение мероприятия, конкурса, форума",
+  "short_label": "Мероприятие",
+  "description": "Акт об организации и проведении мероприятия, конкурса, форума, фестиваля или иного публичного события.",
+  "when_to_use": [
+    "Нужно провести мероприятие, конкурс, форум или фестиваль.",
+    "Требуется утвердить план/положение о мероприятии и назначить ответственных."
+  ],
+  "not_for": [
+    "Субсидия на проведение мероприятия — используйте subsidy.",
+    "Создание постоянного органа — используйте commission."
+  ],
+  "keywords": [
+    "проведение",
+    "мероприятие",
+    "конкурс",
+    "форум",
+    "фестиваль",
+    "спартакиада"
+  ],
+  "priority": "extended",
+  "corpus": {
+    "sample_size": 600,
+    "matched_documents": 1,
+    "matched_share_pct": 0.2,
+    "support": "weak",
+    "examples": [],
+    "method": "Первые страницы 600 PDF (100 + 500 случайных) из архива Desktop/agora/files; поиск по заголовкам, не полная вычитка 5305 актов."
+  },
+  "document_types": [
+    "government_resolution",
+    "government_order",
+    "governor_order"
+  ],
+  "placeholders": [
+    {
+      "key": "legal_basis",
+      "label": "Правовое основание",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "норма права или акт, подтверждённый источником",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "source": "user"
+    },
+    {
+      "key": "effective_date_rule",
+      "label": "Порядок вступления в силу",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "со дня его официального опубликования",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "source": "user"
+    },
+    {
+      "key": "executor_name",
+      "label": "ФИО исполнителя",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/executor/full_name",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кто готовит проект и отвечает за него?",
+      "source": "user"
+    },
+    {
+      "key": "executor_phone",
+      "label": "Телефон исполнителя",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/executor/phone",
+      "example": "+7 (4012) 000-00-00",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "executor_department",
+      "label": "Подразделение исполнителя",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/executor/department",
+      "example": "Министерство финансов Калининградской области",
+      "question": "Какое подразделение указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "signer_position",
+      "label": "Должность подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/position",
+      "example": "должность уполномоченного лица",
+      "question": "Кто уполномочен подписать проект?",
+      "source": "user"
+    },
+    {
+      "key": "signer_name",
+      "label": "Имя и инициалы подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/name",
+      "example": "И.О. Фамилия",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "source": "user"
+    },
+    {
+      "key": "act_noun",
+      "label": "Название вида акта в тексте",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "постановление/распоряжение/Указ",
+      "question": "Как называть акт в тексте (постановление/распоряжение/Указ)?",
+      "source": "profile"
+    },
+    {
+      "key": "purpose",
+      "label": "Цель мероприятия",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "развитие ...",
+      "question": "Для какой цели проводится мероприятие?",
+      "source": "user"
+    },
+    {
+      "key": "event_name",
+      "label": "Наименование мероприятия",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/title",
+      "example": "областной форум ...",
+      "question": "Как называется мероприятие?",
+      "source": "user"
+    },
+    {
+      "key": "event_date",
+      "label": "Дата мероприятия",
+      "type": "date",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "15 мая 2026 года",
+      "question": "Когда проводится мероприятие?",
+      "source": "user"
+    },
+    {
+      "key": "event_place",
+      "label": "Место проведения",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "г. Калининград",
+      "question": "Где проводится мероприятие?",
+      "source": "user"
+    },
+    {
+      "key": "event_organizer",
+      "label": "Ответственный организатор",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/2/text",
+      "example": "Министерство ...",
+      "question": "Кто обеспечивает организацию?",
+      "source": "user"
+    },
+    {
+      "key": "event_support",
+      "label": "Меры обеспечения",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses/2/text",
+      "example": "организационно-техническое обеспечение ...",
+      "question": "Что должен обеспечить организатор?",
+      "source": "user"
+    },
+    {
+      "key": "event_participants",
+      "label": "Кому рекомендовано участвовать",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/clauses/3/text",
+      "example": "органам исполнительной власти ...",
+      "question": "Кому рекомендуется принять участие?",
+      "source": "user"
+    },
+    {
+      "key": "event_plan",
+      "label": "План/положение о мероприятии",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/attachments/0/title",
+      "example": "план мероприятий",
+      "question": "Есть ли приложение с планом или положением?",
+      "source": "user"
+    }
+  ],
+  "legal_basis_hints": [
+    {
+      "act": "Отраслевой закон или акт о проведении мероприятия",
+      "articles": "по предмету",
+      "note": "Подтвердить основание и компетенцию."
+    }
+  ],
+  "required_fields": [
+    "title",
+    "preamble",
+    "clauses",
+    "legal_bases",
+    "signature_block",
+    "executor"
+  ],
+  "missing_fields_template": [
+    {
+      "path": "/preamble",
+      "question": "Какие нормы и акты являются правовым основанием проекта? Для какой цели проводится мероприятие?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/full_name",
+      "question": "Кто готовит проект и отвечает за него?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/phone",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/position",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/name",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/title",
+      "question": "Как называется мероприятие?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/0/text",
+      "question": "Когда проводится мероприятие? Где проводится мероприятие?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/2/text",
+      "question": "Кто обеспечивает организацию? Что должен обеспечить организатор?",
+      "blocks_review": true
+    }
+  ],
+  "generation_rules": [
+    "Не выдумывать реквизиты актов, даты, номера, суммы, ФИО, сроки, полномочия и результаты экспертиз.",
+    "Неизвестное значение оставлять null и добавлять вопрос в missing_fields.",
+    "Использовать только подтверждённые legal_bases; не заменять их общей фразой «действующее законодательство», если есть точные акты.",
+    "Не включать в preamble формулу «постановляет:»/«постановляю:» — её добавляет рендерер по профилю.",
+    "Не добавлять пункт о контроле и срок исполнения в каждый акт: только если они действительно нужны по предмету.",
+    "Проверять, что каждая ссылка на приложение имеет соответствующее вложение в attachments и наоборот.",
+    "Соблюдать официальный деловой стиль, арабскую нумерацию пунктов и закрывающую скобку у подпунктов.",
+    "Согласовывать падежи: «Об утверждении …» требует родительного падежа, «Утвердить …» — винительного, «О проведении …» — родительного, «Провести …» — винительного, «Назначить/наградить …» — винительного.",
+    "В заголовке «О проведении …» event_name ставится в родительный падеж, в пункте 1 «Провести …» — в винительный.",
+    "Не выдумывать дату, место и ответственных.",
+    "Если мероприятие финансируется, проверить связь с бюджетным актом/субсидией."
+  ],
+  "risk_notes": [
+    "Публичное мероприятие может требовать согласования с органами власти и уведомления.",
+    "В выборке 600 первых страниц нет чистых актов о проведении мероприятий: шаблон собран по общей практике и требует ручной проверки."
+  ],
+  "variants": {
+    "government_resolution": {
+      "document_type": "government_resolution",
+      "type_label": "Постановление Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "ПОСТАНОВЛЕНИЕ",
+        "operative_formula": "Правительство Калининградской области постановляет:",
+        "number_suffix": "-п"
+      },
+      "title_template": "О проведении {{event_name}}",
+      "preamble_template": "В соответствии с {{legal_basis}}, в целях {{purpose}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "instruction",
+          "text_template": "Провести {{event_name}} {{event_date}} в {{event_place}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "approval",
+          "text_template": "Утвердить {{event_plan}} согласно приложению.",
+          "subclauses": [],
+          "attachment_ids": [
+            "attachment-1"
+          ],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "{{event_organizer}} обеспечить {{event_support}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 4,
+          "kind": "instruction",
+          "text_template": "Рекомендовать {{event_participants}} принять участие в {{event_name}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 5,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "{{event_plan}}",
+          "mark": "УТВЕРЖДЕН",
+          "required": false
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-3",
+            "number": 3,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_resolution",
+        "title": "О проведении {{event_name}}",
+        "preamble": "В соответствии с {{legal_basis}}, в целях {{purpose}}",
+        "body": "1. Провести {{event_name}} {{event_date}} в {{event_place}}.\n2. {{event_organizer}} обеспечить {{event_support}}.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": null
+      },
+      "notes": []
+    },
+    "government_order": {
+      "document_type": "government_order",
+      "type_label": "Распоряжение Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "РАСПОРЯЖЕНИЕ",
+        "operative_formula": null,
+        "number_suffix": "-рп"
+      },
+      "title_template": "О проведении {{event_name}}",
+      "preamble_template": "В соответствии с {{legal_basis}}, в целях {{purpose}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "instruction",
+          "text_template": "Провести {{event_name}} {{event_date}} в {{event_place}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "approval",
+          "text_template": "Утвердить {{event_plan}} согласно приложению.",
+          "subclauses": [],
+          "attachment_ids": [
+            "attachment-1"
+          ],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "{{event_organizer}} обеспечить {{event_support}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 4,
+          "kind": "instruction",
+          "text_template": "Рекомендовать {{event_participants}} принять участие в {{event_name}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 5,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "{{event_plan}}",
+          "mark": "УТВЕРЖДЕН",
+          "required": false
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-3",
+            "number": 3,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_order",
+        "title": "О проведении {{event_name}}",
+        "preamble": "В соответствии с {{legal_basis}}, в целях {{purpose}}",
+        "body": "1. Провести {{event_name}} {{event_date}} в {{event_place}}.\n2. {{event_organizer}} обеспечить {{event_support}}.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": null
+      },
+      "notes": []
+    },
+    "governor_order": {
+      "document_type": "governor_order",
+      "type_label": "Распоряжение Губернатора Калининградской области",
+      "profile": {
+        "issuer": "Губернатор Калининградской области",
+        "printed_kind": "РАСПОРЯЖЕНИЕ",
+        "operative_formula": null,
+        "number_suffix": "-р"
+      },
+      "title_template": "О проведении {{event_name}}",
+      "preamble_template": "В соответствии с {{legal_basis}}, в целях {{purpose}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "instruction",
+          "text_template": "Провести {{event_name}} {{event_date}} в {{event_place}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "approval",
+          "text_template": "Утвердить {{event_plan}} согласно приложению.",
+          "subclauses": [],
+          "attachment_ids": [
+            "attachment-1"
+          ],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "{{event_organizer}} обеспечить {{event_support}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 4,
+          "kind": "instruction",
+          "text_template": "Рекомендовать {{event_participants}} принять участие в {{event_name}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 5,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "{{event_plan}}",
+          "mark": "УТВЕРЖДЕН",
+          "required": false
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-3",
+            "number": 3,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "governor_order",
+        "title": "О проведении {{event_name}}",
+        "preamble": "В соответствии с {{legal_basis}}, в целях {{purpose}}",
+        "body": "1. Провести {{event_name}} {{event_date}} в {{event_place}}.\n2. {{event_organizer}} обеспечить {{event_support}}.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": null
+      },
+      "notes": []
+    }
+  }
+}

@@ -16,6 +16,7 @@ from ..api.depends import (
     get_draft_pdf_renderer,
     get_draft_readiness_checker,
     get_draft_repository,
+    get_draft_subtype_catalog,
     get_extract_draft_example_use_case,
     get_generate_draft_use_case,
     get_generate_press_release_use_case,
@@ -34,6 +35,7 @@ from ..domain.use_cases.generate_draft import GenerateDraftUseCase
 from ..domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
 from ..domain.use_cases.revise_draft import ReviseDraftUseCase
 from ..infrastructure.drafts.pdf_renderer import DraftPdfRenderer
+from ..infrastructure.drafts.subtype_catalog import DraftSubtypeCatalog
 from ..infrastructure.drafts.template_catalog import DraftTemplateCatalog
 from ..infrastructure.postgres.models.draft import Draft
 from ..infrastructure.postgres.models.press_release import DraftPressRelease
@@ -49,6 +51,7 @@ from ..schemas.drafts.draft_list import DraftList
 from ..schemas.drafts.draft_profile import DraftProfile
 from ..schemas.drafts.draft_read import DraftRead
 from ..schemas.drafts.draft_revise_request import DraftReviseRequest
+from ..schemas.drafts.draft_subtype_summary import DraftSubtypeSummary
 from ..schemas.drafts.draft_type import DraftType
 from ..schemas.drafts.press_release import PressRelease
 from ..schemas.drafts.press_release_read import PressReleaseRead
@@ -226,6 +229,18 @@ async def list_templates(
     _user: Annotated[str, Depends(get_current_user)],
 ) -> list[DraftProfile]:
     return catalog.list_profiles()
+
+
+@router.get("/templates/subtypes", response_model=list[DraftSubtypeSummary])
+async def list_subtypes(
+    catalog: Annotated[DraftSubtypeCatalog, Depends(get_draft_subtype_catalog)],
+    _user: Annotated[str, Depends(get_current_user)],
+    document_type: DraftType | None = None,
+) -> list[DraftSubtypeSummary]:
+    """Необязательные подтипы шаблонов для выбранного типа акта."""
+    if document_type is None:
+        return catalog.list_all()
+    return catalog.list_for(document_type)
 
 
 @router.post("/example", response_model=DraftExample)

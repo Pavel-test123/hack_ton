@@ -5,6 +5,7 @@ from typing import Any
 
 from ....schemas.drafts.draft_create_request import DraftCreateRequest
 from ....schemas.drafts.draft_profile import DraftProfile
+from ....schemas.drafts.draft_subtype_template import DraftSubtypeTemplate
 from ....schemas.drafts.legal_context import LegalContext
 
 DRAFT_SYSTEM_PROMPT = """Ты — помощник по подготовке проектов правовых актов \
@@ -87,6 +88,16 @@ legal_context;
 - если conclusion не содержит стандартных элементов, добавь вступление в \
 силу, контроль и опубликование в официальной формулировке.
 
+Работа с подтипом (если он передан):
+- подтип — это ориентир структуры, типовых пунктов и стиля, а не жёсткая \
+подстановка значений;
+- заполняй шаблон подтипа по ответам пользователя, сохраняя его логику, но \
+не выдумывай реквизиты, суммы, ФИО и сроки;
+- учитывай generation_rules и risk_notes подтипа;
+- если данных для типового пункта подтипа нет, не подставляй заглушку: \
+оставь null и добавь вопрос в missing_fields;
+- подтип не отменяет правила правового контекста и проверки содержания.
+
 Стиль документа:
 - не копируй текст найденных актов дословно; пересказывай нормы официальным \
 юридическим языком;
@@ -98,6 +109,37 @@ legal_context;
 Если пользователь приложил пример документа, используй его только как образец \
 структуры, стиля и оформления. Не переноси из примера факты, суммы, сроки, \
 фамилии, номера и поручения, если они не относятся к текущему запросу."""
+
+
+def _subtype_block(subtype: DraftSubtypeTemplate | None) -> list[str]:
+    if subtype is None:
+        return ["Подтип не выбран: используй только базовый шаблон профиля."]
+    context = {
+        "id": subtype.id,
+        "label": subtype.label,
+        "description": subtype.description,
+        "when_to_use": subtype.when_to_use,
+        "not_for": subtype.not_for,
+        "title_template": subtype.title_template,
+        "preamble_template": subtype.preamble_template,
+        "clauses_template": subtype.clauses_template,
+        "conclusion_template": subtype.conclusion_template,
+        "attachments_template": subtype.attachments_template,
+        "generation_rules": subtype.generation_rules,
+        "risk_notes": subtype.risk_notes,
+        "placeholders": subtype.placeholders,
+        "notes": subtype.notes,
+    }
+    return [
+        "Подтип документа (контекст, а не жёсткая подстановка):",
+        json.dumps(context, ensure_ascii=False, indent=2),
+        (
+            "Используй подтип как ориентир структуры и типовых формулировок. "
+            "Заполняй его по ответам пользователя, не выдумывай реквизиты, "
+            "суммы, ФИО и сроки; неизвестное оставляй null и добавляй в "
+            "missing_fields."
+        ),
+    ]
 
 
 def _legal_context_block(legal_context: LegalContext | None) -> list[str]:
@@ -120,6 +162,7 @@ def build_draft_generation_prompt(
     request: DraftCreateRequest,
     answers: dict[str, str] | None = None,
     legal_context: LegalContext | None = None,
+    subtype: DraftSubtypeTemplate | None = None,
 ) -> str:
     """Собирает запрос на первую генерацию JSON."""
     parts = [
@@ -127,6 +170,7 @@ def build_draft_generation_prompt(
         json.dumps(profile.model_dump(mode="json"), ensure_ascii=False, indent=2),
         "Шаблон JSON, который нужно заполнить:",
         json.dumps(template, ensure_ascii=False, indent=2),
+        *_subtype_block(subtype),
         "Ответы пользователя:",
         request.model_dump_json(
             exclude_none=True,
@@ -170,6 +214,7 @@ def build_draft_revision_prompt(
     instruction: str,
     answers: dict[str, str] | None = None,
     legal_context: LegalContext | None = None,
+    subtype: DraftSubtypeTemplate | None = None,
 ) -> str:
     """Собирает запрос на доработку существующего JSON."""
     parts = [
@@ -177,6 +222,7 @@ def build_draft_revision_prompt(
         json.dumps(profile.model_dump(mode="json"), ensure_ascii=False, indent=2),
         "Шаблон JSON:",
         json.dumps(template, ensure_ascii=False, indent=2),
+        *_subtype_block(subtype),
         "Текущий проект:",
         json.dumps(current_payload, ensure_ascii=False, indent=2),
         f"Что нужно изменить: {instruction}",

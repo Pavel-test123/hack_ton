@@ -1,0 +1,450 @@
+{
+  "template_format": "docflow.subtype_template",
+  "format_version": "1.0.0",
+  "id": "quarantine",
+  "subtype": "quarantine",
+  "family": "security",
+  "label": "Ограничительные мероприятия (карантин)",
+  "short_label": "Карантин",
+  "description": "Указ Губернатора об установлении ограничительных мероприятий (карантина) по заразной болезни животных или иному основанию.",
+  "when_to_use": [
+    "Вводится карантин или ограничительные мероприятия.",
+    "Нужно определить инфицированные объекты, границы и ограничения."
+  ],
+  "not_for": [
+    "Режим чрезвычайной ситуации — проверьте отдельный вид акта.",
+    "Обычные санитарные требования — могут оформляться иным актом."
+  ],
+  "keywords": [
+    "карантин",
+    "ограничительные мероприятия",
+    "африканская чума свиней",
+    "грипп птиц",
+    "ветеринария"
+  ],
+  "priority": "core",
+  "corpus": {
+    "sample_size": 600,
+    "matched_documents": 5,
+    "matched_share_pct": 0.8,
+    "support": "medium",
+    "examples": [
+      {
+        "file": "na_u72_2024.pdf",
+        "title": "Об установлении ограничительных мероприятий (карантина) по африканской чуме свиней",
+        "document_type": "governor_decree"
+      },
+      {
+        "file": "na_u38_2023.pdf",
+        "title": "Об установлении ограничительных мероприятий (карантина) по высокопатогенному гриппу птиц на территории Калининградской области",
+        "document_type": "governor_decree"
+      },
+      {
+        "file": "na_u78_2025.pdf",
+        "title": "Об отмене ограничительных мероприятий (карантина) по африканской чуме свиней",
+        "document_type": "governor_decree"
+      }
+    ],
+    "method": "Первые страницы 600 PDF (100 + 500 случайных) из архива Desktop/agora/files; поиск по заголовкам, не полная вычитка 5305 актов."
+  },
+  "document_types": [
+    "governor_decree"
+  ],
+  "placeholders": [
+    {
+      "key": "legal_basis",
+      "label": "Правовое основание",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "норма права или акт, подтверждённый источником",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "source": "user"
+    },
+    {
+      "key": "effective_date_rule",
+      "label": "Порядок вступления в силу",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "со дня его официального опубликования",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "source": "user"
+    },
+    {
+      "key": "executor_name",
+      "label": "ФИО исполнителя",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/executor/full_name",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кто готовит проект и отвечает за него?",
+      "source": "user"
+    },
+    {
+      "key": "executor_phone",
+      "label": "Телефон исполнителя",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/executor/phone",
+      "example": "+7 (4012) 000-00-00",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "executor_department",
+      "label": "Подразделение исполнителя",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/executor/department",
+      "example": "Министерство финансов Калининградской области",
+      "question": "Какое подразделение указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "signer_position",
+      "label": "Должность подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/position",
+      "example": "должность уполномоченного лица",
+      "question": "Кто уполномочен подписать проект?",
+      "source": "user"
+    },
+    {
+      "key": "signer_name",
+      "label": "Имя и инициалы подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/name",
+      "example": "И.О. Фамилия",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "source": "user"
+    },
+    {
+      "key": "act_noun",
+      "label": "Название вида акта в тексте",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "постановление/распоряжение/Указ",
+      "question": "Как называть акт в тексте (постановление/распоряжение/Указ)?",
+      "source": "profile"
+    },
+    {
+      "key": "disease_name",
+      "label": "Болезнь/основание",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/title",
+      "example": "африканской чуме свиней",
+      "question": "По какой болезни вводится карантин?",
+      "source": "user"
+    },
+    {
+      "key": "infected_objects",
+      "label": "Инфицированные объекты",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses/1/text",
+      "example": "территории ... с координатами ...",
+      "question": "Какие объекты/территории считаются инфицированными?",
+      "source": "user"
+    },
+    {
+      "key": "quarantine_zone",
+      "label": "Границы карантинной зоны",
+      "type": "text",
+      "required": false,
+      "json_pointer": "/clauses/2/text",
+      "example": "границы ...",
+      "question": "Какие границы установить?",
+      "source": "user"
+    },
+    {
+      "key": "restrictions",
+      "label": "Ограничения",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses/3/subclauses/0/text",
+      "example": "запрет на ...",
+      "question": "Какие ограничения вводятся?",
+      "source": "user"
+    },
+    {
+      "key": "responsible_body",
+      "label": "Ответственный орган",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/4/text",
+      "example": "Служба ветеринарии Калининградской области",
+      "question": "Кто обеспечивает мероприятия?",
+      "source": "user"
+    },
+    {
+      "key": "quarantine_measures",
+      "label": "Меры",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses/4/text",
+      "example": "проведение ...",
+      "question": "Какие мероприятия должен обеспечить орган?",
+      "source": "user"
+    },
+    {
+      "key": "submission_document",
+      "label": "Представление/основание",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "представление руководителя Службы ветеринарии ...",
+      "question": "Каким документом обоснован карантин?",
+      "source": "user"
+    }
+  ],
+  "legal_basis_hints": [
+    {
+      "act": "Закон Российской Федерации от 14.05.1993 № 4979-1 «О ветеринарии»",
+      "articles": "часть вторая статьи 17",
+      "note": "Основание установления карантина."
+    },
+    {
+      "act": "Ветеринарные правила по соответствующей болезни",
+      "articles": "по предмету",
+      "note": "Подтвердить конкретный приказ Минсельхоза России."
+    }
+  ],
+  "required_fields": [
+    "title",
+    "preamble",
+    "clauses",
+    "legal_bases",
+    "signature_block",
+    "executor"
+  ],
+  "missing_fields_template": [
+    {
+      "path": "/preamble",
+      "question": "Какие нормы и акты являются правовым основанием проекта? Каким документом обоснован карантин?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/full_name",
+      "question": "Кто готовит проект и отвечает за него?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/phone",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/position",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/name",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/title",
+      "question": "По какой болезни вводится карантин?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/1/text",
+      "question": "Какие объекты/территории считаются инфицированными?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/3/subclauses/0/text",
+      "question": "Какие ограничения вводятся?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/4/text",
+      "question": "Кто обеспечивает мероприятия? Какие мероприятия должен обеспечить орган?",
+      "blocks_review": true
+    }
+  ],
+  "generation_rules": [
+    "Не выдумывать реквизиты актов, даты, номера, суммы, ФИО, сроки, полномочия и результаты экспертиз.",
+    "Неизвестное значение оставлять null и добавлять вопрос в missing_fields.",
+    "Использовать только подтверждённые legal_bases; не заменять их общей фразой «действующее законодательство», если есть точные акты.",
+    "Не включать в preamble формулу «постановляет:»/«постановляю:» — её добавляет рендерер по профилю.",
+    "Не добавлять пункт о контроле и срок исполнения в каждый акт: только если они действительно нужны по предмету.",
+    "Проверять, что каждая ссылка на приложение имеет соответствующее вложение в attachments и наоборот.",
+    "Соблюдать официальный деловой стиль, арабскую нумерацию пунктов и закрывающую скобку у подпунктов.",
+    "Согласовывать падежи: «Об утверждении …» требует родительного падежа, «Утвердить …» — винительного, «О проведении …» — родительного, «Провести …» — винительного, «Назначить/наградить …» — винительного.",
+    "Не выдумывать координаты, границы, сроки и перечень ограничений.",
+    "Проверить, что карантин вводится уполномоченным лицом и по действующим ветеринарным правилам.",
+    "Для отмены карантина использовать отдельный шаблон/формулировку «Об отмене ...»."
+  ],
+  "risk_notes": [
+    "Ошибка в границах или ограничениях имеет прямые последствия для граждан и бизнеса.",
+    "Нужна проверка представления ветеринарной службы."
+  ],
+  "variants": {
+    "governor_decree": {
+      "document_type": "governor_decree",
+      "type_label": "Указ Губернатора Калининградской области",
+      "profile": {
+        "issuer": "Губернатор Калининградской области",
+        "printed_kind": "УКАЗ",
+        "operative_formula": "постановляю:",
+        "number_suffix": "-у"
+      },
+      "title_template": "Об установлении ограничительных мероприятий (карантина) по {{disease_name}}",
+      "preamble_template": "В соответствии с частью второй статьи 17 Закона Российской Федерации от 14.05.1993 № 4979-1 «О ветеринарии», {{legal_basis}}, на основании {{submission_document}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "instruction",
+          "text_template": "Установить ограничительные мероприятия (карантин) по {{disease_name}} на территориях, определённых пунктом 2 настоящего Указа.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "Определить инфицированными объектами {{infected_objects}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "Установить границы {{quarantine_zone}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 4,
+          "kind": "instruction",
+          "text_template": "Установить следующие ограничения:",
+          "subclauses": [
+            {
+              "number": "1",
+              "text_template": "{{restrictions}}"
+            }
+          ],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 5,
+          "kind": "instruction",
+          "text_template": "{{responsible_body}} обеспечить {{quarantine_measures}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 6,
+          "kind": "effective_date",
+          "text_template": "Настоящий {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящий {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-3",
+            "number": 3,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": [
+              {
+                "id": "subclause-3-1",
+                "number": "1",
+                "text": null
+              }
+            ]
+          },
+          {
+            "id": "clause-4",
+            "number": 4,
+            "kind": "instruction",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          },
+          {
+            "id": "clause-5",
+            "number": 5,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "governor_decree",
+        "title": "Об установлении ограничительных мероприятий (карантина) по {{disease_name}}",
+        "preamble": "В соответствии с частью второй статьи 17 Закона Российской Федерации от 14.05.1993 № 4979-1 «О ветеринарии», {{legal_basis}}, на основании {{submission_document}}",
+        "body": "1. Установить ограничительные мероприятия (карантин) по {{disease_name}} на территориях, определённых пунктом 2 настоящего Указа.\n2. Определить инфицированными объектами {{infected_objects}}.\n3. Установить следующие ограничения:\n1) {{restrictions}}\n4. {{responsible_body}} обеспечить {{quarantine_measures}}.",
+        "conclusion": "Настоящий {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": null
+      },
+      "notes": []
+    }
+  }
+}

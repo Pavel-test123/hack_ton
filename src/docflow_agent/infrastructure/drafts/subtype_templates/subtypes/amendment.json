@@ -1,0 +1,796 @@
+{
+  "template_format": "docflow.subtype_template",
+  "format_version": "1.0.0",
+  "id": "amendment",
+  "subtype": "amendment",
+  "family": "changes",
+  "label": "Внесение изменений в действующий акт",
+  "short_label": "Изменения",
+  "description": "Изменение, дополнение, исключение или новая редакция структурной единицы действующего акта; при необходимости — изменения в приложение.",
+  "when_to_use": [
+    "Меняется действующий акт, а не принимается новый предмет регулирования.",
+    "Нужно изложить пункт в новой редакции, дополнить, исключить или признать утратившим силу отдельную норму."
+  ],
+  "not_for": [
+    "Полная отмена акта — используйте подтип repeal.",
+    "Новый самостоятельный акт по вопросу, который ранее не регулировался."
+  ],
+  "keywords": [
+    "внесение изменений",
+    "изменение",
+    "дополнение",
+    "исключение",
+    "новая редакция",
+    "приостановление"
+  ],
+  "priority": "core",
+  "corpus": {
+    "sample_size": 600,
+    "matched_documents": 84,
+    "matched_share_pct": 14.0,
+    "support": "strong",
+    "examples": [
+      {
+        "file": "na_p100_2022.pdf",
+        "title": "О внесении изменений в Правила землепользования и застройки муниципального образования «Гурьевский городской округ»",
+        "document_type": "government_resolution"
+      },
+      {
+        "file": "na_rp138_2026.pdf",
+        "title": "О внесении изменения в распоряжение Правительства Калининградской области",
+        "document_type": "government_order"
+      },
+      {
+        "file": "na_u106_2025.pdf",
+        "title": "Об упразднении рабочей группы по созданию на территории Калининградской области военно-исторического центра и признании утратившим силу Указа Губернатора Калининградской области",
+        "document_type": "governor_decree"
+      }
+    ],
+    "method": "Первые страницы 600 PDF (100 + 500 случайных) из архива Desktop/agora/files; поиск по заголовкам, не полная вычитка 5305 актов."
+  },
+  "document_types": [
+    "government_resolution",
+    "government_order",
+    "governor_decree",
+    "governor_order"
+  ],
+  "placeholders": [
+    {
+      "key": "legal_basis",
+      "label": "Правовое основание",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "норма права или акт, подтверждённый источником",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "source": "user"
+    },
+    {
+      "key": "effective_date_rule",
+      "label": "Порядок вступления в силу",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "со дня его официального опубликования",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "source": "user"
+    },
+    {
+      "key": "executor_name",
+      "label": "ФИО исполнителя",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/executor/full_name",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кто готовит проект и отвечает за него?",
+      "source": "user"
+    },
+    {
+      "key": "executor_phone",
+      "label": "Телефон исполнителя",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/executor/phone",
+      "example": "+7 (4012) 000-00-00",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "executor_department",
+      "label": "Подразделение исполнителя",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/executor/department",
+      "example": "Министерство финансов Калининградской области",
+      "question": "Какое подразделение указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "signer_position",
+      "label": "Должность подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/position",
+      "example": "должность уполномоченного лица",
+      "question": "Кто уполномочен подписать проект?",
+      "source": "user"
+    },
+    {
+      "key": "signer_name",
+      "label": "Имя и инициалы подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/name",
+      "example": "И.О. Фамилия",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "source": "user"
+    },
+    {
+      "key": "act_noun",
+      "label": "Название вида акта в тексте",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "постановление/распоряжение/Указ",
+      "question": "Как называть акт в тексте (постановление/распоряжение/Указ)?",
+      "source": "profile"
+    },
+    {
+      "key": "act_kind",
+      "label": "Изменяемый акт: вид и автор",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "постановление Правительства Калининградской области",
+      "question": "В какой акт вносятся изменения?",
+      "source": "user"
+    },
+    {
+      "key": "act_date",
+      "label": "Дата изменяемого акта",
+      "type": "date",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "01.01.2026",
+      "question": "От какой даты изменяемый акт?",
+      "source": "user"
+    },
+    {
+      "key": "act_number",
+      "label": "Номер изменяемого акта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "123-п",
+      "question": "Какой номер у изменяемого акта?",
+      "source": "user"
+    },
+    {
+      "key": "act_title",
+      "label": "Название изменяемого акта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/text",
+      "example": "Об утверждении порядка ...",
+      "question": "Как называется изменяемый акт?",
+      "source": "user"
+    },
+    {
+      "key": "unit",
+      "label": "Изменяемая структурная единица",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses/0/subclauses/0/text",
+      "example": "пункт 5",
+      "question": "Какой пункт, подпункт или абзац меняется?",
+      "source": "user"
+    },
+    {
+      "key": "new_text",
+      "label": "Новая формулировка или дополнение",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses/0/subclauses/0/text",
+      "example": "«...»",
+      "question": "Какой текст нужно вставить или какой редакцией заменить?",
+      "source": "user"
+    },
+    {
+      "key": "repealed_unit",
+      "label": "Утрачивающая силу единица",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/clauses/2/text",
+      "example": "пункт 7",
+      "question": "Если что-то исключается, укажите структурную единицу.",
+      "source": "user"
+    },
+    {
+      "key": "attachment_number",
+      "label": "Номер приложения",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/attachments/0/title",
+      "example": "1",
+      "question": "Если изменения вносятся в приложение, укажите его номер.",
+      "source": "user"
+    }
+  ],
+  "legal_basis_hints": [
+    {
+      "act": "Акт, в который вносятся изменения",
+      "articles": "актуальная редакция",
+      "note": "Проверить редакцию на дату подготовки проекта и точность изменяемой единицы."
+    },
+    {
+      "act": "Правовое основание изменения",
+      "articles": "по предмету",
+      "note": "Не подставлять нормы из головы; подтвердить по источнику."
+    }
+  ],
+  "required_fields": [
+    "title",
+    "preamble",
+    "clauses",
+    "legal_bases",
+    "signature_block",
+    "executor"
+  ],
+  "missing_fields_template": [
+    {
+      "path": "/preamble",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/full_name",
+      "question": "Кто готовит проект и отвечает за него?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/phone",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/position",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/name",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/0/text",
+      "question": "В какой акт вносятся изменения? От какой даты изменяемый акт? Какой номер у изменяемого акта? Как называется изменяемый акт?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses/0/subclauses/0/text",
+      "question": "Какой пункт, подпункт или абзац меняется? Какой текст нужно вставить или какой редакцией заменить?",
+      "blocks_review": true
+    }
+  ],
+  "generation_rules": [
+    "Не выдумывать реквизиты актов, даты, номера, суммы, ФИО, сроки, полномочия и результаты экспертиз.",
+    "Неизвестное значение оставлять null и добавлять вопрос в missing_fields.",
+    "Использовать только подтверждённые legal_bases; не заменять их общей фразой «действующее законодательство», если есть точные акты.",
+    "Не включать в preamble формулу «постановляет:»/«постановляю:» — её добавляет рендерер по профилю.",
+    "Не добавлять пункт о контроле и срок исполнения в каждый акт: только если они действительно нужны по предмету.",
+    "Проверять, что каждая ссылка на приложение имеет соответствующее вложение в attachments и наоборот.",
+    "Соблюдать официальный деловой стиль, арабскую нумерацию пунктов и закрывающую скобку у подпунктов.",
+    "Согласовывать падежи: «Об утверждении …» требует родительного падежа, «Утвердить …» — винительного, «О проведении …» — родительного, «Провести …» — винительного, «Назначить/наградить …» — винительного.",
+    "Сначала определить операцию: заменить, дополнить, исключить или изложить в новой редакции.",
+    "Не смешивать в одном подпункте несколько операций без необходимости.",
+    "Изменения в приложение оформлять отдельным приложением к изменяющему акту, а не только текстом."
+  ],
+  "risk_notes": [
+    "Ошибка в редакции изменяемого акта делает проект юридически недействительным.",
+    "Нельзя менять текст, который уже изменён более поздним актом, без проверки актуальной редакции."
+  ],
+  "variants": {
+    "government_resolution": {
+      "document_type": "government_resolution",
+      "type_label": "Постановление Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "ПОСТАНОВЛЕНИЕ",
+        "operative_formula": "Правительство Калининградской области постановляет:",
+        "number_suffix": "-п"
+      },
+      "title_template": "О внесении изменений в постановление Правительства Калининградской области от {{act_date}} № {{act_number}} «{{act_title}}»",
+      "preamble_template": "В соответствии с {{legal_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "amendment",
+          "text_template": "Внести в {{act_kind}} от {{act_date}} № {{act_number}} «{{act_title}}» следующие изменения:",
+          "subclauses": [
+            {
+              "number": "1",
+              "text_template": "{{unit}} изложить в следующей редакции: «{{new_text}}»;"
+            },
+            {
+              "number": "2",
+              "text_template": "{{unit}} дополнить {{new_text}};"
+            },
+            {
+              "number": "3",
+              "text_template": "{{unit}} признать утратившим силу."
+            }
+          ],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 3,
+          "kind": "repeal",
+          "text_template": "Признать утратившим силу {{repealed_unit}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "Изменения в приложение № {{attachment_number}} к {{act_kind}}",
+          "mark": "УТВЕРЖДЕНЫ",
+          "required": false
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "amendment",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": [
+              {
+                "id": "subclause-1-1",
+                "number": "1",
+                "text": null
+              },
+              {
+                "id": "subclause-1-2",
+                "number": "2",
+                "text": null
+              },
+              {
+                "id": "subclause-1-3",
+                "number": "3",
+                "text": null
+              }
+            ]
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_resolution",
+        "title": "О внесении изменений в постановление Правительства Калининградской области от {{act_date}} № {{act_number}} «{{act_title}}»",
+        "preamble": "В соответствии с {{legal_basis}}",
+        "body": "1. Внести в {{act_kind}} от {{act_date}} № {{act_number}} «{{act_title}}» следующие изменения:\n1) {{unit}} изложить в следующей редакции: «{{new_text}}»;\n2) {{unit}} дополнить {{new_text}};\n3) {{unit}} признать утратившим силу.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": null
+      },
+      "notes": [
+        "Для одиночного изменения заголовок можно писать «О внесении изменения»."
+      ]
+    },
+    "government_order": {
+      "document_type": "government_order",
+      "type_label": "Распоряжение Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "РАСПОРЯЖЕНИЕ",
+        "operative_formula": null,
+        "number_suffix": "-рп"
+      },
+      "title_template": "О внесении изменений в распоряжение Правительства Калининградской области от {{act_date}} № {{act_number}} «{{act_title}}»",
+      "preamble_template": "В соответствии с {{legal_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "amendment",
+          "text_template": "Внести в {{act_kind}} от {{act_date}} № {{act_number}} «{{act_title}}» следующие изменения:",
+          "subclauses": [
+            {
+              "number": "1",
+              "text_template": "{{unit}} изложить в следующей редакции: «{{new_text}}»;"
+            },
+            {
+              "number": "2",
+              "text_template": "{{unit}} дополнить {{new_text}};"
+            },
+            {
+              "number": "3",
+              "text_template": "{{unit}} признать утратившим силу."
+            }
+          ],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 3,
+          "kind": "repeal",
+          "text_template": "Признать утратившим силу {{repealed_unit}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "Изменения в приложение № {{attachment_number}} к {{act_kind}}",
+          "mark": "УТВЕРЖДЕНЫ",
+          "required": false
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "amendment",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": [
+              {
+                "id": "subclause-1-1",
+                "number": "1",
+                "text": null
+              },
+              {
+                "id": "subclause-1-2",
+                "number": "2",
+                "text": null
+              },
+              {
+                "id": "subclause-1-3",
+                "number": "3",
+                "text": null
+              }
+            ]
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_order",
+        "title": "О внесении изменений в распоряжение Правительства Калининградской области от {{act_date}} № {{act_number}} «{{act_title}}»",
+        "preamble": "В соответствии с {{legal_basis}}",
+        "body": "1. Внести в {{act_kind}} от {{act_date}} № {{act_number}} «{{act_title}}» следующие изменения:\n1) {{unit}} изложить в следующей редакции: «{{new_text}}»;\n2) {{unit}} дополнить {{new_text}};\n3) {{unit}} признать утратившим силу.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": null
+      },
+      "notes": [
+        "Для одиночного изменения заголовок можно писать «О внесении изменения»."
+      ]
+    },
+    "governor_decree": {
+      "document_type": "governor_decree",
+      "type_label": "Указ Губернатора Калининградской области",
+      "profile": {
+        "issuer": "Губернатор Калининградской области",
+        "printed_kind": "УКАЗ",
+        "operative_formula": "постановляю:",
+        "number_suffix": "-у"
+      },
+      "title_template": "О внесении изменений в Указ Губернатора Калининградской области от {{act_date}} № {{act_number}} «{{act_title}}»",
+      "preamble_template": "В соответствии с {{legal_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "amendment",
+          "text_template": "Внести в {{act_kind}} от {{act_date}} № {{act_number}} «{{act_title}}» следующие изменения:",
+          "subclauses": [
+            {
+              "number": "1",
+              "text_template": "{{unit}} изложить в следующей редакции: «{{new_text}}»;"
+            },
+            {
+              "number": "2",
+              "text_template": "{{unit}} дополнить {{new_text}};"
+            },
+            {
+              "number": "3",
+              "text_template": "{{unit}} признать утратившим силу."
+            }
+          ],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 3,
+          "kind": "repeal",
+          "text_template": "Признать утратившим силу {{repealed_unit}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "Изменения в приложение № {{attachment_number}} к {{act_kind}}",
+          "mark": "УТВЕРЖДЕНЫ",
+          "required": false
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "amendment",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": [
+              {
+                "id": "subclause-1-1",
+                "number": "1",
+                "text": null
+              },
+              {
+                "id": "subclause-1-2",
+                "number": "2",
+                "text": null
+              },
+              {
+                "id": "subclause-1-3",
+                "number": "3",
+                "text": null
+              }
+            ]
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "governor_decree",
+        "title": "О внесении изменений в Указ Губернатора Калининградской области от {{act_date}} № {{act_number}} «{{act_title}}»",
+        "preamble": "В соответствии с {{legal_basis}}",
+        "body": "1. Внести в {{act_kind}} от {{act_date}} № {{act_number}} «{{act_title}}» следующие изменения:\n1) {{unit}} изложить в следующей редакции: «{{new_text}}»;\n2) {{unit}} дополнить {{new_text}};\n3) {{unit}} признать утратившим силу.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": null
+      },
+      "notes": [
+        "Для одиночного изменения заголовок можно писать «О внесении изменения»."
+      ]
+    },
+    "governor_order": {
+      "document_type": "governor_order",
+      "type_label": "Распоряжение Губернатора Калининградской области",
+      "profile": {
+        "issuer": "Губернатор Калининградской области",
+        "printed_kind": "РАСПОРЯЖЕНИЕ",
+        "operative_formula": null,
+        "number_suffix": "-р"
+      },
+      "title_template": "О внесении изменений в распоряжение Губернатора Калининградской области от {{act_date}} № {{act_number}} «{{act_title}}»",
+      "preamble_template": "В соответствии с {{legal_basis}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "amendment",
+          "text_template": "Внести в {{act_kind}} от {{act_date}} № {{act_number}} «{{act_title}}» следующие изменения:",
+          "subclauses": [
+            {
+              "number": "1",
+              "text_template": "{{unit}} изложить в следующей редакции: «{{new_text}}»;"
+            },
+            {
+              "number": "2",
+              "text_template": "{{unit}} дополнить {{new_text}};"
+            },
+            {
+              "number": "3",
+              "text_template": "{{unit}} признать утратившим силу."
+            }
+          ],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        },
+        {
+          "number": 3,
+          "kind": "repeal",
+          "text_template": "Признать утратившим силу {{repealed_unit}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "Изменения в приложение № {{attachment_number}} к {{act_kind}}",
+          "mark": "УТВЕРЖДЕНЫ",
+          "required": false
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "amendment",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": [
+              {
+                "id": "subclause-1-1",
+                "number": "1",
+                "text": null
+              },
+              {
+                "id": "subclause-1-2",
+                "number": "2",
+                "text": null
+              },
+              {
+                "id": "subclause-1-3",
+                "number": "3",
+                "text": null
+              }
+            ]
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "governor_order",
+        "title": "О внесении изменений в распоряжение Губернатора Калининградской области от {{act_date}} № {{act_number}} «{{act_title}}»",
+        "preamble": "В соответствии с {{legal_basis}}",
+        "body": "1. Внести в {{act_kind}} от {{act_date}} № {{act_number}} «{{act_title}}» следующие изменения:\n1) {{unit}} изложить в следующей редакции: «{{new_text}}»;\n2) {{unit}} дополнить {{new_text}};\n3) {{unit}} признать утратившим силу.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": null
+      },
+      "notes": [
+        "Для одиночного изменения заголовок можно писать «О внесении изменения»."
+      ]
+    }
+  }
+}

@@ -8,11 +8,13 @@ from ...core.exceptions.draft_input_error import DraftInputError
 from ...core.exceptions.draft_not_found import DraftNotFound
 from ...infrastructure.drafts.draft_generator import DraftGenerator
 from ...infrastructure.drafts.pdf_renderer import DraftPdfRenderer
+from ...infrastructure.drafts.subtype_catalog import DraftSubtypeCatalog
 from ...infrastructure.drafts.template_catalog import DraftTemplateCatalog
 from ...infrastructure.postgres.database import Database
 from ...infrastructure.postgres.models.draft import Draft
 from ...infrastructure.postgres.repositories.draft_repository import DraftRepository
 from ...schemas.drafts.draft_document import DraftDocument
+from ...schemas.drafts.draft_subtype_template import DraftSubtypeTemplate
 from ..drafts.content_safety_checker import ContentSafetyChecker
 from ..drafts.draft_completer import DraftCompleter
 from ..drafts.draft_readiness_checker import DraftReadinessChecker
@@ -42,6 +44,7 @@ class ReviseDraftUseCase:
         sanitizer: DraftRequestSanitizer | None = None,
         completer: DraftCompleter | None = None,
         content_safety: ContentSafetyChecker | None = None,
+        subtypes: DraftSubtypeCatalog | None = None,
     ) -> None:
         self._database = database
         self._settings = settings
@@ -49,6 +52,7 @@ class ReviseDraftUseCase:
         self._generator = generator
         self._validator = validator
         self._renderer = renderer
+        self._subtypes = subtypes or DraftSubtypeCatalog()
         self._legal_resolver = legal_resolver
         self._legal_validator = legal_validator
         self._legal_search = legal_search
@@ -84,6 +88,23 @@ class ReviseDraftUseCase:
             raise DraftNotFound()
 
         current = DraftDocument.model_validate(draft.payload)
+        subtype_template: DraftSubtypeTemplate | None = None
+        if current.subtype:
+            await emit_progress(
+                progress,
+                "subtype",
+                10,
+                "Подбор шаблона подтипа",
+            )
+            try:
+                subtype_template = self._subtypes.get(
+                    current.document_type,
+                    current.subtype,
+                )
+            except (FileNotFoundError, ValueError) as exc:
+                raise DraftInputError(
+                    f"Шаблон подтипа «{current.subtype}» недоступен."
+                ) from exc
         legal_context = None
         if self._legal_resolver is not None:
             await emit_progress(
@@ -114,6 +135,7 @@ class ReviseDraftUseCase:
             instruction=instruction,
             answers=answers,
             legal_context=legal_context,
+            subtype_template=subtype_template,
         )
         await emit_progress(progress, "validate", 65, "Валидация документа")
         profile = self._catalog.get_profile(revised.document_type)

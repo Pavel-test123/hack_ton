@@ -1,0 +1,760 @@
+{
+  "template_format": "docflow.subtype_template",
+  "format_version": "1.0.0",
+  "id": "commission",
+  "subtype": "commission",
+  "family": "organization",
+  "label": "Создание комиссии, совета, рабочей группы или штаба",
+  "short_label": "Комиссия/совет",
+  "description": "Создание координационного, совещательного или рабочего органа, утверждение положения о нём и персонального состава.",
+  "when_to_use": [
+    "Создаётся комиссия, совет, рабочая группа, штаб или аналогичный коллегиальный орган.",
+    "Нужно утвердить положение и состав действующего органа."
+  ],
+  "not_for": [
+    "Изменение только состава — используйте amendment.",
+    "Создание нового органа исполнительной власти — используйте org_reorganization."
+  ],
+  "keywords": [
+    "комиссия",
+    "совет",
+    "рабочая группа",
+    "штаб",
+    "коллегиальный орган",
+    "состав"
+  ],
+  "priority": "core",
+  "corpus": {
+    "sample_size": 600,
+    "matched_documents": 23,
+    "matched_share_pct": 3.8,
+    "support": "strong",
+    "examples": [
+      {
+        "file": "na_u34_2026.pdf",
+        "title": "Об утверждении положения об Областном штабе по координации деятельности народных дружин",
+        "document_type": "governor_decree"
+      },
+      {
+        "file": "na_u55_2024.pdf",
+        "title": "О межведомственной рабочей группе Калининградской области по разработке, корректировке и актуализации стратегии цифровой трансформации",
+        "document_type": "governor_decree"
+      },
+      {
+        "file": "na_p584_2021.pdf",
+        "title": "О внесении изменений в состав областной межведомственной комиссии по рассекречиванию документов Архивного фонда Калининградской области",
+        "document_type": "government_resolution"
+      }
+    ],
+    "method": "Первые страницы 600 PDF (100 + 500 случайных) из архива Desktop/agora/files; поиск по заголовкам, не полная вычитка 5305 актов."
+  },
+  "document_types": [
+    "government_resolution",
+    "government_order",
+    "governor_decree",
+    "governor_order"
+  ],
+  "placeholders": [
+    {
+      "key": "legal_basis",
+      "label": "Правовое основание",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "норма права или акт, подтверждённый источником",
+      "question": "Какие нормы и акты являются правовым основанием проекта?",
+      "source": "user"
+    },
+    {
+      "key": "effective_date_rule",
+      "label": "Порядок вступления в силу",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "со дня его официального опубликования",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "source": "user"
+    },
+    {
+      "key": "executor_name",
+      "label": "ФИО исполнителя",
+      "type": "person",
+      "required": true,
+      "json_pointer": "/executor/full_name",
+      "example": "Фамилия Имя Отчество",
+      "question": "Кто готовит проект и отвечает за него?",
+      "source": "user"
+    },
+    {
+      "key": "executor_phone",
+      "label": "Телефон исполнителя",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/executor/phone",
+      "example": "+7 (4012) 000-00-00",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "executor_department",
+      "label": "Подразделение исполнителя",
+      "type": "string",
+      "required": false,
+      "json_pointer": "/executor/department",
+      "example": "Министерство финансов Калининградской области",
+      "question": "Какое подразделение указать в отметке об исполнителе?",
+      "source": "user"
+    },
+    {
+      "key": "signer_position",
+      "label": "Должность подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/position",
+      "example": "должность уполномоченного лица",
+      "question": "Кто уполномочен подписать проект?",
+      "source": "user"
+    },
+    {
+      "key": "signer_name",
+      "label": "Имя и инициалы подписанта",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/signature_block/name",
+      "example": "И.О. Фамилия",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "source": "user"
+    },
+    {
+      "key": "act_noun",
+      "label": "Название вида акта в тексте",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/clauses",
+      "example": "постановление/распоряжение/Указ",
+      "question": "Как называть акт в тексте (постановление/распоряжение/Указ)?",
+      "source": "profile"
+    },
+    {
+      "key": "commission_name",
+      "label": "Наименование комиссии/органа",
+      "type": "string",
+      "required": true,
+      "json_pointer": "/title",
+      "example": "областная межведомственная комиссия по ...",
+      "question": "Как называется создаваемый орган?",
+      "source": "user"
+    },
+    {
+      "key": "commission_purpose",
+      "label": "Цель создания",
+      "type": "text",
+      "required": true,
+      "json_pointer": "/preamble",
+      "example": "координация деятельности органов исполнительной власти по вопросам ...",
+      "question": "Для чего создаётся орган?",
+      "source": "user"
+    },
+    {
+      "key": "commission_functions",
+      "label": "Функции органа",
+      "type": "text",
+      "required": false,
+      "json_pointer": "/clauses/1/text",
+      "example": "координацию и методическое обеспечение ...",
+      "question": "Какие функции выполняет орган?",
+      "source": "user"
+    },
+    {
+      "key": "commission_task",
+      "label": "Поручение по организации работы",
+      "type": "text",
+      "required": false,
+      "json_pointer": "/clauses/2/text",
+      "example": "Организационно-техническое обеспечение деятельности комиссии возложить на ...",
+      "question": "Кому поручить организационное обеспечение?",
+      "source": "user"
+    }
+  ],
+  "legal_basis_hints": [
+    {
+      "act": "Отраслевой закон или акт, предусматривающий создание органа",
+      "articles": "по предмету",
+      "note": "Подтвердить компетенцию создающего органа."
+    },
+    {
+      "act": "Регламент / положение о комиссии",
+      "articles": "при наличии",
+      "note": "Если орган уже существует, проверить, не нужно ли менять только состав."
+    }
+  ],
+  "required_fields": [
+    "title",
+    "preamble",
+    "clauses",
+    "legal_bases",
+    "signature_block",
+    "executor",
+    "attachments"
+  ],
+  "missing_fields_template": [
+    {
+      "path": "/preamble",
+      "question": "Какие нормы и акты являются правовым основанием проекта? Для чего создаётся орган?",
+      "blocks_review": true
+    },
+    {
+      "path": "/clauses",
+      "question": "Когда и с какого момента акт вступает в силу?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/full_name",
+      "question": "Кто готовит проект и отвечает за него?",
+      "blocks_review": true
+    },
+    {
+      "path": "/executor/phone",
+      "question": "Какой телефон указать в отметке об исполнителе?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/position",
+      "question": "Кто уполномочен подписать проект?",
+      "blocks_review": true
+    },
+    {
+      "path": "/signature_block/name",
+      "question": "Какие инициалы и фамилия подписанта?",
+      "blocks_review": true
+    },
+    {
+      "path": "/title",
+      "question": "Как называется создаваемый орган?",
+      "blocks_review": true
+    }
+  ],
+  "generation_rules": [
+    "Не выдумывать реквизиты актов, даты, номера, суммы, ФИО, сроки, полномочия и результаты экспертиз.",
+    "Неизвестное значение оставлять null и добавлять вопрос в missing_fields.",
+    "Использовать только подтверждённые legal_bases; не заменять их общей фразой «действующее законодательство», если есть точные акты.",
+    "Не включать в preamble формулу «постановляет:»/«постановляю:» — её добавляет рендерер по профилю.",
+    "Не добавлять пункт о контроле и срок исполнения в каждый акт: только если они действительно нужны по предмету.",
+    "Проверять, что каждая ссылка на приложение имеет соответствующее вложение в attachments и наоборот.",
+    "Соблюдать официальный деловой стиль, арабскую нумерацию пунктов и закрывающую скобку у подпунктов.",
+    "Согласовывать падежи: «Об утверждении …» требует родительного падежа, «Утвердить …» — винительного, «О проведении …» — родительного, «Провести …» — винительного, «Назначить/наградить …» — винительного.",
+    "Разделять положение о комиссии и её состав: это два разных приложения.",
+    "Не включать в состав ФИО без подтверждения; неизвестные оставлять null и добавлять в missing_fields.",
+    "Проверить, что создание органа не дублирует уже существующий орган с теми же функциями."
+  ],
+  "risk_notes": [
+    "Персональный состав требует актуальных данных и согласия/представления органов.",
+    "Нельзя создавать орган с функциями, выходящими за компетенцию подписанта."
+  ],
+  "variants": {
+    "government_resolution": {
+      "document_type": "government_resolution",
+      "type_label": "Постановление Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "ПОСТАНОВЛЕНИЕ",
+        "operative_formula": "Правительство Калининградской области постановляет:",
+        "number_suffix": "-п"
+      },
+      "title_template": "Об утверждении положения о {{commission_name}} и состава {{commission_name}}",
+      "preamble_template": "В соответствии с {{legal_basis}}, в целях {{commission_purpose}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "approval",
+          "text_template": "Утвердить положение о {{commission_name}} и состав {{commission_name}} согласно приложениям № 1 и № 2.",
+          "subclauses": [],
+          "attachment_ids": [
+            "attachment-1",
+            "attachment-2"
+          ],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "Определить, что {{commission_name}} осуществляет {{commission_functions}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "{{commission_task}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 4,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "Положение о {{commission_name}}",
+          "mark": "УТВЕРЖДЕНО",
+          "required": true
+        },
+        {
+          "id": "attachment-2",
+          "title_template": "Состав {{commission_name}}",
+          "mark": "УТВЕРЖДЕН",
+          "required": true
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "approval",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [
+              "attachment-1",
+              "attachment-2"
+            ],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [
+          {
+            "id": "attachment-1",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕНО"
+          },
+          {
+            "id": "attachment-2",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕН"
+          }
+        ],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_resolution",
+        "title": "Об утверждении положения о {{commission_name}} и состава {{commission_name}}",
+        "preamble": "В соответствии с {{legal_basis}}, в целях {{commission_purpose}}",
+        "body": "1. Утвердить положение о {{commission_name}} и состав {{commission_name}} согласно приложениям № 1 и № 2.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": "Положение о {{commission_name}}\nСостав {{commission_name}}"
+      },
+      "notes": []
+    },
+    "government_order": {
+      "document_type": "government_order",
+      "type_label": "Распоряжение Правительства Калининградской области",
+      "profile": {
+        "issuer": "Правительство Калининградской области",
+        "printed_kind": "РАСПОРЯЖЕНИЕ",
+        "operative_formula": null,
+        "number_suffix": "-рп"
+      },
+      "title_template": "Об утверждении положения о {{commission_name}} и состава {{commission_name}}",
+      "preamble_template": "В соответствии с {{legal_basis}}, в целях {{commission_purpose}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "approval",
+          "text_template": "Утвердить положение о {{commission_name}} и состав {{commission_name}} согласно приложениям № 1 и № 2.",
+          "subclauses": [],
+          "attachment_ids": [
+            "attachment-1",
+            "attachment-2"
+          ],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "Определить, что {{commission_name}} осуществляет {{commission_functions}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "{{commission_task}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 4,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "Положение о {{commission_name}}",
+          "mark": "УТВЕРЖДЕНО",
+          "required": true
+        },
+        {
+          "id": "attachment-2",
+          "title_template": "Состав {{commission_name}}",
+          "mark": "УТВЕРЖДЕН",
+          "required": true
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "approval",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [
+              "attachment-1",
+              "attachment-2"
+            ],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [
+          {
+            "id": "attachment-1",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕНО"
+          },
+          {
+            "id": "attachment-2",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕН"
+          }
+        ],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "government_order",
+        "title": "Об утверждении положения о {{commission_name}} и состава {{commission_name}}",
+        "preamble": "В соответствии с {{legal_basis}}, в целях {{commission_purpose}}",
+        "body": "1. Утвердить положение о {{commission_name}} и состав {{commission_name}} согласно приложениям № 1 и № 2.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": "Положение о {{commission_name}}\nСостав {{commission_name}}"
+      },
+      "notes": []
+    },
+    "governor_decree": {
+      "document_type": "governor_decree",
+      "type_label": "Указ Губернатора Калининградской области",
+      "profile": {
+        "issuer": "Губернатор Калининградской области",
+        "printed_kind": "УКАЗ",
+        "operative_formula": "постановляю:",
+        "number_suffix": "-у"
+      },
+      "title_template": "Об утверждении положения о {{commission_name}} и состава {{commission_name}}",
+      "preamble_template": "В соответствии с {{legal_basis}}, в целях {{commission_purpose}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "approval",
+          "text_template": "Утвердить положение о {{commission_name}} и состав {{commission_name}} согласно приложениям № 1 и № 2.",
+          "subclauses": [],
+          "attachment_ids": [
+            "attachment-1",
+            "attachment-2"
+          ],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "Определить, что {{commission_name}} осуществляет {{commission_functions}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "{{commission_task}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 4,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "Положение о {{commission_name}}",
+          "mark": "УТВЕРЖДЕНО",
+          "required": true
+        },
+        {
+          "id": "attachment-2",
+          "title_template": "Состав {{commission_name}}",
+          "mark": "УТВЕРЖДЕН",
+          "required": true
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "approval",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [
+              "attachment-1",
+              "attachment-2"
+            ],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [
+          {
+            "id": "attachment-1",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕНО"
+          },
+          {
+            "id": "attachment-2",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕН"
+          }
+        ],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "governor_decree",
+        "title": "Об утверждении положения о {{commission_name}} и состава {{commission_name}}",
+        "preamble": "В соответствии с {{legal_basis}}, в целях {{commission_purpose}}",
+        "body": "1. Утвердить положение о {{commission_name}} и состав {{commission_name}} согласно приложениям № 1 и № 2.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": "Положение о {{commission_name}}\nСостав {{commission_name}}"
+      },
+      "notes": []
+    },
+    "governor_order": {
+      "document_type": "governor_order",
+      "type_label": "Распоряжение Губернатора Калининградской области",
+      "profile": {
+        "issuer": "Губернатор Калининградской области",
+        "printed_kind": "РАСПОРЯЖЕНИЕ",
+        "operative_formula": null,
+        "number_suffix": "-р"
+      },
+      "title_template": "Об утверждении положения о {{commission_name}} и состава {{commission_name}}",
+      "preamble_template": "В соответствии с {{legal_basis}}, в целях {{commission_purpose}}",
+      "clauses_template": [
+        {
+          "number": 1,
+          "kind": "approval",
+          "text_template": "Утвердить положение о {{commission_name}} и состав {{commission_name}} согласно приложениям № 1 и № 2.",
+          "subclauses": [],
+          "attachment_ids": [
+            "attachment-1",
+            "attachment-2"
+          ],
+          "optional": false
+        },
+        {
+          "number": 2,
+          "kind": "instruction",
+          "text_template": "Определить, что {{commission_name}} осуществляет {{commission_functions}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 3,
+          "kind": "instruction",
+          "text_template": "{{commission_task}}",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": true
+        },
+        {
+          "number": 4,
+          "kind": "effective_date",
+          "text_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+          "subclauses": [],
+          "attachment_ids": [],
+          "optional": false
+        }
+      ],
+      "conclusion_template": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+      "attachments_template": [
+        {
+          "id": "attachment-1",
+          "title_template": "Положение о {{commission_name}}",
+          "mark": "УТВЕРЖДЕНО",
+          "required": true
+        },
+        {
+          "id": "attachment-2",
+          "title_template": "Состав {{commission_name}}",
+          "mark": "УТВЕРЖДЕН",
+          "required": true
+        }
+      ],
+      "llm_template_patch": {
+        "title": null,
+        "preamble": null,
+        "clauses": [
+          {
+            "id": "clause-1",
+            "number": 1,
+            "kind": "approval",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [
+              "attachment-1",
+              "attachment-2"
+            ],
+            "subclauses": []
+          },
+          {
+            "id": "clause-2",
+            "number": 2,
+            "kind": "effective_date",
+            "section": "body",
+            "text": null,
+            "executor": null,
+            "deadline": null,
+            "attachment_ids": [],
+            "subclauses": []
+          }
+        ],
+        "attachments": [
+          {
+            "id": "attachment-1",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕНО"
+          },
+          {
+            "id": "attachment-2",
+            "title": null,
+            "text": null,
+            "mark": "УТВЕРЖДЕН"
+          }
+        ],
+        "amendments": []
+      },
+      "request_template": {
+        "document_type": "governor_order",
+        "title": "Об утверждении положения о {{commission_name}} и состава {{commission_name}}",
+        "preamble": "В соответствии с {{legal_basis}}, в целях {{commission_purpose}}",
+        "body": "1. Утвердить положение о {{commission_name}} и состав {{commission_name}} согласно приложениям № 1 и № 2.",
+        "conclusion": "Настоящее {{act_noun}} вступает в силу {{effective_date_rule}}.",
+        "place": "Калининград",
+        "draft_year": 2026,
+        "executor_name": "{{executor_name}}",
+        "executor_phone": "{{executor_phone}}",
+        "executor_department": "{{executor_department}}",
+        "signer_position": "{{signer_position}}",
+        "signer_name": "{{signer_name}}",
+        "attachments_note": "Положение о {{commission_name}}\nСостав {{commission_name}}"
+      },
+      "notes": []
+    }
+  }
+}

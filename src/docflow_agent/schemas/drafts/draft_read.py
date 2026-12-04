@@ -20,5 +20,6 @@ class DraftRead(BaseModel):
     issuer: str
     payload: DraftDocument
     pdf_url: str | None = None
+    docx_url: str | None = None
     created_at: datetime
     updated_at: datetime

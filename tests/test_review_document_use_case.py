@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from docflow_agent.domain.analysis.text_summarizer import TextSummarizer
 from docflow_agent.domain.review.act_registry import ActRegistry
 from docflow_agent.domain.review.claim_extractor import ClaimExtractor
 from docflow_agent.domain.review.contradiction_candidate_generator import (
@@ -22,6 +23,7 @@ from docflow_agent.domain.review.reference_extractor import ReferenceExtractor
 from docflow_agent.domain.review.reference_info_builder import ReferenceInfoBuilder
 from docflow_agent.domain.review.requirements_checker import RequirementsChecker
 from docflow_agent.domain.review.review_scorer import ReviewScorer
+from docflow_agent.domain.review.review_summary_builder import ReviewSummaryBuilder
 from docflow_agent.domain.review.structure_checker import StructureChecker
 from docflow_agent.domain.use_cases.detect_contradictions import (
     DetectContradictionsUseCase,
@@ -73,6 +75,11 @@ class _PassthroughRecommendationWriter:
         return recommendations
 
 
+class _FakeLocalReviewer:
+    async def execute(self, document, references):
+        return references, [], []
+
+
 class _FakeLoader:
     def __init__(self, document: ActDocument) -> None:
         self._document = document
@@ -115,6 +122,10 @@ def _use_case(document: ActDocument) -> ReviewDocumentUseCase:
         recommendations=RecommendationBuilder(),
         reference_reviewer=_FakeReferenceReviewer(),
         recommendation_writer=_PassthroughRecommendationWriter(),
+        summary_builder=ReviewSummaryBuilder(
+            TextSummarizer(max_sentences=3, max_chars=600)
+        ),
+        local_reviewer=_FakeLocalReviewer(),
     )
 
 
@@ -131,6 +142,17 @@ async def test_clean_document_is_ready_for_review() -> None:
         "https://publication.pravo.gov.ru/"
     )
     assert report.recommendations == []
+    assert report.document_summary.short_summary
+    assert {
+        section.key for section in report.document_summary.sections
+    } == {
+        "about",
+        "essence",
+        "affected",
+        "terms_and_amounts",
+        "attention",
+    }
+    assert "## О документе" in report.document_summary.detailed_summary
 
 
 @pytest.mark.asyncio
@@ -154,8 +176,10 @@ async def test_use_case_emits_progress() -> None:
         "lexical",
         "internal_contradictions",
         "references",
+        "local_documents",
         "external_semantic",
         "scoring",
+        "summary",
     } <= stages
     assert all(0 <= event.percent <= 100 for event in events)
 

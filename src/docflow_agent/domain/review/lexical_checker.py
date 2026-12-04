@@ -125,6 +125,7 @@ class LexicalChecker:
 
         for unit in document.units:
             self._check_unit(unit, findings)
+        self._check_document_balance(document, findings)
         self._check_terminology(document, findings)
         self._check_abbreviations(document, findings)
         return findings
@@ -140,7 +141,6 @@ class LexicalChecker:
         self._check_grammar(unit, findings)
         self._check_style(unit, findings)
         self._check_ocr(unit, findings)
-        self._check_balance(unit, findings)
 
     def _check_typos(
         self,
@@ -249,65 +249,107 @@ class LexicalChecker:
                     confidence=0.95,
                 )
 
-    def _check_balance(
+    def _check_document_balance(
         self,
-        unit: ActUnit,
+        document: ActDocument,
         findings: list[ReviewFinding],
     ) -> None:
-        if unit.text.count("«") != unit.text.count("»"):
-            if self._ocr_used:
-                self._add(
-                    findings,
-                    unit,
-                    code="OCR_ARTIFACT",
-                    severity=FindingSeverity.INFO,
-                    title="Возможный артефакт OCR: кавычки",
-                    explanation="Непарные кавычки могли возникнуть при распознавании.",
-                    recommendation="Сверить фрагмент с оригиналом PDF.",
-                    start=0,
-                    end=len(unit.text),
-                    confidence=0.9,
-                )
-            else:
-                self._add(
-                    findings,
-                    unit,
-                    code="QUOTES_UNBALANCED",
-                    severity=FindingSeverity.MINOR,
-                    title="Непарные кавычки",
-                    explanation="Количество открывающих и закрывающих кавычек не совпадает.",
-                    recommendation="Проверить парность кавычек.",
-                    start=0,
-                    end=len(unit.text),
-                    auto_fixable=True,
-                )
-        if unit.text.count("(") != unit.text.count(")"):
-            if self._ocr_used:
-                self._add(
-                    findings,
-                    unit,
-                    code="OCR_ARTIFACT",
-                    severity=FindingSeverity.INFO,
-                    title="Возможный артефакт OCR: скобки",
-                    explanation="Непарные скобки могли возникнуть при распознавании.",
-                    recommendation="Сверить фрагмент с оригиналом PDF.",
-                    start=0,
-                    end=len(unit.text),
-                    confidence=0.9,
-                )
-            else:
-                self._add(
-                    findings,
-                    unit,
-                    code="PARENTHESES_UNBALANCED",
-                    severity=FindingSeverity.MINOR,
-                    title="Непарные скобки",
-                    explanation="Количество открывающих и закрывающих скобок не совпадает.",
-                    recommendation="Проверить парность скобок.",
-                    start=0,
-                    end=len(unit.text),
-                    auto_fixable=True,
-                )
+        full_text = " ".join(unit.text for unit in document.units)
+        quotes_balanced = full_text.count("«") == full_text.count("»")
+        parentheses_balanced = full_text.count("(") == full_text.count(")")
+        if quotes_balanced and parentheses_balanced:
+            return
+        unit = self._unbalanced_unit(
+            document,
+            quotes=not quotes_balanced,
+            parentheses=not parentheses_balanced,
+        )
+        if unit is None and document.units:
+            unit = document.units[0]
+        if unit is None:
+            return
+        if not quotes_balanced:
+            self._add_balance_finding(
+                findings,
+                unit,
+                code="QUOTES_UNBALANCED",
+                title="Непарные кавычки",
+                explanation=(
+                    "Количество открывающих и закрывающих кавычек "
+                    "не совпадает во всём документе."
+                ),
+                ocr_title="Возможный артефакт OCR: кавычки",
+                ocr_explanation=(
+                    "Непарные кавычки могли возникнуть при распознавании."
+                ),
+            )
+        if not parentheses_balanced:
+            self._add_balance_finding(
+                findings,
+                unit,
+                code="PARENTHESES_UNBALANCED",
+                title="Непарные скобки",
+                explanation=(
+                    "Количество открывающих и закрывающих скобок "
+                    "не совпадает во всём документе."
+                ),
+                ocr_title="Возможный артефакт OCR: скобки",
+                ocr_explanation=(
+                    "Непарные скобки могли возникнуть при распознавании."
+                ),
+            )
+
+    def _unbalanced_unit(
+        self,
+        document: ActDocument,
+        *,
+        quotes: bool,
+        parentheses: bool,
+    ) -> ActUnit | None:
+        for unit in document.units:
+            if quotes and unit.text.count("«") != unit.text.count("»"):
+                return unit
+            if parentheses and unit.text.count("(") != unit.text.count(")"):
+                return unit
+        return None
+
+    def _add_balance_finding(
+        self,
+        findings: list[ReviewFinding],
+        unit: ActUnit,
+        *,
+        code: str,
+        title: str,
+        explanation: str,
+        ocr_title: str,
+        ocr_explanation: str,
+    ) -> None:
+        if self._ocr_used:
+            self._add(
+                findings,
+                unit,
+                code="OCR_ARTIFACT",
+                severity=FindingSeverity.INFO,
+                title=ocr_title,
+                explanation=ocr_explanation,
+                recommendation="Сверить фрагмент с оригиналом PDF.",
+                start=0,
+                end=len(unit.text),
+                confidence=0.9,
+            )
+            return
+        self._add(
+            findings,
+            unit,
+            code=code,
+            severity=FindingSeverity.MINOR,
+            title=title,
+            explanation=explanation,
+            recommendation="Проверить парность.",
+            start=0,
+            end=len(unit.text),
+            auto_fixable=True,
+        )
 
     def _check_terminology(
         self,
@@ -355,7 +397,10 @@ class LexicalChecker:
             )
             if unit is None:
                 continue
-            if full_form.casefold() in full_text:
+            if abbreviation == "РФ":
+                if re.search(r"российск\w*\s+федерац", full_text):
+                    continue
+            elif full_form.casefold() in full_text:
                 continue
             match = pattern.search(unit.text)
             if match is None:

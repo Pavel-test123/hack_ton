@@ -40,6 +40,7 @@ from ...domain.review.reference_info_builder import ReferenceInfoBuilder
 from ...domain.review.reference_merger import ReferenceMerger
 from ...domain.review.requirements_checker import RequirementsChecker
 from ...domain.review.review_scorer import ReviewScorer
+from ...domain.review.review_summary_builder import ReviewSummaryBuilder
 from ...domain.review.structure_checker import StructureChecker
 from ...domain.use_cases.analyze_document import AnalyzeDocumentUseCase
 from ...domain.use_cases.ask_documents import AskDocumentUseCase
@@ -53,8 +54,10 @@ from ...domain.use_cases.generate_draft import GenerateDraftUseCase
 from ...domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
 from ...domain.use_cases.ingest_document import IngestDocumentUseCase
 from ...domain.use_cases.review_document import ReviewDocumentUseCase
+from ...domain.use_cases.review_local_documents import ReviewLocalDocumentsUseCase
 from ...domain.use_cases.review_references import ReviewReferencesUseCase
 from ...domain.use_cases.revise_draft import ReviseDraftUseCase
+from ...infrastructure.drafts.docx_renderer import DraftDocxRenderer
 from ...infrastructure.drafts.draft_generator import DraftGenerator
 from ...infrastructure.drafts.legal_reference_extractor import (
     LegalReferenceExtractor,
@@ -294,6 +297,13 @@ class AppProvider(Provider):
         return DraftPdfRenderer(settings, catalog)
 
     @provide(scope=Scope.APP)
+    def draft_docx_renderer(
+        self,
+        catalog: DraftTemplateCatalog,
+    ) -> DraftDocxRenderer:
+        return DraftDocxRenderer(catalog)
+
+    @provide(scope=Scope.APP)
     def extract_draft_example(
         self,
         loader: PdfActLoader,
@@ -510,6 +520,13 @@ class AppProvider(Provider):
         )
 
     @provide(scope=Scope.APP)
+    def review_local_documents_use_case(
+        self,
+        database: Database,
+    ) -> ReviewLocalDocumentsUseCase:
+        return ReviewLocalDocumentsUseCase(database)
+
+    @provide(scope=Scope.APP)
     def norm_corpus_document(self) -> NormCorpusDocument:
         return NormCorpusCatalog().load()
 
@@ -554,6 +571,13 @@ class AppProvider(Provider):
         return RecommendationBuilder()
 
     @provide(scope=Scope.APP)
+    def review_summary_builder(
+        self,
+        summarizer: TextSummarizer,
+    ) -> ReviewSummaryBuilder:
+        return ReviewSummaryBuilder(summarizer)
+
+    @provide(scope=Scope.APP)
     def review_document_use_case(
         self,
         loader: PdfActLoader,
@@ -572,6 +596,8 @@ class AppProvider(Provider):
         recommendations: RecommendationBuilder,
         reference_reviewer: ReviewReferencesUseCase,
         recommendation_writer: LLMRecommendationWriter,
+        summary_builder: ReviewSummaryBuilder,
+        local_reviewer: ReviewLocalDocumentsUseCase,
     ) -> ReviewDocumentUseCase:
         return ReviewDocumentUseCase(
             loader,
@@ -590,6 +616,8 @@ class AppProvider(Provider):
             recommendations,
             reference_reviewer,
             recommendation_writer,
+            summary_builder,
+            local_reviewer,
         )
 
     @provide(scope=Scope.APP)

@@ -13,6 +13,7 @@ from starlette.websockets import WebSocketDisconnect
 from ..api.depends import (
     get_current_user,
     get_draft_catalog,
+    get_draft_docx_renderer,
     get_draft_pdf_renderer,
     get_draft_readiness_checker,
     get_draft_repository,
@@ -34,6 +35,7 @@ from ..domain.use_cases.extract_draft_example import ExtractDraftExampleUseCase
 from ..domain.use_cases.generate_draft import GenerateDraftUseCase
 from ..domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
 from ..domain.use_cases.revise_draft import ReviseDraftUseCase
+from ..infrastructure.drafts.docx_renderer import DraftDocxRenderer
 from ..infrastructure.drafts.pdf_renderer import DraftPdfRenderer
 from ..infrastructure.drafts.subtype_catalog import DraftSubtypeCatalog
 from ..infrastructure.drafts.template_catalog import DraftTemplateCatalog
@@ -62,6 +64,10 @@ logger = get_logger(__name__)
 
 router = APIRouter(prefix="/api/v1/drafts", tags=["drafts"])
 
+_DOCX_MEDIA_TYPE = (
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+)
+
 
 def _to_read(draft: Draft) -> DraftRead:
     document = DraftDocument.model_validate(draft.payload)
@@ -74,6 +80,7 @@ def _to_read(draft: Draft) -> DraftRead:
         issuer=draft.issuer or document.issuer,
         payload=document,
         pdf_url=f"/api/v1/drafts/{draft.id}/pdf",
+        docx_url=f"/api/v1/drafts/{draft.id}/docx",
         created_at=draft.created_at,
         updated_at=draft.updated_at,
     )
@@ -411,4 +418,44 @@ async def download_draft_pdf(
         path=path,
         media_type="application/pdf",
         filename=f"{draft.document_type}-{draft.id}.pdf",
+    )
+
+
+@router.get("/{draft_id}/docx")
+async def download_draft_docx(
+    draft_id: UUID,
+    repo: Annotated[DraftRepository, Depends(get_draft_repository)],
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+    renderer: Annotated[
+        DraftDocxRenderer,
+        Depends(get_draft_docx_renderer),
+    ],
+    readiness: Annotated[
+        DraftReadinessChecker,
+        Depends(get_draft_readiness_checker),
+    ],
+    _user: Annotated[str, Depends(get_current_user)],
+) -> FileResponse:
+    draft = await repo.get(draft_id)
+    if draft is None:
+        raise DraftNotFound()
+
+    try:
+        document = DraftDocument.model_validate(draft.payload)
+    except ValidationError as exc:
+        raise DraftRenderError(
+            "Не удалось восстановить проект для Word"
+        ) from exc
+
+    path = (settings.draft_storage_dir / f"{draft.id}.docx").resolve()
+    await asyncio.to_thread(
+        renderer.render,
+        document,
+        path,
+        requires_revision=not readiness.is_renderable(document),
+    )
+    return FileResponse(
+        path=path,
+        media_type=_DOCX_MEDIA_TYPE,
+        filename=f"{draft.document_type}-{draft.id}.docx",
     )

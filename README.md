@@ -5,7 +5,7 @@
 Проект закрывает три сценария:
 
 1. **Парсинг и поиск документов** — загрузка правовых актов с официальных источников, хранение PDF, извлечение текста, OCR сканов, полнотекстовый поиск.
-2. **Генерация проектов актов** — четыре профиля актов, JSON по шаблону, проверка, PDF-вёрстка и доработка по инструкции.
+2. **Генерация проектов актов** — четыре профиля актов, JSON по шаблону, проверка, PDF/DOCX-вёрстка и доработка по инструкции.
 3. **Проверка PDF-документа** — оценка файла, поиск противоречий внутри документа и сверка с законодательством, отчёт и рекомендации.
 
 Третий сценарий — основной для текущего этапа. Для него есть отдельный минимальный веб-интерфейс.
@@ -105,6 +105,7 @@ docker compose --env-file env/postgres.env up -d --build
 | PATCH | `/api/v1/drafts/{id}` | Доработать проект по инструкции |
 | POST | `/api/v1/drafts/{id}/answers` | Ответить на `missing_fields` |
 | GET | `/api/v1/drafts/{id}/pdf` | Скачать PDF проекта |
+| GET | `/api/v1/drafts/{id}/docx` | Скачать Word-версию проекта |
 | GET | `/api/v1/drafts/{id}/press-releases` | Пресс-релизы по проекту |
 | POST | `/api/v1/drafts/{id}/press-releases` | Сгенерировать пресс-релиз |
 | GET | `/api/v1/drafts/ui` | Минимальный UI генерации |
@@ -551,6 +552,7 @@ curl -X POST http://127.0.0.1:8000/api/v1/drafts \
     "review_flags": []
   },
   "pdf_url": "/api/v1/drafts/{id}/pdf",
+  "docx_url": "/api/v1/drafts/{id}/docx",
   "created_at": "...",
   "updated_at": "..."
 }
@@ -630,6 +632,22 @@ curl "http://127.0.0.1:8000/api/v1/drafts/{draft_id}/pdf" \
   -o draft.pdf
 ```
 
+### Скачать Word
+
+```http
+GET /api/v1/drafts/{draft_id}/docx
+```
+
+```bash
+curl "http://127.0.0.1:8000/api/v1/drafts/{draft_id}/docx" \
+  -H "X-API-Token: dev-token" \
+  -o draft.docx
+```
+
+DOCX собирается из того же `DraftDocument`, что и PDF: те же реквизиты,
+пункты, подпись, исполнитель и приложения. Формат редактируемый, с теми же
+полями A4 и Times New Roman 14 pt.
+
 ### Пресс-релиз по проекту
 
 ```http
@@ -688,6 +706,7 @@ GET /ready
 На экране будет:
 
 - статус проверки;
+- структурированная сводка по документу в шаблоне парсера;
 - общий score и подоценки;
 - тип акта и качество парсинга;
 - находки с фильтром по severity;
@@ -712,8 +731,10 @@ PDF
 → лексическая проверка
 → поиск внутренних противоречий
 → проверка внешних ссылок
+→ поиск по локальной базе документов
 → смысловая сверка с корпусом норм
 → score и рекомендации
+→ структурированная сводка по документу
 → ReviewReport
 ```
 
@@ -738,6 +759,7 @@ ws://127.0.0.1:8000/api/v1/checks/ws?token=dev-token&filename=document.pdf
 {"stage": "parsed", "percent": 25, "message": "PDF распознан"}
 {"stage": "structure", "percent": 40, "message": "Проверка структуры"}
 {"stage": "references", "percent": 80, "message": "Проверка ссылок"}
+{"stage": "local_documents", "percent": 85, "message": "Поиск по локальной базе"}
 {"stage": "done", "percent": 100, "message": "Проверка завершена", "report": {}}
 ```
 
@@ -873,6 +895,22 @@ RETENTION_CHECK_INTERVAL_SECONDS=86400
   "created_at": "2026-12-03T12:00:00Z",
   "status": "blocked | needs_work | ready_for_review",
   "summary": "...",
+  "document_summary": {
+    "short_summary": "...",
+    "detailed_summary": "## О документе\n...\n\n## Суть\n...",
+    "sections": [
+      {"key": "about", "title": "О документе", "text": "..."},
+      {"key": "essence", "title": "Суть", "text": "..."},
+      {"key": "affected", "title": "Кого касается", "text": "..."},
+      {"key": "terms_and_amounts", "title": "Сроки и суммы", "text": "..."},
+      {
+        "key": "attention",
+        "title": "На что обратить внимание",
+        "text": "..."
+      }
+    ],
+    "method": "heuristic"
+  },
   "document": {
     "document_type": "government_resolution",
     "type_confidence": 0.94,
@@ -897,10 +935,35 @@ RETENTION_CHECK_INTERVAL_SECONDS=86400
   },
   "findings": [],
   "references": [],
+  "local_documents": [],
   "recommendations": [],
   "coverage": {}
 }
 ```
+
+### Сводка по документу
+
+В отчёте есть `document_summary` — та же структура, что используется в модуле
+парсера:
+
+- `short_summary` — 1–2 предложения;
+- `detailed_summary` — текст с разделами `##`;
+- `sections` — те же разделы структурой для фронта;
+- `method` — `heuristic` или `llm`.
+
+Разделы фиксированные:
+
+```text
+## О документе
+## Суть
+## Кого касается
+## Сроки и суммы
+## На что обратить внимание
+```
+
+Сводка строится после проверок, чтобы в «На что обратить внимание» попали
+находки и ограничения распознавания. Сейчас используется детерминированный
+режим `heuristic`; структура готова к подключению LLM без изменения контракта.
 
 ### Рекомендации
 
@@ -961,7 +1024,16 @@ RETENTION_CHECK_INTERVAL_SECONDS=86400
 
 В `ReviewReport` есть отдельный список `references` — все внешние акты, на которые ссылается проверяемый документ.
 
-Каждая ссылка проверяется на `publication.pravo.gov.ru`. Локальный реестр в этой проверке не используется.
+Каждая ссылка проверяется на `publication.pravo.gov.ru`. Дополнительно
+выполняется поиск по локальной базе `documents`: по номеру и дате, а если
+реквизитов не хватает — по названию. Локальные совпадения попадают в
+`local_matches` ссылки, но не подменяют официальную проверку портала.
+Если на портале акт не найден, а в локальной базе найден, добавляется
+информационная находка `REFERENCE_LOCAL_ONLY`.
+
+Отдельно `local_documents` содержит до трёх похожих актов из локальной базы,
+найденных по названию проверяемого документа. Это подсказка для юриста, а не
+юридическое заключение.
 
 Дополнительно ссылки отправляются в LLM одним batch-запросом. LLM возвращает статус, актуальность, редакцию и источник, но только в формате строгого JSON.
 
@@ -989,7 +1061,24 @@ RETENTION_CHECK_INTERVAL_SECONDS=86400
   "unit_id": "unit-12",
   "path": "/preamble",
   "page_from": 1,
-  "quote": "..."
+  "quote": "...",
+  "local_matches": [
+    {
+      "document_id": "uuid",
+      "external_id": "3900200607270014",
+      "source": "pravo.gov.ru",
+      "doc_type": "Федеральный закон",
+      "title": "Об информации, информационных технологиях и о защите информации",
+      "number": "149-ФЗ",
+      "document_date": "2006-07-27",
+      "publish_date": "2006-07-27",
+      "authority": "Государственная Дума",
+      "region": null,
+      "url": "https://publication.pravo.gov.ru/document/0001200607270014",
+      "match_kind": "number",
+      "score": 1.0
+    }
+  ]
 }
 ```
 
@@ -1001,7 +1090,8 @@ RETENTION_CHECK_INTERVAL_SECONDS=86400
 - `edition` — редакция, если подтверждена;
 - `source_type` — `official`, `commercial`, `llm_inference` или `none`;
 - `confidence` — уверенность 0–1;
-- `official_url` — карточка документа, если найден, иначе официальный поиск.
+- `official_url` — карточка документа, если найден, иначе официальный поиск;
+- `local_matches` — совпадения в локальной базе `documents` (номер, дата, название).
 
 ### Batch-обогащение через LLM
 
@@ -1287,7 +1377,7 @@ cd C:\path\to\docflow-agent
 Ожидаемый результат текущей версии:
 
 ```text
-303 passed
+339 passed
 ruff: All checks passed
 ```
 

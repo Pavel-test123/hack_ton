@@ -30,6 +30,16 @@ def test_review_report_fixture_is_valid() -> None:
     assert report.scores.consistency == 30
     assert report.coverage.external_checked is True
     assert report.coverage.corpus_acts == 16
+    assert report.document_summary.short_summary
+    assert [
+        section.key for section in report.document_summary.sections
+    ] == [
+        "about",
+        "essence",
+        "affected",
+        "terms_and_amounts",
+        "attention",
+    ]
 
 
 def test_internal_contradiction_has_two_quotes() -> None:

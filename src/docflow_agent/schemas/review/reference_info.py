@@ -5,6 +5,7 @@ from datetime import date as date_type
 from pydantic import BaseModel, Field
 
 from .act_status import ActStatus
+from .local_document_info import LocalDocumentInfo
 from .reference_source_type import ReferenceSourceType
 
 
@@ -33,3 +34,4 @@ class ReferenceInfo(BaseModel):
     path: str | None = None
     page_from: int = Field(default=1, ge=1)
     quote: str = Field(min_length=1)
+    local_matches: list[LocalDocumentInfo] = Field(default_factory=list)

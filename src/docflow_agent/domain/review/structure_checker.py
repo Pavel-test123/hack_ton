@@ -35,6 +35,11 @@ _ATTACHMENT_MENTION_RE = re.compile(
 _CLAUSE_REF_RE = re.compile(r"пункт(?:ом|а|у|е)?\s+(\d+)", re.IGNORECASE)
 _ARTICLE_REF_RE = re.compile(r"стать(?:я|и|е|ю|ей)\s+(\d+)", re.IGNORECASE)
 _CHAPTER_REF_RE = re.compile(r"глав(?:а|ы|е|у|ой)\s+(\d+)", re.IGNORECASE)
+_EXTERNAL_ATTACHMENT_RE = re.compile(
+    r"приложени[еяюи]\w*\s+к\s+"
+    r"(?:соглашени|договор|контракт|закон|указ|приказ|акт|регламент|положени|правил)\w*",
+    re.IGNORECASE,
+)
 
 
 class StructureChecker:
@@ -46,14 +51,14 @@ class StructureChecker:
         self._check_metadata(document, findings)
         self._check_clauses(document, findings)
         self._check_subclauses(document, findings)
-        self._check_sequence(
+        self._check_units_sequence(
             findings,
             units=self._main_units(document, ActUnitKind.CHAPTER),
             prefix="CHAPTER",
             label="главы",
             requirement_id="R04",
         )
-        self._check_sequence(
+        self._check_units_sequence(
             findings,
             units=self._main_units(document, ActUnitKind.ARTICLE),
             prefix="ARTICLE",
@@ -185,7 +190,11 @@ class StructureChecker:
                 )
 
         place = self._normalize(metadata.place or "")
-        if place and "калининград" not in place:
+        if (
+            document.document_type is not None
+            and place
+            and "калининград" not in place
+        ):
             self._add(
                 findings,
                 code="PLACE_MISMATCH",
@@ -223,10 +232,16 @@ class StructureChecker:
     ) -> None:
         clauses = self._main_units(document, ActUnitKind.CLAUSE)
         if not clauses:
+            if self._uses_article_structure(document):
+                return
             self._add(
                 findings,
                 code="CLAUSES_MISSING",
-                severity=FindingSeverity.CRITICAL,
+                severity=(
+                    FindingSeverity.CRITICAL
+                    if document.document_type is not None
+                    else FindingSeverity.MAJOR
+                ),
                 title="Не найдена постановляющая часть",
                 explanation="В документе отсутствуют пункты распорядительной части.",
                 recommendation="Проверить структуру акта и наличие пунктов.",
@@ -250,7 +265,7 @@ class StructureChecker:
                     auto_fixable=False,
                 )
 
-        self._check_sequence(
+        self._check_units_sequence(
             findings,
             units=clauses,
             prefix="CLAUSE",
@@ -276,6 +291,8 @@ class StructureChecker:
                 (item for item in document.units if item.id == parent_id),
                 None,
             )
+            if parent is None:
+                parent = self._find_parent_for_subclause(units[0], document)
             if parent is None:
                 self._add(
                     findings,
@@ -329,6 +346,57 @@ class StructureChecker:
                 label="подпункты",
                 requirement_id="R04",
             )
+
+    def _check_units_sequence(
+        self,
+        findings: list[ReviewFinding],
+        *,
+        units: list[ActUnit],
+        prefix: str,
+        label: str,
+        requirement_id: str,
+    ) -> None:
+        groups = self._group_by_parent(units)
+        if self._restarts_per_parent(groups):
+            for group_units in groups.values():
+                self._check_sequence(
+                    findings,
+                    units=group_units,
+                    prefix=prefix,
+                    label=label,
+                    requirement_id=requirement_id,
+                )
+            return
+        self._check_sequence(
+            findings,
+            units=units,
+            prefix=prefix,
+            label=label,
+            requirement_id=requirement_id,
+        )
+
+    def _group_by_parent(self, units: list[ActUnit]) -> dict[str | None, list[ActUnit]]:
+        groups: dict[str | None, list[ActUnit]] = {}
+        for unit in units:
+            groups.setdefault(unit.parent_id, []).append(unit)
+        return groups
+
+    def _restarts_per_parent(
+        self,
+        groups: dict[str | None, list[ActUnit]],
+    ) -> bool:
+        if len(groups) < 2:
+            return False
+        starts: list[int] = []
+        for units in groups.values():
+            numbers = [
+                int(unit.number)
+                for unit in units
+                if (unit.number or "").isdigit()
+            ]
+            if numbers:
+                starts.append(min(numbers))
+        return bool(starts) and all(number == 1 for number in starts)
 
     def _check_sequence(
         self,
@@ -401,7 +469,9 @@ class StructureChecker:
                 evidence=evidence,
             )
 
-        missing = sorted(set(range(1, max(numbers) + 1)) - set(numbers))
+        missing = sorted(
+            set(range(min(numbers), max(numbers) + 1)) - set(numbers)
+        )
         if missing:
             self._add(
                 findings,
@@ -425,11 +495,24 @@ class StructureChecker:
     ) -> None:
         references: list[tuple[int, ActUnit]] = []
         mentions: list[ActUnit] = []
-        for unit in document.units:
+        for unit in self._main_units(document):
             for match in _ATTACHMENT_REF_RE.finditer(unit.text):
+                if self._is_external_attachment_reference(
+                    unit.text,
+                    match.start(),
+                    match.end(),
+                ):
+                    continue
                 references.append((int(match.group(1)), unit))
-            if _ATTACHMENT_MENTION_RE.search(unit.text):
+            for match in _ATTACHMENT_MENTION_RE.finditer(unit.text):
+                if self._is_external_attachment_reference(
+                    unit.text,
+                    match.start(),
+                    match.end(),
+                ):
+                    continue
                 mentions.append(unit)
+                break
 
         if mentions and not document.attachments:
             self._add(
@@ -496,14 +579,25 @@ class StructureChecker:
                         evidence=[],
                     )
 
+    def _is_external_attachment_reference(
+        self,
+        text: str,
+        start: int,
+        end: int,
+    ) -> bool:
+        window = text[start : min(len(text), end + 80)].casefold()
+        if "настоящ" in window:
+            return False
+        return bool(_EXTERNAL_ATTACHMENT_RE.search(window))
+
     def _check_internal_references(
         self,
         document: ActDocument,
         findings: list[ReviewFinding],
     ) -> None:
-        clauses = self._main_units(document, ActUnitKind.CLAUSE)
-        articles = self._main_units(document, ActUnitKind.ARTICLE)
-        chapters = self._main_units(document, ActUnitKind.CHAPTER)
+        clauses = self._all_units(document, ActUnitKind.CLAUSE)
+        articles = self._all_units(document, ActUnitKind.ARTICLE)
+        chapters = self._all_units(document, ActUnitKind.CHAPTER)
         clause_numbers = self._numbers(clauses)
         article_numbers = self._numbers(articles)
         chapter_numbers = self._numbers(chapters)
@@ -514,7 +608,7 @@ class StructureChecker:
             (_CHAPTER_REF_RE, chapter_numbers, "глава", "R04"),
         )
         seen: set[tuple[str, int]] = set()
-        for unit in self._main_units(document):
+        for unit in self._all_units(document):
             for pattern, existing, label, requirement_id in checks:
                 for match in pattern.finditer(unit.text):
                     if not self._is_internal_reference(unit.text, match.start()):
@@ -612,6 +706,41 @@ class StructureChecker:
         if kind is None:
             return units
         return [unit for unit in units if unit.kind is kind]
+
+    def _all_units(
+        self,
+        document: ActDocument,
+        kind: ActUnitKind | None = None,
+    ) -> list[ActUnit]:
+        if kind is None:
+            return list(document.units)
+        return [unit for unit in document.units if unit.kind is kind]
+
+    def _uses_article_structure(self, document: ActDocument) -> bool:
+        return bool(self._main_units(document, ActUnitKind.ARTICLE))
+
+    def _find_parent_for_subclause(
+        self,
+        unit: ActUnit,
+        document: ActDocument,
+    ) -> ActUnit | None:
+        number = unit.number or ""
+        if "." not in number:
+            return None
+        prefix = number.rsplit(".", 1)[0]
+        kinds = {
+            ActUnitKind.CLAUSE,
+            ActUnitKind.ARTICLE,
+            ActUnitKind.CHAPTER,
+        }
+        return next(
+            (
+                item
+                for item in document.units
+                if item.kind in kinds and item.number == prefix
+            ),
+            None,
+        )
 
     def _numbers(self, units: list[ActUnit]) -> set[int]:
         return {

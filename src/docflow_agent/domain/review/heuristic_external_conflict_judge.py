@@ -27,6 +27,13 @@ class HeuristicExternalConflictJudge:
         claim_text = candidate.claim.quote.casefold()
         norm_text = candidate.norm.text.casefold()
 
+        if candidate.score < 0.2:
+            return ExternalConflictVerdict(
+                status=ExternalConflictVerdictStatus.UNKNOWN,
+                explanation="Смысловая близость утверждения и нормы слишком низкая.",
+                confidence=0.0,
+            )
+
         if "без согласования" in claim_text and "по согласованию" in norm_text:
             return self._conflict(
                 candidate,
@@ -43,23 +50,32 @@ class HeuristicExternalConflictJudge:
 
         claim_date = _DATE_RE.search(candidate.claim.quote)
         norm_date = _DATE_RE.search(candidate.norm.text)
-        if claim_date and norm_date:
-            if claim_date.group(0) != norm_date.group(0):
-                return self._conflict(
-                    candidate,
-                    ExternalConflictType.TEMPORAL_CONFLICT,
-                    "Даты в проекте и внешней норме различаются.",
-                )
+        if (
+            claim_date
+            and norm_date
+            and "вступает в силу" in claim_text
+            and "вступает в силу" in norm_text
+            and claim_date.group(0) != norm_date.group(0)
+        ):
+            return self._conflict(
+                candidate,
+                ExternalConflictType.TEMPORAL_CONFLICT,
+                "Даты вступления в силу в проекте и внешней норме различаются.",
+            )
 
         claim_number = _NUMBER_RE.search(candidate.claim.quote)
         norm_number = _NUMBER_RE.search(candidate.norm.text)
-        if claim_number and norm_number:
-            if claim_number.group(0) != norm_number.group(0):
-                return self._conflict(
-                    candidate,
-                    ExternalConflictType.VALUE_CONFLICT,
-                    "Числовые значения в проекте и внешней норме различаются.",
-                )
+        if (
+            candidate.score >= 0.35
+            and claim_number
+            and norm_number
+            and claim_number.group(0) != norm_number.group(0)
+        ):
+            return self._conflict(
+                candidate,
+                ExternalConflictType.VALUE_CONFLICT,
+                "Числовые значения в проекте и внешней норме различаются.",
+            )
 
         return ExternalConflictVerdict(
             status=ExternalConflictVerdictStatus.UNKNOWN,

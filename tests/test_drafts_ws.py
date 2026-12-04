@@ -106,6 +106,8 @@ def test_drafts_websocket_generate() -> None:
     assert progress["percent"] == 50
     assert done["type"] == "generation_done"
     assert done["draft"]["document_type"] == "government_resolution"
+    assert done["draft"]["pdf_url"].endswith("/pdf")
+    assert done["draft"]["docx_url"].endswith("/docx")
 
 
 def test_drafts_websocket_revise() -> None:

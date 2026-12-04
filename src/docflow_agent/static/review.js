@@ -27,6 +27,10 @@ const els = {
   historyRefresh: document.getElementById("history-refresh"),
   historyMore: document.getElementById("history-more"),
   summary: document.getElementById("summary"),
+  documentSummaryPanel: document.getElementById("document-summary-panel"),
+  documentSummaryMethod: document.getElementById("document-summary-method"),
+  documentSummaryShort: document.getElementById("document-summary-short"),
+  documentSummarySections: document.getElementById("document-summary-sections"),
   approvalPanel: document.getElementById("approval-panel"),
   approvalBadge: document.getElementById("approval-badge"),
   approvalMeta: document.getElementById("approval-meta"),
@@ -440,6 +444,7 @@ function renderReport() {
   state.activeReviewId = state.report.review_id;
   state.filter = "";
   renderSummary();
+  renderDocumentSummary();
   renderReferences();
   renderFindings();
   renderRecommendations();
@@ -494,10 +499,42 @@ function renderSummary() {
     .join("");
 }
 
+function renderDocumentSummary() {
+  const summary = state.report.document_summary || {};
+  const sections = summary.sections || [];
+  const hasContent = summary.short_summary || summary.detailed_summary;
+  if (!hasContent && !sections.length) {
+    els.documentSummaryPanel.hidden = true;
+    return;
+  }
+  els.documentSummaryPanel.hidden = false;
+  els.documentSummaryMethod.textContent =
+    summary.method === "llm" ? "LLM" : "правила";
+  els.documentSummaryShort.textContent = summary.short_summary || "";
+  els.documentSummaryShort.hidden = !summary.short_summary;
+  if (sections.length) {
+    els.documentSummarySections.innerHTML = sections
+      .map(
+        (section) => `
+          <article class="document-summary-section">
+            <h3>${escapeHtml(section.title)}</h3>
+            <p>${escapeHtml(section.text || "").replace(/\n/g, "<br>")}</p>
+          </article>`,
+      )
+      .join("");
+    return;
+  }
+  els.documentSummarySections.innerHTML = `
+    <article class="document-summary-section">
+      <p>${escapeHtml(summary.detailed_summary || "").replace(/\n/g, "<br>")}</p>
+    </article>`;
+}
+
 function renderReferences() {
   const items = state.report.references || [];
+  const related = state.report.local_documents || [];
   els.referencesPanel.hidden = false;
-  if (!items.length) {
+  if (!items.length && !related.length) {
     els.references.innerHTML =
       '<div class="empty">Ссылок на внешние акты не найдено</div>';
     return;
@@ -517,10 +554,11 @@ function renderReferences() {
     llm_inference: "предположение LLM",
     none: "источник не указан",
   };
-  els.references.innerHTML = items
+  const referencesHtml = items
     .map((item) => {
       const status = item.found_in_registry ? "found" : "not_found";
       const cls = status === "found" ? "info" : "major";
+      const localMatches = item.local_matches || [];
       const linkLabel =
         item.official_url_kind === "publication"
           ? "Карточка на publication.pravo.gov.ru"
@@ -551,11 +589,13 @@ function renderReferences() {
             ${item.edition ? `<span class="badge">${escapeHtml(item.edition)}</span>` : ""}
             ${sourceType}
             ${confidence}
+            ${localMatches.length ? '<span class="badge info">в локальной базе</span>' : ""}
           </div>
           ${item.title ? `<p>${escapeHtml(item.title)}</p>` : ""}
           ${item.issuer ? `<p class="muted">${escapeHtml(item.issuer)}</p>` : ""}
           ${item.source ? `<p class="muted">Источник: ${escapeHtml(item.source)}</p>` : ""}
           ${item.notes ? `<p class="muted">${escapeHtml(item.notes)}</p>` : ""}
+          ${localMatches.length ? `<div class="local-matches"><div class="muted">Совпадения в локальной базе:</div>${localMatches.map(localDocumentHtml).join("")}</div>` : ""}
           <p>
             <a href="${escapeHtml(safeUrl(item.official_url))}" target="_blank" rel="noopener">
               ${escapeHtml(linkLabel)}
@@ -568,6 +608,36 @@ function renderReferences() {
         </article>`;
     })
     .join("");
+  const relatedHtml = related.length
+    ? `<div class="related-local">
+        <h3>Похожие документы в локальной базе</h3>
+        ${related.map(localDocumentHtml).join("")}
+      </div>`
+    : "";
+  els.references.innerHTML =
+    (referencesHtml ||
+      '<div class="empty">Ссылок на внешние акты не найдено</div>') +
+    relatedHtml;
+}
+
+function localDocumentHtml(match) {
+  const meta = [
+    match.doc_type,
+    match.number ? `№ ${match.number}` : "",
+    match.document_date ? `от ${match.document_date}` : "",
+    match.publish_date ? `опубл. ${match.publish_date}` : "",
+  ]
+    .filter(Boolean)
+    .map(escapeHtml)
+    .join(" · ");
+  const link = match.url
+    ? `<a href="${escapeHtml(safeUrl(match.url))}" target="_blank" rel="noopener">источник</a>`
+    : "";
+  return `<div class="local-match">
+    <div class="local-match-title">${escapeHtml(match.title)}</div>
+    ${meta ? `<div class="muted">${meta}</div>` : ""}
+    ${link}
+  </div>`;
 }
 
 function safeUrl(value) {

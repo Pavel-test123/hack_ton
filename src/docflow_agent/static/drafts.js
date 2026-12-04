@@ -51,6 +51,7 @@ const els = {
   draftTitle: document.getElementById("draft-title"),
   readiness: document.getElementById("readiness"),
   pdfBtn: document.getElementById("pdf-btn"),
+  docxBtn: document.getElementById("docx-btn"),
   jsonBtn: document.getElementById("json-btn"),
   missingBlock: document.getElementById("missing-block"),
   missingCount: document.getElementById("missing-count"),
@@ -100,6 +101,7 @@ function hasMissing() {
 function syncButtons() {
   els.createBtn.disabled = state.busy || state.templates.length === 0;
   els.pdfBtn.disabled = state.busy || !state.draft?.pdf_url;
+  els.docxBtn.disabled = state.busy || !state.draft?.docx_url;
   els.jsonBtn.disabled = state.busy || !state.draft;
   els.answersBtn.disabled = state.busy || !hasMissing();
   els.reviseBtn.disabled = state.busy || !state.draft;
@@ -511,7 +513,7 @@ function renderReadiness(draft) {
   if (requiresRevision) {
     els.readiness.className = "readiness";
     els.readiness.textContent =
-      "PDF сформирован как черновик: в документе остались блокирующие замечания.";
+      "PDF и Word сформированы как черновик: остались блокирующие замечания.";
   } else if (neutral) {
     els.readiness.className = "readiness info";
     els.readiness.textContent =
@@ -926,6 +928,41 @@ async function downloadPdf() {
   }
 }
 
+async function downloadDocx() {
+  if (!state.draft?.docx_url || state.busy) return;
+  setBusy(true);
+  setStatus("Скачиваю Word...");
+  try {
+    const response = await fetch(state.draft.docx_url, {
+      headers: { "X-API-Token": state.token },
+    });
+    if (!response.ok) {
+      let message = `HTTP ${response.status}`;
+      try {
+        const data = await response.json();
+        message = data.message || data.detail || message;
+      } catch {
+        // ignore
+      }
+      throw new Error(message);
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${state.draft.document_type}-${state.draft.id}.docx`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setStatus("Word скачан.", "ok");
+  } catch (error) {
+    setStatus(`Ошибка: ${error.message}`, "error");
+  } finally {
+    setBusy(false);
+  }
+}
+
 function downloadJson() {
   if (!state.draft) return;
   const blob = new Blob([JSON.stringify(state.draft.payload, null, 2)], {
@@ -959,6 +996,7 @@ els.createForm.addEventListener("submit", createDraft);
 els.answersBtn.addEventListener("click", sendAnswers);
 els.reviseBtn.addEventListener("click", reviseDraft);
 els.pdfBtn.addEventListener("click", downloadPdf);
+els.docxBtn.addEventListener("click", downloadDocx);
 els.jsonBtn.addEventListener("click", downloadJson);
 els.exampleFile.addEventListener("change", uploadExample);
 els.exampleClear.addEventListener("click", clearExample);

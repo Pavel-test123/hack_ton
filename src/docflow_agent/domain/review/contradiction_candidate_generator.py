@@ -55,6 +55,9 @@ class ContradictionCandidateGenerator:
         first: Claim,
         second: Claim,
     ) -> tuple[list[ContradictionType], list[str]]:
+        if self._normalize(first.quote) == self._normalize(second.quote):
+            return [], []
+
         same_actor = self._similar(first.actor, second.actor)
         same_action = self._similar(first.action, second.action)
         same_object = self._similar(first.object, second.object)
@@ -68,12 +71,17 @@ class ContradictionCandidateGenerator:
             and not same_object
         ):
             return [], []
+        if not self._shared_context(
+            first=first,
+            second=second,
+            same_actor=same_actor,
+            same_action=same_action,
+            same_object=same_object,
+        ):
+            return [], []
 
         types: list[ContradictionType] = []
         reasons: list[str] = []
-        context = same_action or same_object or (
-            not first.action and not second.action
-        )
 
         first_deadline = self._normalize(first.deadline)
         second_deadline = self._normalize(second.deadline)
@@ -90,17 +98,19 @@ class ContradictionCandidateGenerator:
                     f"Разная периодичность: «{first_periodicity}» и "
                     f"«{second_periodicity}»."
                 )
-            elif context and (
-                self._is_date(first.deadline)
-                or self._is_date(second.deadline)
-                or "вступает в силу" in (first.action or "")
-                or "вступает в силу" in (second.action or "")
+            elif self._is_date(first.deadline) or self._is_date(second.deadline):
+                types.append(ContradictionType.DATE_CONFLICT)
+                reasons.append(
+                    f"Разные даты: «{first.deadline}» и «{second.deadline}»."
+                )
+            elif "вступает в силу" in (first.action or "") or "вступает в силу" in (
+                second.action or ""
             ):
                 types.append(ContradictionType.DATE_CONFLICT)
                 reasons.append(
                     f"Разные даты: «{first.deadline}» и «{second.deadline}»."
                 )
-            elif context:
+            else:
                 types.append(ContradictionType.DEADLINE_CONFLICT)
                 reasons.append(
                     f"Разные сроки: «{first.deadline}» и «{second.deadline}»."
@@ -108,7 +118,7 @@ class ContradictionCandidateGenerator:
 
         first_value = self._normalize(first.value)
         second_value = self._normalize(second.value)
-        if first_value and second_value and first_value != second_value and context:
+        if first_value and second_value and first_value != second_value:
             types.append(ContradictionType.VALUE_CONFLICT)
             reasons.append(
                 f"Разные значения: «{first.value}» и «{second.value}»."
@@ -129,13 +139,35 @@ class ContradictionCandidateGenerator:
         if (
             first.modality is ClaimModality.DEFINITION
             and second.modality is ClaimModality.DEFINITION
-            and (same_actor or same_object)
+            and same_actor
             and self._normalize(first.object) != self._normalize(second.object)
         ):
             types.append(ContradictionType.DEFINITION_CONFLICT)
             reasons.append("Одно понятие определено по-разному.")
 
         return self._unique(types), self._unique(reasons)
+
+    def _shared_context(
+        self,
+        *,
+        first: Claim,
+        second: Claim,
+        same_actor: bool,
+        same_action: bool,
+        same_object: bool,
+    ) -> bool:
+        if first.object and second.object and not same_object:
+            return False
+        if same_actor and (same_action or same_object):
+            return True
+        return bool(
+            first.action
+            and second.action
+            and same_action
+            and first.object
+            and second.object
+            and same_object
+        )
 
     def _score(
         self,
@@ -167,7 +199,7 @@ class ContradictionCandidateGenerator:
 
     def _similar(self, first: str | None, second: str | None) -> bool:
         if not first or not second:
-            return True
+            return False
         normalized_first = self._normalize(first)
         normalized_second = self._normalize(second)
         if (

@@ -18,6 +18,7 @@ from ..domain.use_cases.generate_draft import GenerateDraftUseCase
 from ..domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
 from ..domain.use_cases.review_document import ReviewDocumentUseCase
 from ..domain.use_cases.revise_draft import ReviseDraftUseCase
+from ..infrastructure.drafts.docx_renderer import DraftDocxRenderer
 from ..infrastructure.drafts.pdf_renderer import DraftPdfRenderer
 from ..infrastructure.drafts.subtype_catalog import DraftSubtypeCatalog
 from ..infrastructure.drafts.template_catalog import DraftTemplateCatalog
@@ -110,6 +111,12 @@ async def get_draft_pdf_renderer(
     container: Annotated[AsyncContainer, Depends(get_container)],
 ) -> DraftPdfRenderer:
     return await container.get(DraftPdfRenderer)
+
+
+async def get_draft_docx_renderer(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> DraftDocxRenderer:
+    return await container.get(DraftDocxRenderer)
 
 
 async def get_draft_readiness_checker(

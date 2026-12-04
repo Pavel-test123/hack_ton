@@ -19,6 +19,15 @@ _DATE_RE = re.compile(
 )
 _DATE_DOTTED_RE = re.compile(r"\b(\d{2}\.\d{2}\.\d{4})\b")
 _DATE_DOTTED_START_RE = re.compile(r"^\d{2}\.\d{2}\.\d{4}\b")
+_DATE_LINE_RE = re.compile(
+    r"^(?:от\s+)?\d{1,2}\s+[а-яё]+\s+\d{4}"
+    r"(?:\s*(?:года|г\.))?.*(?:№|N2|N)\s*\d+",
+    re.IGNORECASE,
+)
+_DATE_DOTTED_LINE_RE = re.compile(
+    r"^(?:от\s+)?\d{2}\.\d{2}\.\d{4}.*(?:№|N2|N)\s*\d+",
+    re.IGNORECASE,
+)
 _NUMBER_RE = re.compile(r"(?:№|N2|N)\s*(\d+(?:-[а-яё]+)?)", re.IGNORECASE)
 _TITLE_START_RE = re.compile(r"^(об|о)\s+", re.IGNORECASE)
 _PREAMBLE_RE = re.compile(
@@ -239,15 +248,34 @@ class ActDocumentNormalizer:
         kind_index: int | None,
     ) -> int | None:
         start = kind_index if kind_index is not None else 0
-        for index in range(start, min(len(lines), start + 10)):
-            text = lines[index][1]
-            if _DATE_RE.search(text) or _DATE_DOTTED_RE.search(text):
+        end = min(len(lines), start + 20)
+        for index in range(start, end):
+            normalized = self._normalize(lines[index][1])
+            if self._is_front_non_date_line(normalized):
+                continue
+            if _DATE_LINE_RE.match(normalized) or _DATE_DOTTED_LINE_RE.match(
+                normalized
+            ):
                 return index
-        for index in range(min(len(lines), 20)):
+        for index in range(start, end):
             text = lines[index][1]
+            normalized = self._normalize(text)
+            if self._is_front_non_date_line(normalized):
+                continue
             if _DATE_RE.search(text) or _DATE_DOTTED_RE.search(text):
                 return index
         return None
+
+    def _is_front_non_date_line(self, normalized: str) -> bool:
+        return bool(
+            _PREAMBLE_RE.match(normalized)
+            or _TITLE_START_RE.match(normalized)
+            or _FORMULA_RE.search(normalized)
+            or _CHAPTER_RE.match(normalized)
+            or _ARTICLE_RE.match(normalized)
+            or self._is_clause_start(normalized)
+            or _ATTACHMENT_RE.match(normalized)
+        )
 
     def _find_place_index(
         self,
@@ -475,6 +503,8 @@ class ActDocumentNormalizer:
         current_subclause_id: str | None = None
         current_attachment_id: str | None = None
         current_unit: ActUnit | None = None
+        clause_numbers: dict[str | None, set[str]] = {}
+        subclause_numbers: dict[str | None, set[str]] = {}
 
         for page, line in lines[start:]:
             normalized = self._normalize(line)
@@ -563,18 +593,35 @@ class ActDocumentNormalizer:
 
             subclause = _SUBCLAUSE_RE.match(normalized)
             if subclause and not _DATE_DOTTED_START_RE.match(normalized):
+                number = f"{subclause.group(1)}.{subclause.group(2)}"
+                parent_id = (
+                    current_clause_id
+                    or current_article_id
+                    or current_chapter_id
+                    or current_attachment_id
+                )
+                used = subclause_numbers.setdefault(parent_id, set())
+                if number in used:
+                    unit = self._make_unit(
+                        ids=ids,
+                        kind=ActUnitKind.PARAGRAPH,
+                        number=number,
+                        text=line,
+                        page=page,
+                        parent_id=parent_id,
+                        confidence=0.8,
+                    )
+                    units.append(unit)
+                    current_unit = unit
+                    continue
+                used.add(number)
                 unit = self._make_unit(
                     ids=ids,
                     kind=ActUnitKind.SUBCLAUSE,
-                    number=f"{subclause.group(1)}.{subclause.group(2)}",
+                    number=number,
                     text=line,
                     page=page,
-                    parent_id=(
-                        current_clause_id
-                        or current_article_id
-                        or current_chapter_id
-                        or current_attachment_id
-                    ),
+                    parent_id=parent_id,
                     confidence=0.9,
                 )
                 units.append(unit)
@@ -592,17 +639,33 @@ class ActDocumentNormalizer:
                     if clause
                     else self._ocr_clause_number(ocr_clause.group(1))
                 )
+                parent_id = (
+                    current_article_id
+                    or current_chapter_id
+                    or current_attachment_id
+                )
+                used = clause_numbers.setdefault(parent_id, set())
+                if number in used:
+                    unit = self._make_unit(
+                        ids=ids,
+                        kind=ActUnitKind.PARAGRAPH,
+                        number=number,
+                        text=line,
+                        page=page,
+                        parent_id=parent_id,
+                        confidence=0.8,
+                    )
+                    units.append(unit)
+                    current_unit = unit
+                    continue
+                used.add(number)
                 unit = self._make_unit(
                     ids=ids,
                     kind=ActUnitKind.CLAUSE,
                     number=number,
                     text=line,
                     page=page,
-                    parent_id=(
-                        current_article_id
-                        or current_chapter_id
-                        or current_attachment_id
-                    ),
+                    parent_id=parent_id,
                     confidence=0.9,
                 )
                 units.append(unit)

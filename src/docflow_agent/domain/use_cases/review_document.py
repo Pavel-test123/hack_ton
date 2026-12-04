@@ -27,9 +27,11 @@ from ..review.reference_extractor import ReferenceExtractor
 from ..review.reference_info_builder import ReferenceInfoBuilder
 from ..review.requirements_checker import RequirementsChecker
 from ..review.review_scorer import ReviewScorer
+from ..review.review_summary_builder import ReviewSummaryBuilder
 from ..review.structure_checker import StructureChecker
 from .detect_contradictions import DetectContradictionsUseCase
 from .detect_external_conflicts import DetectExternalConflictsUseCase
+from .review_local_documents import ReviewLocalDocumentsUseCase
 from .review_references import ReviewReferencesUseCase
 
 ReviewProgressCallback = Callable[[ReviewProgressEvent], Awaitable[None]]
@@ -56,6 +58,8 @@ class ReviewDocumentUseCase:
         recommendations: RecommendationBuilder,
         reference_reviewer: ReviewReferencesUseCase,
         recommendation_writer: LLMRecommendationWriter,
+        summary_builder: ReviewSummaryBuilder,
+        local_reviewer: ReviewLocalDocumentsUseCase,
     ) -> None:
         self._loader = loader
         self._gate = gate
@@ -73,6 +77,8 @@ class ReviewDocumentUseCase:
         self._recommendations = recommendations
         self._recommendation_writer = recommendation_writer
         self._reference_reviewer = reference_reviewer
+        self._summary_builder = summary_builder
+        self._local_reviewer = local_reviewer
 
     async def execute(
         self,
@@ -129,6 +135,15 @@ class ReviewDocumentUseCase:
         )
         await self._emit(
             progress,
+            "local_documents",
+            85,
+            "Поиск по локальной базе документов",
+        )
+        reference_infos, local_documents, local_findings = (
+            await self._local_reviewer.execute(document, reference_infos)
+        )
+        await self._emit(
+            progress,
             "external_semantic",
             90,
             "Смысловая сверка с внешними нормами",
@@ -144,6 +159,7 @@ class ReviewDocumentUseCase:
             *lexical_findings,
             *contradiction_findings,
             *reference_findings,
+            *local_findings,
             *external_findings,
         ]
         if quality.mode is ParseQualityMode.LIMITED:
@@ -163,14 +179,17 @@ class ReviewDocumentUseCase:
             recommendations,
             findings,
         )
+        await self._emit(progress, "summary", 99, "Готовлю сводку документа")
         return ReviewReport(
             status=status,
             summary=self._summary(counts, status),
+            document_summary=self._summary_builder.build(document, findings),
             document=self._document_summary(document),
             scores=scores,
             counts=counts,
             findings=findings,
             references=reference_infos,
+            local_documents=local_documents,
             recommendations=recommendations,
             coverage=self._coverage(document, quality, external_checked=True),
         )
@@ -198,6 +217,7 @@ class ReviewDocumentUseCase:
         return ReviewReport(
             status=ReviewStatus.BLOCKED,
             summary=self._summary(counts, ReviewStatus.BLOCKED),
+            document_summary=self._summary_builder.build(document, findings),
             document=self._document_summary(document),
             scores=self._scorer.score(findings, requirements, quality),
             counts=counts,
@@ -249,6 +269,7 @@ class ReviewDocumentUseCase:
                     "lexical",
                     "internal_contradictions",
                     "external_references",
+                    "local_documents",
                     "external_semantic",
                 ]
             )

@@ -164,3 +164,46 @@ def test_pdf_header_contains_date_number_and_place(tmp_path: Path) -> None:
     flat = " ".join(text.split())
     assert "от 04.12.2026 № 123-п" in flat
     assert "Калининград, 2026" in flat
+
+
+def test_pdf_cites_legal_bases_in_preamble(tmp_path: Path) -> None:
+    font = _find_font()
+    if font is None:
+        pytest.skip("Нет TTF-шрифта с кириллицей")
+
+    catalog = DraftTemplateCatalog()
+    template = catalog.get_template(DraftType.GOVERNMENT_RESOLUTION)
+    template.update(
+        {
+            "title": "О порядке обработки персональных данных",
+            "preamble": "В целях обеспечения прав граждан",
+            "legal_bases": [
+                {
+                    "kind": "Федеральный закон",
+                    "number": "152-ФЗ",
+                    "date": "2006-07-27",
+                    "title": "О персональных данных",
+                    "source_url": "https://publication.pravo.gov.ru/",
+                }
+            ],
+            "clauses": [
+                {
+                    "id": "clause-1",
+                    "number": 1,
+                    "text": "Утвердить порядок обработки персональных данных.",
+                }
+            ],
+        }
+    )
+    document = DraftDocument.model_validate(template)
+    output = tmp_path / "draft-legal-bases.pdf"
+
+    DraftPdfRenderer(Settings(draft_font_path=font), catalog).render(document, output)
+
+    text = pymupdf.open(output)[0].get_text()
+    flat = " ".join(text.split())
+    assert (
+        "В соответствии с Федеральным законом от 27.07.2006 "
+        "№ 152-ФЗ «О персональных данных»"
+    ) in flat
+    assert "В целях обеспечения прав граждан" in flat

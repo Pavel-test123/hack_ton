@@ -1,5 +1,6 @@
 """Сборка PDF проекта правового акта по требованиям к оформлению."""
 
+import re
 from functools import partial
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -49,6 +50,16 @@ _FONT_CANDIDATES: dict[str, tuple[str, ...]] = {
         "/usr/share/fonts/truetype/liberation/LiberationSerif-BoldItalic.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSerif-BoldItalic.ttf",
     ),
+}
+
+_INSTRUMENTAL_KIND: dict[str, str] = {
+    "федеральный закон": "Федеральным законом",
+    "закон": "Законом",
+    "кодекс": "Кодексом",
+    "указ": "Указом",
+    "постановление": "Постановлением",
+    "распоряжение": "Распоряжением",
+    "приказ": "Приказом",
 }
 
 
@@ -194,7 +205,7 @@ class DraftPdfRenderer:
         )
 
         if document.preamble:
-            story.append(self._paragraph(document.preamble, body))
+            story.append(self._paragraph(self._preamble_text(document), body))
         elif document.legal_bases:
             story.append(self._paragraph(self._legal_bases_preamble(document), body))
 
@@ -321,13 +332,67 @@ class DraftPdfRenderer:
     def _legal_bases_preamble(self, document: DraftDocument) -> str:
         bases = []
         for base in document.legal_bases:
-            parts = [base.kind, base.date, base.number, base.title]
-            value = " ".join(part for part in parts if part)
+            kind = self._instrumental_kind(base.kind)
+            date = self._format_date(base.date)
+            number = self._clean_number(base.number)
+            title = (base.title or "").strip()
+            parts: list[str] = []
+            if kind:
+                parts.append(kind)
+            if date:
+                parts.append(f"от {date}" if kind else date)
+            if number:
+                parts.append(f"№ {number}" if kind or date else number)
+            if title:
+                parts.append(f"«{title}»")
+            value = " ".join(parts)
             if value:
                 bases.append(value)
         if not bases:
             return ""
         return f"В соответствии с {'; '.join(bases)}."
+
+    def _preamble_text(self, document: DraftDocument) -> str:
+        preamble = document.preamble or ""
+        citation = self._legal_bases_preamble(document)
+        if not citation:
+            return preamble
+        lowered = preamble.casefold()
+        if any(
+            base.number and base.number.casefold() in lowered
+            for base in document.legal_bases
+        ):
+            return preamble
+        if any(
+            base.title and base.title.casefold() in lowered
+            for base in document.legal_bases
+        ):
+            return preamble
+        return f"{citation} {preamble}".strip()
+
+    def _format_date(self, value: str | None) -> str | None:
+        if not value:
+            return None
+        text = value.strip()
+        match = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+        if match:
+            year, month, day = match.groups()
+            return f"{day}.{month}.{year}"
+        return text
+
+    def _clean_number(self, value: str | None) -> str | None:
+        if not value:
+            return None
+        text = value.strip()
+        if text.casefold().startswith("№"):
+            text = text[1:].strip()
+        return text or None
+
+    def _instrumental_kind(self, value: str | None) -> str | None:
+        if not value:
+            return None
+        text = value.strip()
+        return _INSTRUMENTAL_KIND.get(text.casefold(), text)
 
     def _has_operative_formula(
         self,

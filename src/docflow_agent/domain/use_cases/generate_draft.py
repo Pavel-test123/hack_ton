@@ -14,6 +14,7 @@ from ...schemas.drafts.draft_create_request import DraftCreateRequest
 from ..drafts.draft_completer import DraftCompleter
 from ..drafts.draft_readiness_checker import DraftReadinessChecker
 from ..drafts.draft_validator import DraftValidator
+from ..drafts.legal_basis_search import LegalBasisSearch
 from ..drafts.legal_basis_validator import LegalBasisValidator
 from ..drafts.legal_context_resolver import LegalContextResolver
 from ..drafts.request_sanitizer import DraftRequestSanitizer
@@ -33,6 +34,7 @@ class GenerateDraftUseCase:
         renderer: DraftPdfRenderer,
         legal_resolver: LegalContextResolver | None = None,
         legal_validator: LegalBasisValidator | None = None,
+        legal_search: LegalBasisSearch | None = None,
         readiness: DraftReadinessChecker | None = None,
         sanitizer: DraftRequestSanitizer | None = None,
         completer: DraftCompleter | None = None,
@@ -45,6 +47,7 @@ class GenerateDraftUseCase:
         self._renderer = renderer
         self._legal_resolver = legal_resolver
         self._legal_validator = legal_validator
+        self._legal_search = legal_search
         self._readiness = readiness or DraftReadinessChecker()
         self._sanitizer = sanitizer or DraftRequestSanitizer()
         self._completer = completer or DraftCompleter()
@@ -72,6 +75,17 @@ class GenerateDraftUseCase:
             legal_context = await self._legal_resolver.resolve_for_create(
                 request,
                 answers=answers,
+            )
+        if self._legal_search is not None and legal_context is not None:
+            await emit_progress(
+                progress,
+                "legal_search",
+                25,
+                "Поиск правового обоснования",
+            )
+            legal_context = self._legal_search.enrich(
+                legal_context,
+                text=self._legal_search_text(request, answers),
             )
         await emit_progress(progress, "llm", 35, "Генерация JSON через LLM")
         raw_document = await self._generator.generate(
@@ -119,3 +133,17 @@ class GenerateDraftUseCase:
                 status=status,
                 pdf_path=pdf_path_value,
             )
+
+    def _legal_search_text(
+        self,
+        request: DraftCreateRequest,
+        answers: dict[str, str] | None,
+    ) -> str:
+        parts = [
+            request.prompt,
+            request.title,
+            request.legal_bases,
+        ]
+        if answers:
+            parts.extend(answers.values())
+        return "\n".join(part for part in parts if part)

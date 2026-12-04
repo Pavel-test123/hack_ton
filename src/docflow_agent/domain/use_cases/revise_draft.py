@@ -15,6 +15,7 @@ from ...schemas.drafts.draft_document import DraftDocument
 from ..drafts.draft_completer import DraftCompleter
 from ..drafts.draft_readiness_checker import DraftReadinessChecker
 from ..drafts.draft_validator import DraftValidator
+from ..drafts.legal_basis_search import LegalBasisSearch
 from ..drafts.legal_basis_validator import LegalBasisValidator
 from ..drafts.legal_context_resolver import LegalContextResolver
 from ..drafts.request_sanitizer import DraftRequestSanitizer
@@ -34,6 +35,7 @@ class ReviseDraftUseCase:
         renderer: DraftPdfRenderer,
         legal_resolver: LegalContextResolver | None = None,
         legal_validator: LegalBasisValidator | None = None,
+        legal_search: LegalBasisSearch | None = None,
         readiness: DraftReadinessChecker | None = None,
         sanitizer: DraftRequestSanitizer | None = None,
         completer: DraftCompleter | None = None,
@@ -46,6 +48,7 @@ class ReviseDraftUseCase:
         self._renderer = renderer
         self._legal_resolver = legal_resolver
         self._legal_validator = legal_validator
+        self._legal_search = legal_search
         self._readiness = readiness or DraftReadinessChecker()
         self._sanitizer = sanitizer or DraftRequestSanitizer()
         self._completer = completer or DraftCompleter()
@@ -78,6 +81,17 @@ class ReviseDraftUseCase:
                 current,
                 instruction,
                 answers=answers,
+            )
+        if self._legal_search is not None and legal_context is not None:
+            await emit_progress(
+                progress,
+                "legal_search",
+                25,
+                "Поиск правового обоснования",
+            )
+            legal_context = self._legal_search.enrich(
+                legal_context,
+                text=self._legal_search_text(current, instruction, answers),
             )
         await emit_progress(progress, "llm", 35, "Доработка через LLM")
         revised = await self._generator.revise(
@@ -124,6 +138,22 @@ class ReviseDraftUseCase:
         if updated is None:
             raise DraftNotFound()
         return updated
+
+    def _legal_search_text(
+        self,
+        document: DraftDocument,
+        instruction: str,
+        answers: dict[str, str] | None,
+    ) -> str:
+        parts = [
+            document.title,
+            instruction,
+            *(clause.text or "" for clause in document.clauses),
+            *(base.title or "" for base in document.legal_bases),
+        ]
+        if answers:
+            parts.extend(answers.values())
+        return "\n".join(part for part in parts if part)
 
     async def answer(
         self,

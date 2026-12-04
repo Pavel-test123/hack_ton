@@ -12,6 +12,7 @@ from ...domain.analysis.text_summarizer import TextSummarizer
 from ...domain.drafts.draft_completer import DraftCompleter
 from ...domain.drafts.draft_readiness_checker import DraftReadinessChecker
 from ...domain.drafts.draft_validator import DraftValidator
+from ...domain.drafts.legal_basis_search import LegalBasisSearch
 from ...domain.drafts.legal_basis_validator import LegalBasisValidator
 from ...domain.drafts.legal_context_resolver import LegalContextResolver
 from ...domain.drafts.request_sanitizer import DraftRequestSanitizer
@@ -73,6 +74,7 @@ from ...infrastructure.parsing.pravo import PravoSource
 from ...infrastructure.postgres.database import Database
 from ...infrastructure.review.review_store import ReviewStore
 from ...infrastructure.rules.act_registry_catalog import ActRegistryCatalog
+from ...infrastructure.rules.legal_basis_catalog import LegalBasisCatalog
 from ...infrastructure.rules.norm_corpus_catalog import NormCorpusCatalog
 from ...infrastructure.rules.requirements_catalog import RequirementsCatalog
 from ...infrastructure.storage.local import LocalFileStorage
@@ -252,6 +254,17 @@ class AppProvider(Provider):
         return LegalBasisValidator()
 
     @provide(scope=Scope.APP)
+    def legal_basis_catalog(self) -> LegalBasisCatalog:
+        return LegalBasisCatalog()
+
+    @provide(scope=Scope.APP)
+    def legal_basis_search(
+        self,
+        catalog: LegalBasisCatalog,
+    ) -> LegalBasisSearch:
+        return LegalBasisSearch(catalog)
+
+    @provide(scope=Scope.APP)
     def draft_pdf_renderer(
         self,
         settings: Settings,
@@ -286,6 +299,7 @@ class AppProvider(Provider):
         renderer: DraftPdfRenderer,
         legal_resolver: LegalContextResolver,
         legal_validator: LegalBasisValidator,
+        legal_search: LegalBasisSearch,
         readiness: DraftReadinessChecker,
         sanitizer: DraftRequestSanitizer,
         completer: DraftCompleter,
@@ -299,6 +313,7 @@ class AppProvider(Provider):
             renderer,
             legal_resolver,
             legal_validator,
+            legal_search,
             readiness,
             sanitizer,
             completer,
@@ -315,6 +330,7 @@ class AppProvider(Provider):
         renderer: DraftPdfRenderer,
         legal_resolver: LegalContextResolver,
         legal_validator: LegalBasisValidator,
+        legal_search: LegalBasisSearch,
         readiness: DraftReadinessChecker,
         sanitizer: DraftRequestSanitizer,
         completer: DraftCompleter,
@@ -328,6 +344,7 @@ class AppProvider(Provider):
             renderer,
             legal_resolver,
             legal_validator,
+            legal_search,
             readiness,
             sanitizer,
             completer,

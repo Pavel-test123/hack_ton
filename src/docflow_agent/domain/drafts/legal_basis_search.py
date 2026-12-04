@@ -33,7 +33,7 @@ class LegalBasisSearch:
         context: LegalContext,
         *,
         text: str,
-        limit: int = 4,
+        limit: int = 6,
     ) -> LegalContext:
         checks = list(context.references)
         existing = {self._key(act) for act in self._known_acts(context)}

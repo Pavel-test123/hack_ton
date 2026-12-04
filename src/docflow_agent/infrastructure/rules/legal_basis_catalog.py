@@ -13,6 +13,38 @@ from ...schemas.drafts.registry_match_type import RegistryMatchType
 _NON_WORD_RE = re.compile(r"[^а-яёa-z0-9]+", re.IGNORECASE)
 _WORD_RE = re.compile(r"[а-яёa-z]+", re.IGNORECASE)
 _NUMBER_SUFFIX_RE = re.compile(r"[а-яёa-z]", re.IGNORECASE)
+_GENERIC_TOKENS = frozenset(
+    {
+        "государствен",
+        "государственн",
+        "информацион",
+        "информационн",
+        "систем",
+        "обеспечен",
+        "развит",
+        "утвержден",
+        "област",
+        "областн",
+        "регион",
+        "региональн",
+        "городск",
+        "муниципальн",
+        "калининградск",
+        "местн",
+        "самоуправлен",
+        "правов",
+        "регулирован",
+        "организац",
+        "деятельност",
+        "общ",
+        "порядк",
+        "проведен",
+        "установлен",
+        "определен",
+        "предоставлен",
+        "распределен",
+    }
+)
 _SUFFIXES = (
     "иями",
     "ями",
@@ -146,7 +178,19 @@ class LegalBasisCatalog:
                 continue
             keyword_tokens = self._tokens(keyword)
             if self._contains_sequence(text_tokens, keyword_tokens):
-                score += 3.0
+                if keyword_tokens and all(
+                    token in _GENERIC_TOKENS for token in keyword_tokens
+                ):
+                    score += 1.0
+                else:
+                    score += 3.0
+        title_tokens = self._tokens(entry.title)[:5]
+        if (
+            len(title_tokens) >= 3
+            and any(token not in _GENERIC_TOKENS for token in title_tokens)
+            and self._contains_sequence(text_tokens, title_tokens)
+        ):
+            score += 6.0
         return score
 
     def _to_act(self, entry: LegalBasisCatalogEntry, score: float) -> RegistryAct:

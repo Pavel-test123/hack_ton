@@ -90,6 +90,7 @@ docker compose --env-file env/postgres.env up -d --build
 | GET | `/api/v1/documents` | Список документов с фильтрами и страницами |
 | GET | `/api/v1/documents/stats` | Сводная статистика по документам |
 | GET | `/api/v1/documents/{id}` | Карточка документа с текстом |
+| POST | `/api/v1/documents/{id}/ask` | Вопрос ИИ-агенту по документу |
 | PATCH | `/api/v1/documents/{id}/text` | Исправить текст и сбросить анализ |
 | POST | `/api/v1/documents/sync` | Запустить синхронизацию с источниками |
 | POST | `/api/v1/documents/analyze-pending` | Проанализировать документы без анализа |
@@ -337,6 +338,51 @@ POST /api/v1/documents/analyze-pending?limit=500&force=true
 - `detailed_summary`.
 
 Без LLM работает детерминированный алгоритм. С `LLM_ENABLED=true` и ключом — LLM с fallback.
+
+### Вопрос ИИ-агенту по документу
+
+На главной странице у каждой карточки есть кнопка «Спросить ИИ». Агент отвечает
+только по выбранному документу: заголовку, реквизитам и извлечённому тексту.
+Можно задавать уточняющие вопросы подряд — история диалога передаётся в LLM.
+
+```http
+POST /api/v1/documents/{document_id}/ask
+Content-Type: application/json
+```
+
+```json
+{
+  "question": "Какие сроки вступления в силу?",
+  "history": [
+    {"role": "user", "content": "О чём этот документ?"},
+    {"role": "assistant", "content": "Документ устанавливает порядок субсидий."}
+  ]
+}
+```
+
+Ответ:
+
+```json
+{
+  "document_id": "uuid",
+  "document_title": "О порядке предоставления субсидий",
+  "question": "Какие сроки вступления в силу?",
+  "answer": "Документ вступает в силу с 1 января 2027 года.",
+  "method": "llm",
+  "quotes": ["Постановление вступает в силу с 1 января 2027 года."],
+  "suggested_questions": ["Кого касаются субсидии?", "Какой объём финансирования?"]
+}
+```
+
+Правила:
+
+- агент не выдумывает факты: если ответа нет в тексте, он так и говорит;
+- цитаты в `quotes` проверяются на дословное присутствие в документе;
+- `method: "llm"` — ответила языковая модель;
+- `method: "extractive"` — LLM выключена или недоступна, ответ собран из
+  наиболее релевантных фрагментов текста;
+- история ограничена 12 сообщениями, вопрос — 1000 символами;
+- для сканов без текста агент отвечает по реквизитам и предлагает открыть PDF.
 
 ---
 
@@ -976,7 +1022,7 @@ src/docflow_agent/static/
 ├── review.html   # экран проверки PDF
 ├── review.js     # загрузка PDF и рендер отчёта
 ├── review.css    # стили экрана
-├── index.html    # список документов
+├── index.html    # список документов и ИИ-чат по документу
 ├── app.js
 ├── drafts.html   # экран генерации проектов
 ├── drafts.js
@@ -1178,6 +1224,7 @@ LLM_ENABLED=false
 LLM_BASE_URL=https://api.deepseek.com
 LLM_API_KEY=change-me
 LLM_MODEL=deepseek-flash
+QA_MAX_TEXT_CHARS=60000
 ```
 
 Для локального запуска `run_local.ps1` сам выставляет `API_TOKEN=dev-token` и параметры PostgreSQL.
@@ -1208,7 +1255,7 @@ cd C:\Users\Bunshe\Desktop\Хакатон\docflow-agent
 Ожидаемый результат текущей версии:
 
 ```text
-144 passed
+270 passed
 ruff: All checks passed
 ```
 

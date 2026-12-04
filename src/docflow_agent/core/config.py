@@ -90,6 +90,9 @@ class Settings(BaseSettings):
     summary_max_sentences: int = 5
     summary_max_chars: int = 1200
 
+    # --- Вопросы ИИ-агента о документе ---
+    qa_max_text_chars: int = 60000
+
     # --- LLM (OpenAI-совместимый API) ---
     # По умолчанию выключен: работает детерминированный алгоритм без сети.
     llm_enabled: bool = False

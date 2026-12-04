@@ -28,6 +28,11 @@ const state = {
   editing: null,
   ws: null,
   wsConnected: false,
+  aiDocumentId: null,
+  aiDocumentTitle: "",
+  aiMessages: [],
+  aiSuggestions: [],
+  aiBusy: false,
 };
 
 const els = {
@@ -61,6 +66,16 @@ const els = {
   wsConnect: document.getElementById("ws-connect"),
   wsClear: document.getElementById("ws-clear"),
   wsLog: document.getElementById("ws-log"),
+  aiPanel: document.getElementById("ai-panel"),
+  aiDocument: document.getElementById("ai-document"),
+  aiDocumentHint: document.getElementById("ai-document-hint"),
+  aiMessages: document.getElementById("ai-messages"),
+  aiSuggestions: document.getElementById("ai-suggestions"),
+  aiForm: document.getElementById("ai-form"),
+  aiInput: document.getElementById("ai-input"),
+  aiSend: document.getElementById("ai-send"),
+  aiStatus: document.getElementById("ai-status"),
+  aiReset: document.getElementById("ai-reset"),
 };
 
 function escapeHtml(value) {
@@ -104,6 +119,183 @@ function logWs(message) {
     els.wsLog.textContent = lines.slice(-80).join("\n");
   }
   els.wsLog.scrollTop = els.wsLog.scrollHeight;
+}
+
+function setAiStatus(message, isError = false) {
+  els.aiStatus.textContent = message;
+  els.aiStatus.classList.toggle("error", isError);
+}
+
+function renderAiDocumentOptions() {
+  const options = ['<option value="">— выберите документ —</option>'];
+  for (const doc of state.documents) {
+    options.push(
+      `<option value="${escapeHtml(doc.id)}" data-title="${escapeHtml(doc.title)}">` +
+        `${escapeHtml(doc.title)}</option>`
+    );
+  }
+  const selectedExists = state.documents.some(
+    (doc) => doc.id === state.aiDocumentId
+  );
+  if (state.aiDocumentId && !selectedExists) {
+    options.push(
+      `<option value="${escapeHtml(state.aiDocumentId)}" ` +
+        `data-title="${escapeHtml(state.aiDocumentTitle)}">` +
+        `${escapeHtml(state.aiDocumentTitle || "Выбранный документ")}</option>`
+    );
+  }
+  els.aiDocument.innerHTML = options.join("");
+  els.aiDocument.value = state.aiDocumentId || "";
+}
+
+function renderAiMessages() {
+  els.aiMessages.innerHTML = state.aiMessages
+    .map((message) => {
+      if (message.role === "system") {
+        return `<div class="ai-message system">${escapeHtml(message.content)}</div>`;
+      }
+      if (message.pending) {
+        return `
+          <div class="ai-message assistant pending">
+            <div class="ai-message-head"><span>ИИ-агент</span></div>
+            <div class="ai-text">Подбираю ответ по документу…</div>
+          </div>`;
+      }
+      const method =
+        message.role === "assistant" && message.method
+          ? `<span class="ai-method">${
+              message.method === "llm" ? "LLM" : "по тексту документа"
+            }</span>`
+          : "";
+      const quotes = (message.quotes || [])
+        .map((quote) => `<blockquote>${escapeHtml(quote)}</blockquote>`)
+        .join("");
+      return `
+        <div class="ai-message ${message.role}${message.error ? " error" : ""}">
+          <div class="ai-message-head">
+            <span>${message.role === "user" ? "Вы" : "ИИ-агент"}</span>
+            ${method}
+          </div>
+          <div class="ai-text">${escapeHtml(message.content).replace(
+            /\n/g,
+            "<br>"
+          )}</div>
+          ${quotes ? `<div class="ai-quotes">${quotes}</div>` : ""}
+        </div>`;
+    })
+    .join("");
+  els.aiMessages.scrollTop = els.aiMessages.scrollHeight;
+}
+
+function renderAiSuggestions() {
+  els.aiSuggestions.innerHTML = state.aiSuggestions
+    .map(
+      (question) =>
+        `<button class="ai-chip" type="button">${escapeHtml(question)}</button>`
+    )
+    .join("");
+  for (const chip of els.aiSuggestions.querySelectorAll(".ai-chip")) {
+    chip.addEventListener("click", () => askAi(chip.textContent));
+  }
+}
+
+function aiSelectDocument(documentId, title, { scroll = false } = {}) {
+  state.aiDocumentId = documentId || null;
+  state.aiDocumentTitle = documentId ? title || "" : "";
+  state.aiMessages = [];
+  state.aiSuggestions = [];
+  state.aiBusy = false;
+  els.aiSend.disabled = false;
+  setAiStatus("");
+  if (documentId) {
+    els.aiDocumentHint.textContent = "Документ выбран";
+    state.aiMessages.push({
+      role: "system",
+      content: `Документ: «${state.aiDocumentTitle}». Отвечаю только по его тексту и реквизитам.`,
+    });
+    state.aiSuggestions = [
+      "О чём этот документ?",
+      "Какие сроки вступления в силу?",
+      "Кого касается документ?",
+    ];
+  } else {
+    els.aiDocumentHint.textContent = "Документ не выбран";
+  }
+  renderAiDocumentOptions();
+  renderAiMessages();
+  renderAiSuggestions();
+  if (scroll) {
+    els.aiPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    els.aiInput.focus({ preventScroll: true });
+  }
+}
+
+async function askAi(question) {
+  const text = String(question || "").trim();
+  if (!text) return;
+  if (!state.aiDocumentId) {
+    setAiStatus("Сначала выберите документ из списка или карточки.", true);
+    return;
+  }
+  if (state.aiBusy) return;
+
+  const history = state.aiMessages
+    .filter(
+      (message) =>
+        (message.role === "user" || message.role === "assistant") &&
+        !message.pending
+    )
+    .slice(-10)
+    .map((message) => ({
+      role: message.role,
+      content: message.content.slice(0, 4000),
+    }));
+
+  state.aiBusy = true;
+  els.aiSend.disabled = true;
+  els.aiInput.value = "";
+  setAiStatus("ИИ-агент готовит ответ…");
+  state.aiMessages.push({ role: "user", content: text });
+  state.aiMessages.push({ role: "assistant", content: "", pending: true });
+  state.aiSuggestions = [];
+  renderAiMessages();
+  renderAiSuggestions();
+
+  try {
+    const answer = await api(
+      `/api/v1/documents/${state.aiDocumentId}/ask`,
+      {
+        method: "POST",
+        body: JSON.stringify({ question: text, history }),
+      }
+    );
+    const target = state.aiMessages[state.aiMessages.length - 1];
+    target.pending = false;
+    target.content = answer.answer;
+    target.method = answer.method;
+    target.quotes = answer.quotes || [];
+    state.aiSuggestions = answer.suggested_questions || [];
+    setAiStatus(
+      answer.method === "llm"
+        ? "Ответ сгенерирован LLM по тексту документа."
+        : "LLM недоступна: ответ собран из фрагментов документа."
+    );
+  } catch (error) {
+    const target = state.aiMessages[state.aiMessages.length - 1];
+    target.pending = false;
+    target.error = true;
+    target.content = `Не удалось получить ответ: ${error.message}`;
+    setAiStatus(`Ошибка: ${error.message}`, true);
+  } finally {
+    state.aiBusy = false;
+    els.aiSend.disabled = false;
+    renderAiMessages();
+    renderAiSuggestions();
+  }
+}
+
+function resetAiDialog() {
+  aiSelectDocument(state.aiDocumentId, state.aiDocumentTitle);
 }
 
 function wsUrl() {
@@ -309,6 +501,7 @@ async function load() {
     renderStats();
     renderList();
     renderPagination();
+    renderAiDocumentOptions();
   } catch (error) {
     setStatus(`Ошибка: ${error.message}`, true);
     els.list.innerHTML = '<div class="empty">Не удалось загрузить документы</div>';
@@ -408,6 +601,7 @@ function renderList() {
         doc.file_url
           ? `<a href="${escapeHtml(doc.file_url)}" target="_blank" rel="noopener">PDF</a>`
           : "",
+        `<button class="btn btn-small ask-document" type="button" data-document-id="${escapeHtml(doc.id)}" data-document-title="${escapeHtml(doc.title)}">Спросить ИИ</button>`,
         `<button class="btn btn-small edit-text" type="button" data-document-id="${escapeHtml(doc.id)}">Редактировать текст</button>`,
       ]
         .filter(Boolean)
@@ -441,6 +635,15 @@ function renderList() {
 
   for (const button of els.list.querySelectorAll(".edit-text")) {
     button.addEventListener("click", () => openTextEditor(button.dataset.documentId));
+  }
+  for (const button of els.list.querySelectorAll(".ask-document")) {
+    button.addEventListener("click", () =>
+      aiSelectDocument(
+        button.dataset.documentId,
+        button.dataset.documentTitle,
+        { scroll: true }
+      )
+    );
   }
 }
 
@@ -584,6 +787,25 @@ els.wsConnect.addEventListener("click", () => {
 els.wsClear.addEventListener("click", () => {
   els.wsLog.textContent = "";
 });
+els.aiDocument.addEventListener("change", () => {
+  const option = els.aiDocument.selectedOptions[0];
+  const documentId = els.aiDocument.value || null;
+  const title = documentId
+    ? option?.dataset.title || option?.textContent || ""
+    : "";
+  aiSelectDocument(documentId, title);
+});
+els.aiForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  askAi(els.aiInput.value);
+});
+els.aiInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    askAi(els.aiInput.value);
+  }
+});
+els.aiReset.addEventListener("click", resetAiDialog);
 
 load();
 connectWs();

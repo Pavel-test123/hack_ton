@@ -12,6 +12,7 @@ from ..core.exceptions.unauthorized import Unauthorized
 from ..core.scheduler import PeriodicSyncScheduler
 from ..domain.drafts.draft_readiness_checker import DraftReadinessChecker
 from ..domain.use_cases.analyze_document import AnalyzeDocumentUseCase
+from ..domain.use_cases.ask_documents import AskDocumentUseCase
 from ..domain.use_cases.extract_draft_example import ExtractDraftExampleUseCase
 from ..domain.use_cases.generate_draft import GenerateDraftUseCase
 from ..domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
@@ -144,6 +145,12 @@ async def get_analysis_use_case(
     container: Annotated[AsyncContainer, Depends(get_container)],
 ) -> AnalyzeDocumentUseCase:
     return await container.get(AnalyzeDocumentUseCase)
+
+
+async def get_ask_document_use_case(
+    container: Annotated[AsyncContainer, Depends(get_container)],
+) -> AskDocumentUseCase:
+    return await container.get(AskDocumentUseCase)
 
 
 async def get_review_use_case(

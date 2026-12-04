@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Query
 
 from ..api.depends import (
     get_analysis_use_case,
+    get_ask_document_use_case,
     get_current_user,
     get_repository,
     get_scheduler,
@@ -17,6 +18,7 @@ from ..core.scheduler import PeriodicSyncScheduler
 from ..domain.analysis.importance_level import ImportanceLevel
 from ..domain.analysis.importance_type import ImportanceType
 from ..domain.use_cases.analyze_document import AnalyzeDocumentUseCase
+from ..domain.use_cases.ask_documents import AskDocumentUseCase
 from ..infrastructure.postgres.repositories.document_repository import DocumentRepository
 from ..schemas.analysis import AnalysisResult
 from ..schemas.document import (
@@ -25,6 +27,8 @@ from ..schemas.document import (
     DocumentTextUpdate,
     SyncResult,
 )
+from ..schemas.document_answer import DocumentAnswer
+from ..schemas.document_question import DocumentQuestion
 
 router = APIRouter(prefix="/api/v1/documents", tags=["documents"])
 
@@ -78,6 +82,23 @@ async def analyze_pending_documents(
 ) -> AnalysisResult:
     stats = await use_case.analyze_pending(limit=limit, force=force)
     return AnalysisResult(**stats.as_dict())
+
+
+@router.post("/{document_id}/ask", response_model=DocumentAnswer)
+async def ask_document(
+    document_id: UUID,
+    request: DocumentQuestion,
+    use_case: Annotated[AskDocumentUseCase, Depends(get_ask_document_use_case)],
+    _user: Annotated[str, Depends(get_current_user)],
+) -> DocumentAnswer:
+    answer = await use_case.ask(
+        document_id=document_id,
+        question=request.question.strip(),
+        history=request.history,
+    )
+    if answer is None:
+        raise DocumentNotFound()
+    return answer
 
 
 @router.post("/{document_id}/analyze", response_model=DocumentDetail)

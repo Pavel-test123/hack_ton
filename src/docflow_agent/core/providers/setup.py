@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 from dishka import AsyncContainer, Provider, Scope, provide
 from dishka import make_async_container as make_dishka_container
 
+from ...domain.analysis.extractive_document_answerer import ExtractiveDocumentAnswerer
 from ...domain.analysis.heuristic_document_analyzer import HeuristicDocumentAnalyzer
 from ...domain.analysis.importance_classifier import ImportanceClassifier
 from ...domain.analysis.text_summarizer import TextSummarizer
@@ -38,6 +39,7 @@ from ...domain.review.requirements_checker import RequirementsChecker
 from ...domain.review.review_scorer import ReviewScorer
 from ...domain.review.structure_checker import StructureChecker
 from ...domain.use_cases.analyze_document import AnalyzeDocumentUseCase
+from ...domain.use_cases.ask_documents import AskDocumentUseCase
 from ...domain.use_cases.cleanup_expired_data import CleanupExpiredDataUseCase
 from ...domain.use_cases.detect_contradictions import DetectContradictionsUseCase
 from ...domain.use_cases.detect_external_conflicts import (
@@ -62,6 +64,7 @@ from ...infrastructure.http.client import HttpClient
 from ...infrastructure.llm.client import LLMClient
 from ...infrastructure.llm.contradiction_judge import LLMContradictionJudge
 from ...infrastructure.llm.document_analyzer import LLMDocumentAnalyzer
+from ...infrastructure.llm.document_answerer import DocumentAnswerer
 from ...infrastructure.llm.external_conflict_judge import LLMExternalConflictJudge
 from ...infrastructure.parsing.act_normalizer import ActDocumentNormalizer
 from ...infrastructure.parsing.govru import GovRuSource
@@ -156,6 +159,28 @@ class AppProvider(Provider):
         llm: LLMDocumentAnalyzer,
     ) -> AnalyzeDocumentUseCase:
         return AnalyzeDocumentUseCase(database, settings, heuristic, llm)
+
+    @provide(scope=Scope.APP)
+    def extractive_document_answerer(self) -> ExtractiveDocumentAnswerer:
+        return ExtractiveDocumentAnswerer()
+
+    @provide(scope=Scope.APP)
+    def document_answerer(
+        self,
+        client: LLMClient,
+        settings: Settings,
+    ) -> DocumentAnswerer:
+        return DocumentAnswerer(client, settings)
+
+    @provide(scope=Scope.APP)
+    def ask_document_use_case(
+        self,
+        database: Database,
+        settings: Settings,
+        llm: DocumentAnswerer,
+        fallback: ExtractiveDocumentAnswerer,
+    ) -> AskDocumentUseCase:
+        return AskDocumentUseCase(database, settings, llm, fallback)
 
     @provide(scope=Scope.APP)
     def draft_catalog(self) -> DraftTemplateCatalog:

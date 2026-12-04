@@ -25,6 +25,35 @@
   <main>
     <section id="stats" class="stats" aria-label="Статистика"></section>
 
+    <section id="ai-panel" class="ai-panel" aria-labelledby="ai-title">
+      <div class="ai-head">
+        <div>
+          <h2 id="ai-title">ИИ-агент по документу</h2>
+          <p>Выберите документ и спросите о сроках, суммах, адресатах или изменениях.</p>
+        </div>
+        <button id="ai-reset" class="btn btn-small" type="button">Новый диалог</button>
+      </div>
+      <label class="ai-document">
+        <span>Документ</span>
+        <select id="ai-document" class="select">
+          <option value="">— выберите документ —</option>
+        </select>
+        <span id="ai-document-hint" class="ai-document-hint">Документ не выбран</span>
+      </label>
+      <div id="ai-messages" class="ai-messages" aria-live="polite"></div>
+      <div id="ai-suggestions" class="ai-suggestions"></div>
+      <form id="ai-form" class="ai-form">
+        <textarea
+          id="ai-input"
+          rows="2"
+          maxlength="1000"
+          placeholder="Например: какие сроки вступления в силу?"
+        ></textarea>
+        <button id="ai-send" class="btn btn-accent" type="submit">Спросить</button>
+      </form>
+      <div id="ai-status" class="ai-status" role="status"></div>
+    </section>
+
     <section class="toolbar">
       <input id="search" class="search" type="search" placeholder="Поиск по названию, номеру, органу, сводке...">
       <select id="importance" class="select" aria-label="Важность">

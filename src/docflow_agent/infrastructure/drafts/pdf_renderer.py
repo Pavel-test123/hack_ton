@@ -5,6 +5,7 @@ from functools import partial
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+import pymupdf
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
@@ -25,6 +26,8 @@ from reportlab.platypus.doctemplate import BaseDocTemplate
 
 from ...core.config import Settings
 from ...core.exceptions.draft_render_error import DraftRenderError
+from ...domain.drafts.line_end_guard import LineEndGuard
+from ...domain.drafts.preamble_normalizer import PreambleNormalizer
 from ...schemas.drafts.draft_document import DraftDocument
 from ...schemas.drafts.draft_profile import DraftProfile
 from .template_catalog import DraftTemplateCatalog
@@ -69,6 +72,8 @@ class DraftPdfRenderer:
     def __init__(self, settings: Settings, catalog: DraftTemplateCatalog) -> None:
         self._settings = settings
         self._catalog = catalog
+        self._preamble = PreambleNormalizer()
+        self._line_end = LineEndGuard()
         self._font_name = "DraftSerif"
         self._font_bold = "DraftSerif-Bold"
         self._register_fonts()
@@ -106,6 +111,7 @@ class DraftPdfRenderer:
                 onFirstPage=page_callback,
                 onLaterPages=page_callback,
             )
+            self._check_line_endings(output_path)
         except Exception as exc:  # noqa: BLE001
             raise DraftRenderError(f"Ошибка вёрстки PDF: {exc}") from exc
 
@@ -204,13 +210,14 @@ class DraftPdfRenderer:
             ]
         )
 
-        if document.preamble:
-            story.append(self._paragraph(self._preamble_text(document), body))
+        preamble = self._preamble_text(document)
+        if preamble:
+            story.append(self._paragraph(preamble, body))
         elif document.legal_bases:
             story.append(self._paragraph(self._legal_bases_preamble(document), body))
 
         if profile.operative_formula and not self._has_operative_formula(
-            document.preamble,
+            preamble,
             profile.operative_formula,
         ):
             story.append(self._paragraph(profile.operative_formula, body))
@@ -233,8 +240,7 @@ class DraftPdfRenderer:
                         ParagraphStyle(
                             "Subclause",
                             parent=body,
-                            firstLineIndent=0,
-                            leftIndent=12.5 * mm,
+                            firstLineIndent=12.5 * mm,
                         ),
                     )
                 )
@@ -358,7 +364,7 @@ class DraftPdfRenderer:
         return f"В соответствии с {'; '.join(bases)}."
 
     def _preamble_text(self, document: DraftDocument) -> str:
-        preamble = document.preamble or ""
+        preamble = self._preamble.normalize(document.preamble) or ""
         citation = self._legal_bases_preamble(document)
         if not citation:
             return preamble
@@ -409,8 +415,33 @@ class DraftPdfRenderer:
         return preamble.rstrip().lower().endswith(formula.rstrip().lower())
 
     def _paragraph(self, text: str, style: ParagraphStyle) -> Paragraph:
-        escaped = escape(text).replace("\n", "<br/>")
+        protected = self._line_end.protect(text)
+        if self._line_end.has_forbidden_ending(protected):
+            raise DraftRenderError(
+                "Абзац заканчивается служебным словом: " + protected[-80:]
+            )
+        escaped = escape(protected).replace("\n", "<br/>")
         return Paragraph(escaped, style)
+
+    def _check_line_endings(self, path: Path) -> None:
+        lines: list[str] = []
+        document = pymupdf.open(path)
+        try:
+            for page in document:
+                for block in page.get_text("dict")["blocks"]:
+                    for line in block.get("lines", []):
+                        lines.append(
+                            "".join(span["text"] for span in line["spans"])
+                        )
+        finally:
+            document.close()
+
+        forbidden = self._line_end.forbidden_lines(lines)
+        if forbidden:
+            preview = "; ".join(line.strip() for line in forbidden[:3])
+            raise DraftRenderError(
+                "Строка заканчивается служебным словом или тире: " + preview
+            )
 
     def _draw_page_number(
         self,

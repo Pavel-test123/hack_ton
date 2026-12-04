@@ -259,3 +259,29 @@ def test_validator_applies_structured_parts() -> None:
     assert any(clause.section == "body" for clause in result.clauses)
     assert any(clause.section == "conclusion" for clause in result.clauses)
 
+
+def test_validator_removes_operative_formula_from_preamble() -> None:
+    catalog = DraftTemplateCatalog()
+    profile = catalog.get_profile(DraftType.GOVERNMENT_RESOLUTION)
+    request = DraftCreateRequest(
+        document_type=DraftType.GOVERNMENT_RESOLUTION,
+        preamble=(
+            "В соответствии с Бюджетным кодексом Российской Федерации "
+            "Правительство Калининградской области устанавливает следующее."
+        ),
+        body="1. Утвердить порядок предоставления субсидий.",
+        conclusion="Настоящее постановление вступает в силу со дня опубликования.",
+    )
+
+    result = DraftValidator().apply(
+        _template_document(),
+        profile=profile,
+        request=request,
+    )
+
+    assert result.preamble == (
+        "В соответствии с Бюджетным кодексом Российской Федерации."
+    )
+    assert "устанавливает следующее" not in (result.preamble or "").casefold()
+    assert "постановляет" not in (result.preamble or "").casefold()
+

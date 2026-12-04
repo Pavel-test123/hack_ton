@@ -14,6 +14,8 @@ from docx.shared import Cm, Length, Pt, RGBColor
 from docx.text.paragraph import Paragraph
 
 from ...core.exceptions.draft_render_error import DraftRenderError
+from ...domain.drafts.line_end_guard import LineEndGuard
+from ...domain.drafts.preamble_normalizer import PreambleNormalizer
 from ...schemas.drafts.draft_document import DraftDocument
 from ...schemas.drafts.draft_profile import DraftProfile
 from .template_catalog import DraftTemplateCatalog
@@ -34,6 +36,8 @@ class DraftDocxRenderer:
 
     def __init__(self, catalog: DraftTemplateCatalog) -> None:
         self._catalog = catalog
+        self._preamble = PreambleNormalizer()
+        self._line_end = LineEndGuard()
 
     def render(
         self,
@@ -178,7 +182,7 @@ class DraftDocxRenderer:
             )
 
         if profile.operative_formula and not self._has_operative_formula(
-            document.preamble,
+            preamble,
             profile.operative_formula,
         ):
             self._paragraph(
@@ -203,7 +207,7 @@ class DraftDocxRenderer:
                 self._paragraph(
                     doc,
                     sub_text,
-                    left_indent=Cm(1.25),
+                    first_line_indent=Cm(1.25),
                     justify=True,
                 )
 
@@ -239,11 +243,11 @@ class DraftDocxRenderer:
             table.columns[0].width = Cm(10)
             table.columns[1].width = Cm(7)
             left = table.cell(0, 0).paragraphs[0]
-            left.add_run(block.position or "")
+            left.add_run(self._protected(block.position or ""))
             right = table.cell(0, 1).paragraphs[0]
             right.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             right_text = f"____________ / {block.name}" if block.name else "____________"
-            right.add_run(right_text)
+            right.add_run(self._protected(right_text))
         executor_line = self._executor_line(document)
         if executor_line:
             self._paragraph(doc, "", space_after=12)
@@ -278,6 +282,14 @@ class DraftDocxRenderer:
                     justify=True,
                 )
 
+    def _protected(self, text: str) -> str:
+        protected = self._line_end.protect(text)
+        if self._line_end.has_forbidden_ending(protected):
+            raise DraftRenderError(
+                "Абзац заканчивается служебным словом: " + protected[-80:]
+            )
+        return protected
+
     def _paragraph(
         self,
         doc: DocxDocument,
@@ -306,7 +318,7 @@ class DraftDocxRenderer:
             paragraph.paragraph_format.space_before = Pt(space_before)
         if space_after:
             paragraph.paragraph_format.space_after = Pt(space_after)
-        run = paragraph.add_run(text)
+        run = paragraph.add_run(self._protected(text))
         run.bold = bold
         run.font.size = Pt(size)
         if color is not None:
@@ -358,7 +370,7 @@ class DraftDocxRenderer:
         return f"В соответствии с {'; '.join(bases)}."
 
     def _preamble_text(self, document: DraftDocument) -> str:
-        preamble = document.preamble or ""
+        preamble = self._preamble.normalize(document.preamble) or ""
         citation = self._legal_bases_preamble(document)
         if not citation:
             return preamble

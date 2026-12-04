@@ -9,6 +9,7 @@ from ...schemas.drafts.draft_profile import DraftProfile
 from ...schemas.drafts.missing_field import MissingField
 from ...schemas.drafts.review_flag import ReviewFlag
 from .placeholder_detector import PlaceholderDetector
+from .preamble_normalizer import PreambleNormalizer
 
 
 class DraftValidator:
@@ -17,8 +18,10 @@ class DraftValidator:
     def __init__(
         self,
         placeholder_detector: PlaceholderDetector | None = None,
+        preamble_normalizer: PreambleNormalizer | None = None,
     ) -> None:
         self._placeholders = placeholder_detector or PlaceholderDetector()
+        self._preamble = preamble_normalizer or PreambleNormalizer()
 
     def apply(
         self,
@@ -58,8 +61,8 @@ class DraftValidator:
         self._normalize_clauses(data)
         self._normalize_legal_bases(data)
         self._normalize_preamble(data)
-        if request and not data.get("preamble") and request.preamble:
-            data["preamble"] = request.preamble.strip()
+        if request and not data.get("preamble"):
+            data["preamble"] = self._preamble.normalize(request.preamble)
         self._sync_explanatory_note(data)
 
         missing = self._missing_fields(data)
@@ -135,8 +138,12 @@ class DraftValidator:
         if not isinstance(preamble, str):
             data["preamble"] = None
             return
-        cleaned = preamble.strip()
-        if len(cleaned) < 10 or self._placeholders.is_placeholder(cleaned):
+        cleaned = self._preamble.normalize(preamble)
+        if (
+            cleaned is None
+            or len(cleaned) < 10
+            or self._placeholders.is_placeholder(cleaned)
+        ):
             data["preamble"] = None
             return
         data["preamble"] = cleaned

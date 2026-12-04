@@ -21,9 +21,12 @@ from ..core.exceptions.review_not_found import ReviewNotFound
 from ..core.exceptions.unsupported_document_format import UnsupportedDocumentFormat
 from ..core.logger import get_logger
 from ..domain.use_cases.review_document import ReviewDocumentUseCase
+from ..infrastructure.llm.fix_planner import LLMFixPlanner
 from ..infrastructure.postgres.models.review import Review
 from ..infrastructure.review.review_store import ReviewStore
 from ..schemas.drafts.draft_type import DraftType
+from ..schemas.review.fix_plan import FixPlan
+from ..schemas.review.fix_request import FixRequest
 from ..schemas.review.review_approval_request import ReviewApprovalRequest
 from ..schemas.review.review_approval_status import ReviewApprovalStatus
 from ..schemas.review.review_counts import ReviewCounts
@@ -36,6 +39,10 @@ from ..schemas.review.review_status import ReviewStatus
 logger = get_logger(__name__)
 
 router = APIRouter(prefix="/api/v1/checks", tags=["checks"])
+
+
+def get_fix_planner() -> LLMFixPlanner:
+    return LLMFixPlanner()
 
 
 def _to_list_item(review: Review) -> ReviewListItem:
@@ -194,6 +201,23 @@ async def check_ws(
         )
     finally:
         await websocket.close()
+
+
+@router.post("/{review_id}/fix", response_model=FixPlan)
+async def fix_check(
+    review_id: UUID,
+    store: Annotated[ReviewStore, Depends(get_review_store)],
+    planner: Annotated[LLMFixPlanner, Depends(get_fix_planner)],
+    _user: Annotated[str, Depends(get_current_user)],
+    payload: FixRequest | None = None,
+) -> FixPlan:
+    report = await store.get(review_id)
+    if report is None:
+        raise ReviewNotFound()
+    return await planner.plan(
+        report,
+        payload.instruction if payload is not None else None,
+    )
 
 
 @router.get("/{review_id}", response_model=ReviewReport)

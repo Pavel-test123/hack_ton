@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from docflow_agent.api.checks import get_fix_planner
 from docflow_agent.api.checks import router as checks_router
 from docflow_agent.api.depends import (
     get_current_user,
@@ -16,6 +17,7 @@ from docflow_agent.core.config import Settings
 from docflow_agent.domain.use_cases.review_document import ReviewDocumentUseCase
 from docflow_agent.infrastructure.postgres.models.review import Review
 from docflow_agent.infrastructure.review.review_store import ReviewStore
+from docflow_agent.schemas.review.fix_plan import FixPlan
 from docflow_agent.schemas.review.review_progress_event import ReviewProgressEvent
 from docflow_agent.schemas.review.review_report import ReviewReport
 from docflow_agent.schemas.review.review_status import ReviewStatus
@@ -123,6 +125,15 @@ class _FakeStore:
         return review
 
 
+class _FakeFixPlanner:
+    async def plan(self, report: ReviewReport, instruction: str | None = None):
+        return FixPlan(
+            review_id=report.review_id,
+            summary=f"Правки для {report.review_id}",
+            items=[],
+        )
+
+
 class _FakeContainer:
     def __init__(self, use_case, store: _FakeStore, settings: Settings) -> None:
         self._use_case = use_case
@@ -153,6 +164,7 @@ def _client() -> tuple[TestClient, _FakeStore]:
     app.dependency_overrides[get_review_store] = lambda: store
     app.dependency_overrides[get_current_user] = lambda: "test-user"
     app.dependency_overrides[get_settings_dep] = lambda: settings
+    app.dependency_overrides[get_fix_planner] = lambda: _FakeFixPlanner()
     return TestClient(app), store
 
 
@@ -208,6 +220,24 @@ def test_websocket_streams_progress_and_report() -> None:
     assert final["stage"] == "done"
     assert final["percent"] == 100
     assert final["report"]["status"] == "ready_for_review"
+
+
+def test_fix_endpoint_returns_plan() -> None:
+    client, _store = _client()
+    created = client.post(
+        "/api/v1/checks",
+        files={"file": ("act.pdf", b"%PDF-1.4 test", "application/pdf")},
+        headers={"X-API-Token": "dev-token"},
+    ).json()
+
+    response = client.post(
+        f"/api/v1/checks/{created['review_id']}/fix",
+        json={"instruction": "Сделай формулировки короче"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["review_id"] == created["review_id"]
+    assert response.json()["summary"].startswith("Правки для")
 
 
 def test_lists_saved_checks_and_filters_by_status() -> None:

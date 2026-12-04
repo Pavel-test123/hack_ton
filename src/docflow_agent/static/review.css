@@ -201,6 +201,47 @@
 .recommendations .priority { font-size: 11px; color: var(--muted); }
 .recommendations .recommendation-rationale { margin: 4px 0 0; font-size: 12px; }
 
+.fix-block {
+  margin: 10px 0 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+#fix-instruction {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+}
+.fix-actions { display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.fix-plan { display: grid; gap: 10px; margin-top: 12px; }
+.fix-item {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--panel);
+}
+.fix-item.legal { border-left: 4px solid var(--major); }
+.fix-head { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 14px; }
+.fix-before, .fix-after { margin-top: 8px; font-size: 13px; }
+.fix-before span, .fix-after span { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+.fix-before blockquote, .fix-after blockquote {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.16);
+}
+.fix-after blockquote { border-color: var(--info); }
+.fix-item p { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
+
 .coverage { display: grid; gap: 10px; font-size: 13px; }
 .coverage .checks { display: flex; flex-wrap: wrap; gap: 6px; }
 .coverage .check {

@@ -23,6 +23,10 @@ from .external_conflict_verdict_status import ExternalConflictVerdictStatus
 from .finding_evidence import FindingEvidence
 from .finding_severity import FindingSeverity
 from .finding_status import FindingStatus
+from .fix_item import FixItem
+from .fix_plan import FixPlan
+from .fix_plan_batch import FixPlanBatch
+from .fix_request import FixRequest
 from .norm_corpus_document import NormCorpusDocument
 from .norm_match import NormMatch
 from .norm_record import NormRecord
@@ -88,6 +92,10 @@ __all__ = [
     "FindingEvidence",
     "FindingSeverity",
     "FindingStatus",
+    "FixItem",
+    "FixPlan",
+    "FixPlanBatch",
+    "FixRequest",
     "NormCorpusDocument",
     "NormMatch",
     "NormRecord",

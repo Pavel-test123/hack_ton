@@ -443,6 +443,7 @@ function renderReport() {
   renderReferences();
   renderFindings();
   renderRecommendations();
+  ensureFixBlock();
   renderCoverage();
   els.download.hidden = false;
 }
@@ -661,6 +662,81 @@ function renderRecommendations() {
           ${item.rationale ? `<p class="recommendation-rationale muted">${escapeHtml(item.rationale)}</p>` : ""}
         </li>`;
     })
+    .join("");
+}
+
+function ensureFixBlock() {
+  let block = document.getElementById("fix-block");
+  if (block) return block;
+  block = document.createElement("div");
+  block.id = "fix-block";
+  block.className = "fix-block";
+  block.innerHTML = `
+    <textarea id="fix-instruction" rows="2"
+      placeholder="Что исправить? Например: сделай формулировки короче и официальнее"></textarea>
+    <div class="fix-actions">
+      <button id="fix-btn" class="btn btn-accent" type="button">Исправить с ИИ</button>
+      <span id="fix-status" class="muted"></span>
+    </div>
+    <div id="fix-plan" class="fix-plan"></div>`;
+  els.recommendationsPanel.insertBefore(block, els.recommendations);
+  document.getElementById("fix-btn").addEventListener("click", requestFix);
+  return block;
+}
+
+async function requestFix() {
+  if (!state.report) return;
+  const button = document.getElementById("fix-btn");
+  const status = document.getElementById("fix-status");
+  const plan = document.getElementById("fix-plan");
+  const instruction = document.getElementById("fix-instruction")?.value.trim();
+  button.disabled = true;
+  status.textContent = "Готовлю правки...";
+  plan.innerHTML = "";
+  try {
+    const response = await fetch(
+      `/api/v1/checks/${state.report.review_id}/fix`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Token": state.token,
+        },
+        body: JSON.stringify({ instruction: instruction || null }),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(await readErrorMessage(response));
+    }
+    const data = await response.json();
+    status.textContent = data.summary || "";
+    plan.innerHTML = renderFixPlan(data);
+  } catch (error) {
+    status.textContent = `Ошибка: ${error.message}`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function renderFixPlan(plan) {
+  const items = plan.items || [];
+  if (!items.length) {
+    return '<div class="empty">Правок не предложено</div>';
+  }
+  return items
+    .map(
+      (item) => `
+        <article class="fix-item ${item.requires_legal_review ? "legal" : ""}">
+          <div class="fix-head">
+            <strong>${escapeHtml(item.title)}</strong>
+            ${item.target ? `<span class="muted"> · ${escapeHtml(item.target)}</span>` : ""}
+          </div>
+          ${item.original ? `<div class="fix-before"><span>Было</span><blockquote>${escapeHtml(item.original)}</blockquote></div>` : ""}
+          ${item.suggested ? `<div class="fix-after"><span>Предлагается</span><blockquote>${escapeHtml(item.suggested)}</blockquote></div>` : '<div class="muted">Нужна ручная правка</div>'}
+          ${item.explanation ? `<p>${escapeHtml(item.explanation)}</p>` : ""}
+          ${item.requires_legal_review ? '<span class="badge major">нужна проверка юриста</span>' : ""}
+        </article>`,
+    )
     .join("");
 }
 

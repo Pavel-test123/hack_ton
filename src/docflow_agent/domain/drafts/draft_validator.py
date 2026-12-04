@@ -44,6 +44,8 @@ class DraftValidator:
         data["registration_number"] = (
             request_number or document.registration_number
         )
+        request_validity = request.validity_term if request else None
+        data["validity_term"] = request_validity or document.validity_term
 
         if request and request.title:
             self._set_title_from_request(data, request.title)
@@ -51,9 +53,17 @@ class DraftValidator:
 
         if request:
             self._apply_request_fields(data, request)
+            self._apply_structured_fallback(data, request)
         self._normalize_clauses(data)
         self._normalize_legal_bases(data)
         self._normalize_preamble(data)
+        if (
+            request
+            and request.structured
+            and not data.get("preamble")
+            and request.preamble
+        ):
+            data["preamble"] = request.preamble.strip()
         self._sync_explanatory_note(data)
 
         missing = self._missing_fields(data)
@@ -90,6 +100,30 @@ class DraftValidator:
             signature["position"] = request.signer_position.strip()
         if self._is_valid_name(request.signer_name):
             signature["name"] = request.signer_name.strip()
+
+    def _apply_structured_fallback(
+        self,
+        data: dict[str, Any],
+        request: DraftCreateRequest,
+    ) -> None:
+        if not request.structured:
+            return
+        clauses = data.setdefault("clauses", [])
+        body = (request.body or "").strip()
+        meaningful = [
+            clause
+            for clause in clauses
+            if isinstance(clause, dict)
+            and len((clause.get("text") or "").strip()) >= 20
+        ]
+        if body and not meaningful:
+            clauses.append({"section": "body", "text": body})
+        conclusion = (request.conclusion or "").strip()
+        if conclusion and not any(
+            isinstance(clause, dict) and clause.get("section") == "conclusion"
+            for clause in clauses
+        ):
+            clauses.append({"section": "conclusion", "text": conclusion})
 
     def _normalize_title(self, data: dict[str, Any]) -> None:
         title = data.get("title")

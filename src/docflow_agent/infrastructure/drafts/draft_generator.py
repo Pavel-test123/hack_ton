@@ -63,6 +63,7 @@ class DraftGenerator:
             document_date=request.document_date,
             registration_number=request.registration_number,
             place=request.place,
+            validity_term=request.validity_term,
         )
         return await self._validate_or_repair(
             payload,
@@ -72,6 +73,7 @@ class DraftGenerator:
             document_date=request.document_date,
             registration_number=request.registration_number,
             place=request.place,
+            validity_term=request.validity_term,
         )
 
     async def revise(
@@ -105,6 +107,7 @@ class DraftGenerator:
             document_date=document.document_date,
             registration_number=document.registration_number,
             place=document.place,
+            validity_term=document.validity_term,
         )
         return await self._validate_or_repair(
             payload,
@@ -114,6 +117,7 @@ class DraftGenerator:
             document_date=document.document_date,
             registration_number=document.registration_number,
             place=document.place,
+            validity_term=document.validity_term,
         )
 
     async def _validate_or_repair(
@@ -126,6 +130,7 @@ class DraftGenerator:
         document_date: str | None = None,
         registration_number: str | None = None,
         place: str | None = None,
+        validity_term: str | None = None,
     ) -> DraftDocument:
         try:
             return DraftDocument.model_validate(payload)
@@ -155,6 +160,7 @@ class DraftGenerator:
                 document_date=document_date,
                 registration_number=registration_number,
                 place=place,
+                validity_term=validity_term,
             )
             try:
                 return DraftDocument.model_validate(repaired_payload)
@@ -179,6 +185,7 @@ class DraftGenerator:
         document_date: str | None = None,
         registration_number: str | None = None,
         place: str | None = None,
+        validity_term: str | None = None,
     ) -> dict[str, Any]:
         payload = dict(raw)
         payload["schema_version"] = "0.1.0"
@@ -188,6 +195,7 @@ class DraftGenerator:
         payload["place"] = place or "Калининград"
         payload["document_date"] = document_date
         payload["registration_number"] = registration_number
+        payload["validity_term"] = validity_term
         year = draft_year or payload.get("draft_year")
         payload["draft_year"] = year if isinstance(year, int) else date.today().year
 

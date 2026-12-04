@@ -31,6 +31,7 @@ class DraftDocument(BaseModel):
     registration_number: str | None = None
     title: str | None = None
     preamble: str | None = None
+    validity_term: str | None = None
     legal_bases: list[LegalBase] = Field(default_factory=list)
     clauses: list[Clause] = Field(default_factory=list)
     attachments: list[Attachment] = Field(default_factory=list)

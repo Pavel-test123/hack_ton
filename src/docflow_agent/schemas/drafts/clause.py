@@ -11,6 +11,7 @@ class Clause(BaseModel):
     id: str = ""
     number: int | str = 0
     kind: str = "other"
+    section: str = "body"
     text: str | None = None
     executor: str | None = None
     deadline: str | None = None

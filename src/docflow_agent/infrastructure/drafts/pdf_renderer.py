@@ -215,7 +215,12 @@ class DraftPdfRenderer:
         ):
             story.append(self._paragraph(profile.operative_formula, body))
 
+        current_section: str | None = None
         for clause in document.clauses:
+            section = clause.section or "body"
+            if current_section is not None and section != current_section:
+                story.append(Spacer(1, 3 * mm))
+            current_section = section
             text = f"{clause.number}. {clause.text or ''}".strip()
             story.append(self._paragraph(text, body))
             for subclause in clause.subclauses:

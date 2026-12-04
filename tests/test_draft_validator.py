@@ -213,3 +213,34 @@ def test_validator_preserves_document_metadata_without_request() -> None:
     assert result.registration_number == "123-п"
     assert result.place == "Калининград"
 
+
+def test_validator_applies_structured_parts() -> None:
+    catalog = DraftTemplateCatalog()
+    profile = catalog.get_profile(DraftType.GOVERNMENT_RESOLUTION)
+    document = _template_document()
+    request = DraftCreateRequest(
+        document_type=DraftType.GOVERNMENT_RESOLUTION,
+        prompt="О регулировании выгула домашних собак",
+        structured=True,
+        preamble=(
+            "В целях обеспечения безопасности граждан и охраны "
+            "общественного порядка"
+        ),
+        body=(
+            "1. Установить требования к выгулу домашних собак "
+            "на общественных территориях."
+        ),
+        conclusion=(
+            "Контроль за исполнением возложить на заместителя "
+            "Председателя Правительства Калининградской области."
+        ),
+        validity_term="до 31.12.2027",
+    )
+
+    result = DraftValidator().apply(document, profile=profile, request=request)
+
+    assert result.preamble == request.preamble
+    assert result.validity_term == "до 31.12.2027"
+    assert any(clause.section == "body" for clause in result.clauses)
+    assert any(clause.section == "conclusion" for clause in result.clauses)
+

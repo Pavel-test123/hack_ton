@@ -89,7 +89,7 @@ class ReviseDraftUseCase:
                 25,
                 "Поиск правового обоснования",
             )
-            legal_context = self._legal_search.enrich(
+            legal_context = await self._legal_search.enrich(
                 legal_context,
                 text=self._legal_search_text(current, instruction, answers),
             )
@@ -147,6 +147,8 @@ class ReviseDraftUseCase:
     ) -> str:
         parts = [
             document.title,
+            document.preamble,
+            document.validity_term,
             instruction,
             *(clause.text or "" for clause in document.clauses),
             *(base.title or "" for base in document.legal_bases),

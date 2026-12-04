@@ -22,6 +22,10 @@ const els = {
   place: document.getElementById("place"),
   deadline: document.getElementById("deadline"),
   prompt: document.getElementById("prompt"),
+  preamble: document.getElementById("preamble"),
+  body: document.getElementById("body"),
+  conclusion: document.getElementById("conclusion"),
+  validityTerm: document.getElementById("validity-term"),
   improveBtn: document.getElementById("improve-btn"),
   improveStatus: document.getElementById("improve-status"),
   exampleFile: document.getElementById("example-file"),
@@ -286,7 +290,13 @@ function buildCreatePayload() {
   const payload = {
     document_type: els.documentType.value,
     prompt: els.prompt.value.trim(),
+    structured: true,
+    preamble: els.preamble.value.trim(),
+    body: els.body.value.trim(),
+    conclusion: els.conclusion.value.trim(),
   };
+  const validity = els.validityTerm.value.trim();
+  if (validity) payload.validity_term = validity;
   const year = Number(els.draftYear.value);
   if (year) payload.draft_year = year;
 
@@ -379,7 +389,18 @@ async function createDraft(event) {
   event.preventDefault();
   if (state.busy) return;
   if (els.prompt.value.trim().length < 10) {
-    setStatus("Опиши документ подробнее — минимум 10 символов.", "error");
+    setStatus("Опиши предмет документа подробнее — минимум 10 символов.", "error");
+    return;
+  }
+  if (
+    els.preamble.value.trim().length < 10 ||
+    els.body.value.trim().length < 10 ||
+    els.conclusion.value.trim().length < 10
+  ) {
+    setStatus(
+      "Заполни преамбулу, суть и заключение — это обязательные части документа.",
+      "error"
+    );
     return;
   }
 

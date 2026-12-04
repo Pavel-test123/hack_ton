@@ -89,6 +89,39 @@ class LegalBasisCatalog:
             for score, entry in scored[:limit]
         ]
 
+    def find(
+        self,
+        *,
+        number: str | None = None,
+        date: str | None = None,
+        title: str | None = None,
+    ) -> RegistryAct | None:
+        number_normalized = (
+            self._normalize_number(number) if number else ""
+        )
+        if number_normalized:
+            for entry in self._document.acts:
+                if self._normalize_number(entry.number) != number_normalized:
+                    continue
+                if date and self._normalize_date(entry.date) != self._normalize_date(
+                    date
+                ):
+                    continue
+                return self._to_act(entry, 10.0)
+        if title:
+            title_normalized = self._normalize(title)
+            if len(title_normalized) >= 12:
+                for entry in self._document.acts:
+                    entry_normalized = self._normalize(entry.title)
+                    if len(entry_normalized) < 12:
+                        continue
+                    if (
+                        title_normalized in entry_normalized
+                        or entry_normalized in title_normalized
+                    ):
+                        return self._to_act(entry, 6.0)
+        return None
+
     def _score(
         self,
         entry: LegalBasisCatalogEntry,
@@ -145,6 +178,14 @@ class LegalBasisCatalog:
         text = text.replace("–", "-").replace("—", "-")
         return re.sub(r"\s+", "", text)
 
+    def _normalize_date(self, value: str) -> str:
+        text = value.strip()
+        match = re.fullmatch(r"(\d{2})\.(\d{2})\.(\d{4})", text)
+        if match:
+            day, month, year = match.groups()
+            return f"{year}-{month}-{day}"
+        return text
+
     def _tokens(self, value: str) -> list[str]:
         text = value.casefold().replace("ё", "е")
         return [self._stem(word) for word in _WORD_RE.findall(text)]
@@ -170,4 +211,5 @@ class LegalBasisCatalog:
         for index in range(len(text_tokens) - size + 1):
             if text_tokens[index : index + size] == keyword_tokens:
                 return True
-        return False
+        text_set = set(text_tokens)
+        return all(token in text_set for token in keyword_tokens)

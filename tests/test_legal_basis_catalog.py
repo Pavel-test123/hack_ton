@@ -48,3 +48,16 @@ def test_catalog_ignores_nonsense() -> None:
     catalog = LegalBasisCatalog()
 
     assert catalog.search("придумай сам") == []
+
+
+def test_catalog_finds_animal_walking_laws() -> None:
+    catalog = LegalBasisCatalog()
+
+    acts = catalog.search(
+        "О регулировании выгула домашних собак на территориях парков "
+        "и иных общественных территориях Калининградской области"
+    )
+
+    numbers = [act.number for act in acts]
+    assert "498-ФЗ" in numbers
+    assert "184" in numbers

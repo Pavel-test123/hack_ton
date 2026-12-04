@@ -83,7 +83,7 @@ class GenerateDraftUseCase:
                 25,
                 "Поиск правового обоснования",
             )
-            legal_context = self._legal_search.enrich(
+            legal_context = await self._legal_search.enrich(
                 legal_context,
                 text=self._legal_search_text(request, answers),
             )
@@ -142,6 +142,10 @@ class GenerateDraftUseCase:
         parts = [
             request.prompt,
             request.title,
+            request.preamble,
+            request.body,
+            request.conclusion,
+            request.validity_term,
             request.legal_bases,
         ]
         if answers:

@@ -166,14 +166,50 @@ class DraftCompleter:
                 self._clause(
                     len(clauses) + 1,
                     self._effective_clause(nouns),
+                    section="conclusion",
                 )
             )
             changed = True
+
+        validity = str(data.get("validity_term") or "").strip()
+        lower_text = " ".join(
+            str(clause.get("text") or "").casefold() for clause in clauses
+        )
+        validity_present = (
+            "действует" in lower_text
+            or "продлен" in lower_text
+            or "срок действия" in lower_text
+            or (validity and validity.casefold() in lower_text)
+        )
+        if validity and not validity_present:
+            clauses.append(
+                self._clause(
+                    len(clauses) + 1,
+                    self._validity_clause(nouns, validity),
+                    section="conclusion",
+                )
+            )
+            changed = True
+
+        lower_text = " ".join(
+            str(clause.get("text") or "").casefold() for clause in clauses
+        )
+        if "опубликован" not in lower_text:
+            clauses.append(
+                self._clause(
+                    len(clauses) + 1,
+                    self._publication_clause(nouns),
+                    section="conclusion",
+                )
+            )
+            changed = True
+
         if "контроль" not in lower_text:
             clauses.append(
                 self._clause(
                     len(clauses) + 1,
                     self._control_clause(nouns),
+                    section="conclusion",
                 )
             )
             changed = True
@@ -182,6 +218,7 @@ class DraftCompleter:
             clause["number"] = index
             clause.setdefault("id", f"clause-{index}")
             clause.setdefault("kind", "other")
+            clause.setdefault("section", "body")
             clause.setdefault("subclauses", [])
         data["clauses"] = clauses
         return changed
@@ -230,11 +267,50 @@ class DraftCompleter:
             "области, ответственного за его реализацию."
         )
 
-    def _clause(self, number: int, text: str) -> dict[str, Any]:
+    def _validity_clause(
+        self,
+        nouns: dict[str, str | bool],
+        validity: str,
+    ) -> str:
+        nominative = str(nouns["nominative"])
+        genitive = str(nouns["genitive"])
+        term = validity.strip()
+        lowered = term.casefold()
+        if lowered.startswith("продл"):
+            for prefix in (
+                "продлевает действие",
+                "продлить действие",
+                "продлевает",
+                "продлить",
+                "продлено",
+                "продлена",
+            ):
+                if lowered.startswith(prefix):
+                    term = term[len(prefix):].strip()
+                    break
+            if term and not term.casefold().startswith("до "):
+                term = f"до {term}"
+            return f"Действие настоящего {genitive} продлено {term}."
+        if not lowered.startswith("до "):
+            term = f"до {term}"
+        return f"Настоящее {nominative} действует {term}."
+
+    def _publication_clause(self, nouns: dict[str, str | bool]) -> str:
+        nominative = str(nouns["nominative"])
+        return f"Настоящее {nominative} подлежит официальному опубликованию."
+
+    def _clause(
+        self,
+        number: int,
+        text: str,
+        *,
+        section: str = "body",
+    ) -> dict[str, Any]:
         return {
             "id": f"clause-{number}",
             "number": number,
             "kind": "other",
+            "section": section,
             "text": text,
             "subclauses": [],
         }

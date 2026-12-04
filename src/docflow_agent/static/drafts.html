@@ -61,12 +61,39 @@
 
         <div class="field">
           <div class="field-head">
-            <label for="prompt">Что должно быть в документе <span class="req">*</span></label>
+            <label for="prompt">Предмет документа (кратко) <span class="req">*</span></label>
             <button id="improve-btn" class="btn btn-small" type="button">Улучшить запрос</button>
           </div>
-          <textarea id="prompt" rows="5" required
-            placeholder="Опиши суть поручения: что утвердить, кого касается, какие сроки, суммы и ограничения известны."></textarea>
+          <textarea id="prompt" rows="3" required
+            placeholder="О регулировании выгула домашних собак на общественных территориях Калининградской области."></textarea>
           <small id="improve-status" class="hint"></small>
+        </div>
+
+        <div class="field">
+          <label for="preamble">Преамбула и правовое основание <span class="req">*</span></label>
+          <textarea id="preamble" rows="3" required
+            placeholder="В целях обеспечения безопасности граждан и в соответствии с ..."></textarea>
+          <small class="hint">
+            Можно написать общую формулировку — ИИ-контур проверит и дополнит её
+            конкретными законами.
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="body">Суть документа (пункты) <span class="req">*</span></label>
+          <textarea id="body" rows="7" required
+            placeholder="1. Установить, что ...&#10;2. Установить, что владельцы обязаны ...&#10;2.1. ..."></textarea>
+        </div>
+
+        <div class="field">
+          <label for="conclusion">Заключение <span class="req">*</span></label>
+          <textarea id="conclusion" rows="4" required
+            placeholder="Вступает в силу со дня официального опубликования; контроль возложить на ...; продлить действие до ..."></textarea>
+        </div>
+
+        <div class="field">
+          <label for="validity-term">Срок действия / продление</label>
+          <input id="validity-term" type="text" placeholder="до 31.12.2027">
         </div>
 
         <div class="field">

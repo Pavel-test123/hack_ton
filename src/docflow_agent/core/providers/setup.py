@@ -67,6 +67,7 @@ from ...infrastructure.llm.contradiction_judge import LLMContradictionJudge
 from ...infrastructure.llm.document_analyzer import LLMDocumentAnalyzer
 from ...infrastructure.llm.document_answerer import DocumentAnswerer
 from ...infrastructure.llm.external_conflict_judge import LLMExternalConflictJudge
+from ...infrastructure.llm.legal_basis_searcher import LLMLegalBasisSearcher
 from ...infrastructure.parsing.act_normalizer import ActDocumentNormalizer
 from ...infrastructure.parsing.govru import GovRuSource
 from ...infrastructure.parsing.pdf_act_loader import PdfActLoader
@@ -258,11 +259,21 @@ class AppProvider(Provider):
         return LegalBasisCatalog()
 
     @provide(scope=Scope.APP)
+    def legal_basis_searcher(
+        self,
+        client: LLMClient,
+        settings: Settings,
+    ) -> LLMLegalBasisSearcher:
+        return LLMLegalBasisSearcher(client, settings)
+
+    @provide(scope=Scope.APP)
     def legal_basis_search(
         self,
         catalog: LegalBasisCatalog,
+        searcher: LLMLegalBasisSearcher,
+        registry: LegalRegistry,
     ) -> LegalBasisSearch:
-        return LegalBasisSearch(catalog)
+        return LegalBasisSearch(catalog, searcher, registry)
 
     @provide(scope=Scope.APP)
     def draft_pdf_renderer(

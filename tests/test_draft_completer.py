@@ -102,3 +102,62 @@ def test_completer_builds_main_clause_from_title() -> None:
     result = DraftCompleter().apply(document, profile=profile)
 
     assert result.clauses[0].text == "Утвердить порядок предоставления субсидий."
+
+
+def test_completer_adds_validity_and_publication_clauses() -> None:
+    catalog = DraftTemplateCatalog()
+    profile = catalog.get_profile(DraftType.GOVERNMENT_ORDER)
+    template = catalog.get_template(DraftType.GOVERNMENT_ORDER)
+    template.update(
+        {
+            "title": "О мерах по реализации отдельных положений",
+            "validity_term": "до 31.12.2027",
+            "clauses": [
+                {
+                    "id": "clause-1",
+                    "number": 1,
+                    "text": "Утвердить план мероприятий по реализации.",
+                }
+            ],
+        }
+    )
+    document = DraftDocument.model_validate(template)
+
+    result = DraftCompleter().apply(document, profile=profile)
+
+    texts = " ".join(clause.text or "" for clause in result.clauses)
+    assert "действует до 31.12.2027" in texts
+    assert "подлежит официальному опубликованию" in texts
+    assert any(clause.section == "conclusion" for clause in result.clauses)
+
+
+def test_completer_does_not_duplicate_existing_validity_clause() -> None:
+    catalog = DraftTemplateCatalog()
+    profile = catalog.get_profile(DraftType.GOVERNMENT_RESOLUTION)
+    template = catalog.get_template(DraftType.GOVERNMENT_RESOLUTION)
+    template.update(
+        {
+            "title": "О регулировании выгула домашних собак",
+            "validity_term": "до 31.12.2027",
+            "clauses": [
+                {
+                    "id": "clause-1",
+                    "number": 1,
+                    "text": (
+                        "Установить срок действия настоящего постановления "
+                        "до 31.12.2027."
+                    ),
+                }
+            ],
+        }
+    )
+    document = DraftDocument.model_validate(template)
+
+    result = DraftCompleter().apply(document, profile=profile)
+
+    validity_clauses = [
+        clause
+        for clause in result.clauses
+        if "31.12.2027" in (clause.text or "")
+    ]
+    assert len(validity_clauses) == 1

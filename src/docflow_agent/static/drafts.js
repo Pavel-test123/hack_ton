@@ -21,19 +21,13 @@ const els = {
   registrationNumber: document.getElementById("registration-number"),
   place: document.getElementById("place"),
   deadline: document.getElementById("deadline"),
-  prompt: document.getElementById("prompt"),
   preamble: document.getElementById("preamble"),
   body: document.getElementById("body"),
   conclusion: document.getElementById("conclusion"),
-  validityTerm: document.getElementById("validity-term"),
-  improveBtn: document.getElementById("improve-btn"),
-  improveStatus: document.getElementById("improve-status"),
   exampleFile: document.getElementById("example-file"),
   exampleHint: document.getElementById("example-hint"),
   exampleClear: document.getElementById("example-clear"),
   title: document.getElementById("title"),
-  legalBases: document.getElementById("legal-bases"),
-  extraRequirements: document.getElementById("extra-requirements"),
   executorName: document.getElementById("executor-name"),
   executorPhone: document.getElementById("executor-phone"),
   executorDepartment: document.getElementById("executor-department"),
@@ -106,7 +100,6 @@ function syncButtons() {
   els.jsonBtn.disabled = state.busy || !state.draft;
   els.answersBtn.disabled = state.busy || !hasMissing();
   els.reviseBtn.disabled = state.busy || !state.draft;
-  els.improveBtn.disabled = state.busy || !els.prompt.value.trim();
   els.exampleFile.disabled = state.busy;
   els.pressGenerate.disabled = state.busy || !state.draft;
   els.pressCopy.disabled =
@@ -289,14 +282,10 @@ function optionalValue(input) {
 function buildCreatePayload() {
   const payload = {
     document_type: els.documentType.value,
-    prompt: els.prompt.value.trim(),
-    structured: true,
     preamble: els.preamble.value.trim(),
     body: els.body.value.trim(),
     conclusion: els.conclusion.value.trim(),
   };
-  const validity = els.validityTerm.value.trim();
-  if (validity) payload.validity_term = validity;
   const year = Number(els.draftYear.value);
   if (year) payload.draft_year = year;
 
@@ -306,8 +295,6 @@ function buildCreatePayload() {
     place: els.place,
     deadline: els.deadline,
     title: els.title,
-    legal_bases: els.legalBases,
-    extra_requirements: els.extraRequirements,
     executor_name: els.executorName,
     executor_phone: els.executorPhone,
     executor_department: els.executorDepartment,
@@ -358,40 +345,9 @@ function clearExample() {
   els.exampleClear.hidden = true;
 }
 
-async function improvePrompt() {
-  const prompt = els.prompt.value.trim();
-  if (prompt.length < 10) {
-    els.improveStatus.textContent = "Сначала опишите документ подробнее.";
-    return;
-  }
-  els.improveBtn.disabled = true;
-  els.improveStatus.textContent = "Улучшаю запрос через LLM...";
-  try {
-    const result = await api("/api/v1/drafts/improve-prompt", {
-      method: "POST",
-      body: JSON.stringify({
-        document_type: els.documentType.value,
-        prompt,
-      }),
-    });
-    els.prompt.value = result.prompt;
-    els.improveStatus.textContent =
-      "Запрос улучшен. Проверьте формулировки перед генерацией.";
-    setStatus("Запрос улучшен.", "ok");
-  } catch (error) {
-    els.improveStatus.textContent = `Ошибка: ${error.message}`;
-  } finally {
-    els.improveBtn.disabled = false;
-  }
-}
-
 async function createDraft(event) {
   event.preventDefault();
   if (state.busy) return;
-  if (els.prompt.value.trim().length < 10) {
-    setStatus("Опиши предмет документа подробнее — минимум 10 символов.", "error");
-    return;
-  }
   if (
     els.preamble.value.trim().length < 10 ||
     els.body.value.trim().length < 10 ||
@@ -946,8 +902,6 @@ els.answersBtn.addEventListener("click", sendAnswers);
 els.reviseBtn.addEventListener("click", reviseDraft);
 els.pdfBtn.addEventListener("click", downloadPdf);
 els.jsonBtn.addEventListener("click", downloadJson);
-els.improveBtn.addEventListener("click", improvePrompt);
-els.prompt.addEventListener("input", syncButtons);
 els.exampleFile.addEventListener("change", uploadExample);
 els.exampleClear.addEventListener("click", clearExample);
 els.pressGenerate.addEventListener("click", generatePressRelease);

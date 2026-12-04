@@ -33,9 +33,11 @@ from ...domain.review.norm_retriever import NormRetriever
 from ...domain.review.parse_quality_assessor import ParseQualityAssessor
 from ...domain.review.parse_quality_gate import ParseQualityGate
 from ...domain.review.recommendation_builder import RecommendationBuilder
+from ...domain.review.reference_batch_builder import ReferenceBatchBuilder
 from ...domain.review.reference_checker import ReferenceChecker
 from ...domain.review.reference_extractor import ReferenceExtractor
 from ...domain.review.reference_info_builder import ReferenceInfoBuilder
+from ...domain.review.reference_merger import ReferenceMerger
 from ...domain.review.requirements_checker import RequirementsChecker
 from ...domain.review.review_scorer import ReviewScorer
 from ...domain.review.structure_checker import StructureChecker
@@ -49,9 +51,9 @@ from ...domain.use_cases.detect_external_conflicts import (
 from ...domain.use_cases.extract_draft_example import ExtractDraftExampleUseCase
 from ...domain.use_cases.generate_draft import GenerateDraftUseCase
 from ...domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
-from ...domain.use_cases.improve_draft_prompt import ImproveDraftPromptUseCase
 from ...domain.use_cases.ingest_document import IngestDocumentUseCase
 from ...domain.use_cases.review_document import ReviewDocumentUseCase
+from ...domain.use_cases.review_references import ReviewReferencesUseCase
 from ...domain.use_cases.revise_draft import ReviseDraftUseCase
 from ...infrastructure.drafts.draft_generator import DraftGenerator
 from ...infrastructure.drafts.legal_reference_extractor import (
@@ -68,10 +70,13 @@ from ...infrastructure.llm.document_analyzer import LLMDocumentAnalyzer
 from ...infrastructure.llm.document_answerer import DocumentAnswerer
 from ...infrastructure.llm.external_conflict_judge import LLMExternalConflictJudge
 from ...infrastructure.llm.legal_basis_searcher import LLMLegalBasisSearcher
+from ...infrastructure.llm.recommendation_writer import LLMRecommendationWriter
+from ...infrastructure.llm.reference_enricher import LLMReferenceEnricher
 from ...infrastructure.parsing.act_normalizer import ActDocumentNormalizer
 from ...infrastructure.parsing.govru import GovRuSource
 from ...infrastructure.parsing.pdf_act_loader import PdfActLoader
 from ...infrastructure.parsing.pravo import PravoSource
+from ...infrastructure.parsing.publication_resolver import PublicationActResolver
 from ...infrastructure.postgres.database import Database
 from ...infrastructure.review.review_store import ReviewStore
 from ...infrastructure.rules.act_registry_catalog import ActRegistryCatalog
@@ -291,15 +296,6 @@ class AppProvider(Provider):
         return ExtractDraftExampleUseCase(loader)
 
     @provide(scope=Scope.APP)
-    def improve_draft_prompt(
-        self,
-        client: LLMClient,
-        catalog: DraftTemplateCatalog,
-        settings: Settings,
-    ) -> ImproveDraftPromptUseCase:
-        return ImproveDraftPromptUseCase(client, catalog, settings)
-
-    @provide(scope=Scope.APP)
     def generate_draft_use_case(
         self,
         database: Database,
@@ -458,6 +454,53 @@ class AppProvider(Provider):
         return ReferenceInfoBuilder(registry)
 
     @provide(scope=Scope.APP)
+    def reference_batch_builder(self) -> ReferenceBatchBuilder:
+        return ReferenceBatchBuilder()
+
+    @provide(scope=Scope.APP)
+    def reference_merger(self) -> ReferenceMerger:
+        return ReferenceMerger()
+
+    @provide(scope=Scope.APP)
+    def publication_act_resolver(
+        self,
+        http_client: HttpClient,
+        settings: Settings,
+    ) -> PublicationActResolver:
+        return PublicationActResolver(
+            base_url=settings.pravo_base_url,
+            client=http_client.raw_client,
+        )
+
+    @provide(scope=Scope.APP)
+    def llm_reference_enricher(self, client: LLMClient) -> LLMReferenceEnricher:
+        return LLMReferenceEnricher(client)
+
+    @provide(scope=Scope.APP)
+    def llm_recommendation_writer(
+        self,
+        client: LLMClient,
+    ) -> LLMRecommendationWriter:
+        return LLMRecommendationWriter(client)
+
+    @provide(scope=Scope.APP)
+    def review_references_use_case(
+        self,
+        extractor: ReferenceExtractor,
+        resolver: PublicationActResolver,
+        enricher: LLMReferenceEnricher,
+        batch_builder: ReferenceBatchBuilder,
+        merger: ReferenceMerger,
+    ) -> ReviewReferencesUseCase:
+        return ReviewReferencesUseCase(
+            extractor,
+            resolver,
+            enricher=enricher,
+            batch_builder=batch_builder,
+            merger=merger,
+        )
+
+    @provide(scope=Scope.APP)
     def norm_corpus_document(self) -> NormCorpusDocument:
         return NormCorpusCatalog().load()
 
@@ -518,6 +561,8 @@ class AppProvider(Provider):
         norm_corpus: NormCorpusDocument,
         scorer: ReviewScorer,
         recommendations: RecommendationBuilder,
+        reference_reviewer: ReviewReferencesUseCase,
+        recommendation_writer: LLMRecommendationWriter,
     ) -> ReviewDocumentUseCase:
         return ReviewDocumentUseCase(
             loader,
@@ -534,6 +579,8 @@ class AppProvider(Provider):
             norm_corpus,
             scorer,
             recommendations,
+            reference_reviewer,
+            recommendation_writer,
         )
 
     @provide(scope=Scope.APP)

@@ -51,7 +51,9 @@ async def test_generator_forces_template_metadata() -> None:
     generator = DraftGenerator(client, catalog, _settings())  # type: ignore[arg-type]
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNOR_ORDER,
-        prompt="Подготовь распоряжение о мерах поддержки.",
+        preamble="В соответствии с действующим законодательством.",
+        body="1. Утвердить план мероприятий по поддержке граждан.",
+        conclusion="Настоящее распоряжение вступает в силу со дня подписания.",
     )
 
     document = await generator.generate(request)
@@ -72,7 +74,9 @@ async def test_generator_repairs_invalid_json_once() -> None:
     generator = DraftGenerator(client, catalog, _settings())  # type: ignore[arg-type]
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNMENT_ORDER,
-        prompt="Подготовь распоряжение о рабочей группе.",
+        preamble="В целях организации работы межведомственной группы.",
+        body="1. Создать рабочую группу по вопросам реализации проекта.",
+        conclusion="Настоящее распоряжение вступает в силу со дня подписания.",
     )
 
     document = await generator.generate(request)
@@ -93,7 +97,9 @@ async def test_generator_requires_llm_configuration() -> None:
     )
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNOR_ORDER,
-        prompt="Подготовь распоряжение о мерах поддержки.",
+        preamble="В соответствии с действующим законодательством.",
+        body="1. Утвердить план мероприятий по поддержке граждан.",
+        conclusion="Настоящее распоряжение вступает в силу со дня подписания.",
     )
 
     with pytest.raises(DraftGenerationError):
@@ -119,7 +125,9 @@ async def test_generator_applies_document_metadata_from_request() -> None:
     generator = DraftGenerator(client, catalog, _settings())  # type: ignore[arg-type]
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNMENT_RESOLUTION,
-        prompt="Подготовь постановление о мерах поддержки семей.",
+        preamble="В целях поддержки семей с детьми.",
+        body="1. Утвердить порядок предоставления мер поддержки семьям.",
+        conclusion="Настоящее постановление вступает в силу со дня опубликования.",
         document_date="2026-12-04",
         registration_number="123-п",
         place="Калининград",

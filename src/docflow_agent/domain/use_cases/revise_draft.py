@@ -163,7 +163,6 @@ class ReviseDraftUseCase:
         parts = [
             document.title,
             document.preamble,
-            document.validity_term,
             instruction,
             *(clause.text or "" for clause in document.clauses),
             *(base.title or "" for base in document.legal_bases),

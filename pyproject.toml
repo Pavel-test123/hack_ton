@@ -3,41 +3,8 @@ name = "docflow-agent"
 version = "0.1.0"
 description = "ИИ-агент для внутреннего документооборота правительства региона"
 requires-python = ">=3.12"
-dependencies = [
-    "fastapi>=0.115,<1.0",
-    "uvicorn[standard]>=0.30,<1.0",
-    "pydantic>=2.9,<3.0",
-    "pydantic-settings>=2.5,<3.0",
-    "sqlalchemy[asyncio]>=2.0,<3.0",
-    "asyncpg>=0.30,<1.0",
-    "alembic>=1.13,<2.0",
-    "httpx>=0.27,<1.0",
-    "tzdata>=2024.1",
-    "pypdf>=5.1,<6.0",
-    "pymupdf>=1.24,<2.0",
-    "pytesseract>=0.3.13,<1.0",
-    "pillow>=10.4,<12.0",
-    "winocr>=0.0.15; sys_platform == 'win32'",
-    "pgserver>=0.1.4; sys_platform == 'win32'",
-    "python-docx>=1.1,<2.0",
-    "reportlab>=4.2,<5.0",
-    "beautifulsoup4>=4.12,<5.0",
-    "lxml>=5.3,<6.0",
-    "dishka>=1.4,<2.0",
-    "python-multipart>=0.0.9,<1.0",
-]
 
-[project.optional-dependencies]
-dev = [
-    "pytest>=8.3,<9.0",
-    "pytest-asyncio>=0.24,<1.0",
-    "ruff>=0.8,<1.0",
-]
-
-[tool.pytest.ini_options]
-asyncio_mode = "auto"
-testpaths = ["tests"]
-pythonpath = ["src"]
+# Зависимости задаются в requirements.txt — единый источник для Docker и локального запуска.
 
 [tool.ruff]
 line-length = 100

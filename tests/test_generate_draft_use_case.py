@@ -129,7 +129,9 @@ async def test_generate_use_case_stores_pdf_path(monkeypatch, tmp_path: Path) ->
     )
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNMENT_RESOLUTION,
-        prompt="Подготовь постановление о субсидиях.",
+        preamble="В целях поддержки получателей субсидий.",
+        body="1. Утвердить порядок предоставления субсидий.",
+        conclusion="Настоящее постановление вступает в силу со дня опубликования.",
     )
 
     draft = await use_case.execute(request)
@@ -163,7 +165,9 @@ async def test_generate_use_case_completes_empty_draft(
     )
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNMENT_RESOLUTION,
-        prompt="Подготовь постановление о мерах поддержки.",
+        preamble="В целях поддержки граждан.",
+        body="1. Утвердить порядок предоставления мер поддержки.",
+        conclusion="Настоящее постановление вступает в силу со дня опубликования.",
     )
 
     draft = await use_case.execute(request)
@@ -205,8 +209,6 @@ async def test_generate_use_case_rejects_abusive_body(
     )
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNMENT_RESOLUTION,
-        prompt="О регулировании выгула домашних собак",
-        structured=True,
         preamble="В целях обеспечения безопасности граждан",
         body="1. сажать на бутылку и пиздить",
         conclusion="Контроль возложить на заместителя Председателя.",

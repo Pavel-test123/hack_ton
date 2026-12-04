@@ -1,22 +1,11 @@
 from io import BytesIO
 
-from docx import Document as DocxDocument
 from pypdf import PdfWriter
 
-from docflow_agent.infrastructure.parsing.docx import extract_docx_text
 from docflow_agent.infrastructure.parsing.pdf import (
     extract_pdf_pages,
     extract_pdf_text,
 )
-
-
-def test_extract_docx_text() -> None:
-    document = DocxDocument()
-    document.add_paragraph("Привет, Калининград!")
-    buffer = BytesIO()
-    document.save(buffer)
-
-    assert extract_docx_text(buffer.getvalue()) == "Привет, Калининград!"
 
 
 def test_extract_pdf_blank_page() -> None:

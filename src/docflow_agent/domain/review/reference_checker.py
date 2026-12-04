@@ -31,9 +31,6 @@ class ReferenceChecker:
             findings.extend(self._check_one(reference))
         return findings
 
-    def acts_count(self) -> int:
-        return self._registry.count()
-
     def _check_one(self, reference: NormativeReference) -> list[ReviewFinding]:
         if not reference.number or reference.date is None:
             return [

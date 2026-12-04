@@ -21,5 +21,4 @@ class ParsedDocument(BaseModel):
     mime_type: str | None = None
     text: str | None = None
     needs_ocr: bool = False
-    has_attachments: bool = False
     raw_meta: dict[str, Any] = Field(default_factory=dict)

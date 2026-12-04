@@ -11,9 +11,7 @@ _OPTIONAL_TEXT_FIELDS = (
     "executor_department",
     "signer_position",
     "signer_name",
-    "legal_bases",
     "attachments_note",
-    "extra_requirements",
     "example_text",
 )
 

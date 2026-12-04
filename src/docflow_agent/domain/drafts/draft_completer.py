@@ -171,26 +171,6 @@ class DraftCompleter:
             )
             changed = True
 
-        validity = str(data.get("validity_term") or "").strip()
-        lower_text = " ".join(
-            str(clause.get("text") or "").casefold() for clause in clauses
-        )
-        validity_present = (
-            "действует" in lower_text
-            or "продлен" in lower_text
-            or "срок действия" in lower_text
-            or (validity and validity.casefold() in lower_text)
-        )
-        if validity and not validity_present:
-            clauses.append(
-                self._clause(
-                    len(clauses) + 1,
-                    self._validity_clause(nouns, validity),
-                    section="conclusion",
-                )
-            )
-            changed = True
-
         lower_text = " ".join(
             str(clause.get("text") or "").casefold() for clause in clauses
         )
@@ -266,34 +246,6 @@ class DraftCompleter:
             "на руководителя органа исполнительной власти Калининградской "
             "области, ответственного за его реализацию."
         )
-
-    def _validity_clause(
-        self,
-        nouns: dict[str, str | bool],
-        validity: str,
-    ) -> str:
-        nominative = str(nouns["nominative"])
-        genitive = str(nouns["genitive"])
-        term = validity.strip()
-        lowered = term.casefold()
-        if lowered.startswith("продл"):
-            for prefix in (
-                "продлевает действие",
-                "продлить действие",
-                "продлевает",
-                "продлить",
-                "продлено",
-                "продлена",
-            ):
-                if lowered.startswith(prefix):
-                    term = term[len(prefix):].strip()
-                    break
-            if term and not term.casefold().startswith("до "):
-                term = f"до {term}"
-            return f"Действие настоящего {genitive} продлено {term}."
-        if not lowered.startswith("до "):
-            term = f"до {term}"
-        return f"Настоящее {nominative} действует {term}."
 
     def _publication_clause(self, nouns: dict[str, str | bool]) -> str:
         nominative = str(nouns["nominative"])

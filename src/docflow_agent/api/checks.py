@@ -16,6 +16,7 @@ from ..api.depends import (
     get_review_store,
     get_review_use_case,
     get_settings_dep,
+    is_token_valid,
 )
 from ..core.config import Settings
 from ..core.exceptions.base import AppError
@@ -160,7 +161,7 @@ async def check_ws(
     store = await container.get(ReviewStore)
     files = ReviewFileStore(settings.review_storage_dir)
 
-    if settings.api_token and token != settings.api_token:
+    if not is_token_valid(settings, token):
         await websocket.close(code=1008)
         return
 

@@ -11,12 +11,12 @@ logger = get_logger(__name__)
 
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
-    async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
+    async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
         logger.warning("Доменная ошибка %s: %s", exc.code, exc.message)
         return JSONResponse(status_code=exc.http_status, content=exc.as_dict())
 
     @app.exception_handler(Exception)
-    async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    async def unhandled_error_handler(_request: Request, _exc: Exception) -> JSONResponse:
         logger.exception("Необработанная ошибка")
         return JSONResponse(
             status_code=500,

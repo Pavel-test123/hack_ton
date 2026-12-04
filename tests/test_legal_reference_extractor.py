@@ -26,9 +26,10 @@ class FakeLLMClient:
 def _request() -> DraftCreateRequest:
     return DraftCreateRequest(
         document_type=DraftType.GOVERNMENT_RESOLUTION,
-        prompt="Подготовь постановление о защите информации.",
+        preamble="В соответствии с законодательством об информации.",
+        body="1. Утвердить порядок защиты информации в информационных системах.",
+        conclusion="Настоящее постановление вступает в силу со дня опубликования.",
         title="О защите информации",
-        legal_bases="Бюджетный кодекс Российской Федерации; Устав области",
     )
 
 
@@ -69,6 +70,5 @@ async def test_extractor_falls_back_without_llm() -> None:
 
     result = await extractor.extract(_request())
 
-    assert len(result.references) == 2
-    assert result.references[0].raw == "Бюджетный кодекс Российской Федерации"
+    assert result.references == []
     assert result.search_queries

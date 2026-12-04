@@ -10,9 +10,6 @@ from .importance_assessment import ImportanceAssessment
 from .importance_level import ImportanceLevel
 from .importance_type import ImportanceType
 
-CRITICAL_THRESHOLD = 85
-IMPORTANT_THRESHOLD = 55
-
 _AMOUNT_RE = re.compile(r"\d[\d\s.,]*(?:млн|млрд|тыс|руб)", re.IGNORECASE)
 
 

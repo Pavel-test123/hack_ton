@@ -87,7 +87,12 @@ def test_drafts_websocket_generate() -> None:
                     "action": "generate",
                     "payload": {
                         "document_type": "government_resolution",
-                        "prompt": "Подготовить проект постановления о субсидии.",
+                        "preamble": "В целях поддержки получателей субсидий.",
+                        "body": "1. Утвердить порядок предоставления субсидий.",
+                        "conclusion": (
+                            "Настоящее постановление вступает в силу "
+                            "со дня опубликования."
+                        ),
                     },
                 }
             )

@@ -39,7 +39,6 @@ docker compose --env-file env/postgres.env up -d --build
 
 - API: http://localhost:8000/docs
 - Postgres FTS: `localhost:5434`
-- Postgres + pgvector: `localhost:5433`
 
 Токен по умолчанию: `dev-token` (заголовок `X-API-Token` или `Authorization: Bearer`).
 
@@ -52,7 +51,6 @@ GET  /api/v1/documents?limit=20&offset=0&source=pravo.gov.ru&region=...
 GET  /api/v1/documents/{id}
 POST /api/v1/documents/sync      # запустить проверку новых документов сейчас
 GET  /api/v1/search?q=постановление&limit=20
-GET  /api/v1/metrics
 ```
 
 Пример:
@@ -122,7 +120,7 @@ POST /api/v1/documents/{id}/ask
 - `governor_decree` — указ Губернатора;
 - `governor_order` — распоряжение Губернатора.
 
-Пайплайн: пользователь заполняет минимальные параметры и свободный промпт →
+Пайплайн: пользователь заполняет преамбулу, суть и заключение →
 DeepSeek заполняет JSON по шаблону профиля → Pydantic и бизнес-правила
 проверяют структуру → PDF собирается через ReportLab → при доработке
 пользователь пишет инструкцию, LLM обновляет JSON, версия увеличивается,
@@ -130,19 +128,18 @@ PDF пересобирается.
 
 ### Структурированная генерация
 
-В режиме `structured=true` пользователь заполняет три обязательные части:
+Пользователь заполняет три обязательные части:
 
-- `preamble` — преамбула и правовое основание;
+- `preamble` — преамбула документа;
 - `body` — суть документа и пункты постановляющей части;
 - `conclusion` — заключительные положения.
 
-Дополнительно можно указать `validity_term` — срок действия или продление.
 Все три части обязательны: без них API возвращает ошибку валидации.
 
 Остальное система дополняет с учётом профиля и специфики Калининградской
 области: издатель, место, подписант, исполнитель, официальные формулировки,
-вступление в силу, контроль, опубликование и пункт о сроке действия. Пункты
-сути и заключения помечаются `section`: `body` или `conclusion`.
+вступление в силу, контроль и опубликование. Пункты сути и заключения
+помечаются `section`: `body` или `conclusion`.
 
 ### ИИ-контур правового обоснования
 
@@ -186,9 +183,6 @@ LLM получает этот контекст и обязан использо�
 Пользователь может ошибиться в любом поле, поэтому значения не переносятся в
 документ автоматически:
 
-- `legal_bases` из запроса — только подсказка для поиска. В проект попадают
-  лишь акты, совпавшие с базой документов; неподтверждённые строки
-  отбрасываются и помечаются флагом `LEGAL_BASIS_UNVERIFIED`;
 - отдельный шаг `legal_search` ищет правовое обоснование в базе документов и
   в проверенном каталоге `infrastructure/rules/legal_basis_acts.json`
   (152-ФЗ, 149-ФЗ, 59-ФЗ, 131-ФЗ, 44-ФЗ и другие). Найденные акты
@@ -229,7 +223,9 @@ curl -X POST http://localhost:8000/api/v1/drafts \
   -H "Content-Type: application/json" \
   -d '{
     "document_type": "government_resolution",
-    "prompt": "Утвердить порядок предоставления субсидий на жильё",
+    "preamble": "В соответствии с Бюджетным кодексом Российской Федерации",
+    "body": "1. Утвердить порядок предоставления субсидий на жильё.",
+    "conclusion": "Настоящее постановление вступает в силу со дня опубликования.",
     "executor_name": "Иванов Иван Иванович",
     "executor_phone": "+7 (4012) 00-00-00",
     "signer_position": "Губернатор Калининградской области",
@@ -284,7 +280,7 @@ GET  /api/v1/drafts/{id}/press-releases   # список релизов по т�
 
 ```bash
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\pip install -r requirements-dev.txt
 copy env\docflow-agent.env.example env\docflow-agent.env
 $env:DATABASE_URL="postgresql+asyncpg://postgres@localhost:5434/docflow_fts"
 $env:PYTHONPATH="src"
@@ -309,7 +305,6 @@ infrastructure/parsing/
 ├── pravo.py         # API publication.pravo.gov.ru + PDF
 ├── govru.py         # RSS/HTML government.ru
 ├── pdf.py           # извлечение текста из PDF
-├── docx.py          # извлечение текста из DOCX
 └── ocr.py           # OCR сканированных PDF (Tesseract)
 domain/use_cases/ingest_document.py  # оркестрация синхронизации
 core/scheduler.py                    # проверка раз в час
@@ -352,6 +347,7 @@ docflow-agent/
 ├── compose.yaml
 ├── Dockerfile
 ├── requirements.txt
+├── requirements-dev.txt
 └── pyproject.toml
 ```
 

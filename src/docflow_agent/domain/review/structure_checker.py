@@ -47,7 +47,6 @@ class StructureChecker:
         self._check_clauses(document, findings)
         self._check_subclauses(document, findings)
         self._check_sequence(
-            document,
             findings,
             units=self._main_units(document, ActUnitKind.CHAPTER),
             prefix="CHAPTER",
@@ -55,7 +54,6 @@ class StructureChecker:
             requirement_id="R04",
         )
         self._check_sequence(
-            document,
             findings,
             units=self._main_units(document, ActUnitKind.ARTICLE),
             prefix="ARTICLE",
@@ -253,7 +251,6 @@ class StructureChecker:
                 )
 
         self._check_sequence(
-            document,
             findings,
             units=clauses,
             prefix="CLAUSE",
@@ -335,7 +332,6 @@ class StructureChecker:
 
     def _check_sequence(
         self,
-        document: ActDocument,
         findings: list[ReviewFinding],
         *,
         units: list[ActUnit],

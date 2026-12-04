@@ -105,5 +105,9 @@ class HttpClient:
             raise ValueError(f"Файл слишком большой: {len(data)} байт")
         return data
 
+    @property
+    def raw_client(self) -> httpx.AsyncClient:
+        return self._client
+
     async def close(self) -> None:
         await self._client.aclose()

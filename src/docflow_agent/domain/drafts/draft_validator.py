@@ -44,8 +44,6 @@ class DraftValidator:
         data["registration_number"] = (
             request_number or document.registration_number
         )
-        request_validity = request.validity_term if request else None
-        data["validity_term"] = request_validity or document.validity_term
 
         if request and request.title:
             self._set_title_from_request(data, request.title)
@@ -54,20 +52,13 @@ class DraftValidator:
         if request:
             self._apply_request_fields(data, request)
             self._apply_structured_fallback(data, request)
-            if request.structured:
-                data["input_preamble"] = request.preamble
-                data["input_body"] = request.body
-                data["input_conclusion"] = request.conclusion
-                data["input_validity_term"] = request.validity_term
+            data["input_preamble"] = request.preamble
+            data["input_body"] = request.body
+            data["input_conclusion"] = request.conclusion
         self._normalize_clauses(data)
         self._normalize_legal_bases(data)
         self._normalize_preamble(data)
-        if (
-            request
-            and request.structured
-            and not data.get("preamble")
-            and request.preamble
-        ):
+        if request and not data.get("preamble") and request.preamble:
             data["preamble"] = request.preamble.strip()
         self._sync_explanatory_note(data)
 
@@ -111,8 +102,6 @@ class DraftValidator:
         data: dict[str, Any],
         request: DraftCreateRequest,
     ) -> None:
-        if not request.structured:
-            return
         clauses = data.setdefault("clauses", [])
         body = (request.body or "").strip()
         meaningful = [

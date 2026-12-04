@@ -17,15 +17,15 @@ from ..core.exceptions.documents import DocumentNotFound
 from ..core.scheduler import PeriodicSyncScheduler
 from ..domain.analysis.importance_level import ImportanceLevel
 from ..domain.analysis.importance_type import ImportanceType
+from ..domain.use_cases.analysis_stats import AnalysisStats
 from ..domain.use_cases.analyze_document import AnalyzeDocumentUseCase
 from ..domain.use_cases.ask_documents import AskDocumentUseCase
+from ..domain.use_cases.sync_stats import SyncStats
 from ..infrastructure.postgres.repositories.document_repository import DocumentRepository
-from ..schemas.analysis import AnalysisResult
 from ..schemas.document import (
     DocumentDetail,
     DocumentList,
     DocumentTextUpdate,
-    SyncResult,
 )
 from ..schemas.document_answer import DocumentAnswer
 from ..schemas.document_question import DocumentQuestion
@@ -73,15 +73,14 @@ async def document_stats(
     return await repo.statistics()
 
 
-@router.post("/analyze-pending", response_model=AnalysisResult)
+@router.post("/analyze-pending", response_model=AnalysisStats)
 async def analyze_pending_documents(
     use_case: Annotated[AnalyzeDocumentUseCase, Depends(get_analysis_use_case)],
     _user: Annotated[str, Depends(get_current_user)],
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
     force: Annotated[bool, Query()] = False,
-) -> AnalysisResult:
-    stats = await use_case.analyze_pending(limit=limit, force=force)
-    return AnalysisResult(**stats.as_dict())
+) -> AnalysisStats:
+    return await use_case.analyze_pending(limit=limit, force=force)
 
 
 @router.post("/{document_id}/ask", response_model=DocumentAnswer)
@@ -138,10 +137,9 @@ async def get_document(
     return DocumentDetail.model_validate(document)
 
 
-@router.post("/sync", response_model=SyncResult)
+@router.post("/sync", response_model=SyncStats)
 async def sync_documents(
     scheduler: Annotated[PeriodicSyncScheduler, Depends(get_scheduler)],
     _user: Annotated[str, Depends(get_current_user)],
-) -> SyncResult:
-    stats = await scheduler.trigger()
-    return SyncResult(**stats.as_dict())
+) -> SyncStats:
+    return await scheduler.trigger()

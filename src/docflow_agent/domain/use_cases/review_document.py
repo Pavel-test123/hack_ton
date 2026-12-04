@@ -3,9 +3,7 @@
 from collections.abc import Awaitable, Callable
 
 from ...infrastructure.llm.recommendation_writer import LLMRecommendationWriter
-from ...infrastructure.llm.reference_enricher import LLMReferenceEnricher
 from ...infrastructure.parsing.pdf_act_loader import PdfActLoader
-from ...infrastructure.parsing.publication_resolver import PublicationActResolver
 from ...schemas.review.act_document import ActDocument
 from ...schemas.review.finding_severity import FindingSeverity
 from ...schemas.review.norm_corpus_document import NormCorpusDocument
@@ -34,7 +32,7 @@ from .detect_contradictions import DetectContradictionsUseCase
 from .detect_external_conflicts import DetectExternalConflictsUseCase
 from .review_references import ReviewReferencesUseCase
 
-ProgressCallback = Callable[[ReviewProgressEvent], Awaitable[None]]
+ReviewProgressCallback = Callable[[ReviewProgressEvent], Awaitable[None]]
 
 
 class ReviewDocumentUseCase:
@@ -56,8 +54,8 @@ class ReviewDocumentUseCase:
         norm_corpus: NormCorpusDocument,
         scorer: ReviewScorer,
         recommendations: RecommendationBuilder,
-        reference_reviewer: ReviewReferencesUseCase | None = None,
-        recommendation_writer: LLMRecommendationWriter | None = None,
+        reference_reviewer: ReviewReferencesUseCase,
+        recommendation_writer: LLMRecommendationWriter,
     ) -> None:
         self._loader = loader
         self._gate = gate
@@ -73,21 +71,15 @@ class ReviewDocumentUseCase:
         self._norm_corpus = norm_corpus
         self._scorer = scorer
         self._recommendations = recommendations
-        self._recommendation_writer = (
-            recommendation_writer or LLMRecommendationWriter()
-        )
-        self._reference_reviewer = reference_reviewer or ReviewReferencesUseCase(
-            reference_extractor,
-            PublicationActResolver(),
-            enricher=LLMReferenceEnricher(),
-        )
+        self._recommendation_writer = recommendation_writer
+        self._reference_reviewer = reference_reviewer
 
     async def execute(
         self,
         data: bytes,
         *,
         source_file: str | None = None,
-        progress: ProgressCallback | None = None,
+        progress: ReviewProgressCallback | None = None,
     ) -> ReviewReport:
         await self._emit(progress, "start", 0, "Загрузка PDF")
         document = await self._loader.load(data, source_file=source_file)
@@ -282,7 +274,7 @@ class ReviewDocumentUseCase:
 
     async def _emit(
         self,
-        progress: ProgressCallback | None,
+        progress: ReviewProgressCallback | None,
         stage: str,
         percent: int,
         message: str,

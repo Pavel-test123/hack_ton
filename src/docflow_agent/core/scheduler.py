@@ -25,16 +25,10 @@ class PeriodicSyncScheduler:
         self._task: asyncio.Task | None = None
         self._stop_event = asyncio.Event()
         self._lock = asyncio.Lock()
-        self._last_stats: SyncStats | None = None
-
-    @property
-    def last_stats(self) -> SyncStats | None:
-        return self._last_stats
 
     async def trigger(self) -> SyncStats:
         async with self._lock:
-            self._last_stats = await self._use_case.sync()
-            return self._last_stats
+            return await self._use_case.sync()
 
     async def start(self) -> None:
         if self._task and not self._task.done():

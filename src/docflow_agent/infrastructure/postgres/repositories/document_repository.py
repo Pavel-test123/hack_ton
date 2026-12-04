@@ -23,10 +23,6 @@ class DocumentRepository:
         stmt = select(Document.id).where(Document.external_id == external_id).limit(1)
         return (await self._session.execute(stmt)).scalar_one_or_none() is not None
 
-    async def get_by_external_id(self, external_id: str) -> Document | None:
-        stmt = select(Document).where(Document.external_id == external_id)
-        return (await self._session.execute(stmt)).scalar_one_or_none()
-
     async def upsert(
         self,
         parsed: ParsedDocument,

@@ -19,10 +19,10 @@ from ..api.depends import (
     get_extract_draft_example_use_case,
     get_generate_draft_use_case,
     get_generate_press_release_use_case,
-    get_improve_draft_prompt_use_case,
     get_press_release_repository,
     get_revise_draft_use_case,
     get_settings_dep,
+    is_token_valid,
 )
 from ..core.config import Settings
 from ..core.exceptions.base import AppError
@@ -32,7 +32,6 @@ from ..domain.drafts.draft_readiness_checker import DraftReadinessChecker
 from ..domain.use_cases.extract_draft_example import ExtractDraftExampleUseCase
 from ..domain.use_cases.generate_draft import GenerateDraftUseCase
 from ..domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
-from ..domain.use_cases.improve_draft_prompt import ImproveDraftPromptUseCase
 from ..domain.use_cases.revise_draft import ReviseDraftUseCase
 from ..infrastructure.drafts.pdf_renderer import DraftPdfRenderer
 from ..infrastructure.drafts.template_catalog import DraftTemplateCatalog
@@ -48,12 +47,6 @@ from ..schemas.drafts.draft_document import DraftDocument
 from ..schemas.drafts.draft_example import DraftExample
 from ..schemas.drafts.draft_list import DraftList
 from ..schemas.drafts.draft_profile import DraftProfile
-from ..schemas.drafts.draft_prompt_improve_request import (
-    DraftPromptImproveRequest,
-)
-from ..schemas.drafts.draft_prompt_improve_response import (
-    DraftPromptImproveResponse,
-)
 from ..schemas.drafts.draft_read import DraftRead
 from ..schemas.drafts.draft_revise_request import DraftReviseRequest
 from ..schemas.drafts.draft_type import DraftType
@@ -111,7 +104,7 @@ async def drafts_websocket(
         return
 
     settings = await container.get(Settings)
-    if settings.api_token and token != settings.api_token:
+    if not is_token_valid(settings, token):
         await websocket.close(code=1008)
         return
 
@@ -253,18 +246,6 @@ async def upload_draft_example(
     if len(data) > settings.max_download_bytes:
         raise HTTPException(status_code=413, detail="Пример превышает допустимый размер")
     return await use_case.execute(data, file.filename)
-
-
-@router.post("/improve-prompt", response_model=DraftPromptImproveResponse)
-async def improve_prompt(
-    request: DraftPromptImproveRequest,
-    use_case: Annotated[
-        ImproveDraftPromptUseCase,
-        Depends(get_improve_draft_prompt_use_case),
-    ],
-    _user: Annotated[str, Depends(get_current_user)],
-) -> DraftPromptImproveResponse:
-    return await use_case.execute(request)
 
 
 @router.post("", response_model=DraftRead)

@@ -27,8 +27,6 @@ def test_check_request_names_offending_parts() -> None:
     checker = ContentSafetyChecker()
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNMENT_RESOLUTION,
-        prompt="О регулировании выгула домашних собак",
-        structured=True,
         preamble="В целях обеспечения безопасности граждан",
         body="1. сажать на бутылку и пиздить",
         conclusion="Контроль возложить на заместителя Председателя.",

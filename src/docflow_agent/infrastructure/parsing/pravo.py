@@ -171,7 +171,6 @@ class PravoSource:
             mime_type="application/pdf" if pdf_bytes else None,
             text=text,
             needs_ocr=needs_ocr,
-            has_attachments=bool(detail.get("zipFileLength")),
             raw_meta={
                 "block": item.block,
                 "eoNumber": item.eo_number,

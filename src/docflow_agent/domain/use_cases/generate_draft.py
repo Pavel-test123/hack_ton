@@ -72,7 +72,16 @@ class GenerateDraftUseCase:
                 + "). Опишите меру регулирования официально: «установить "
                 "ответственность», «предусмотреть штраф», «определить порядок»."
             )
-        original_prompt = request.prompt
+        source_text = "\n".join(
+            part
+            for part in (
+                request.title,
+                request.preamble,
+                request.body,
+                request.conclusion,
+            )
+            if part
+        )
         request = self._sanitizer.sanitize(request)
         answers = self._sanitizer.sanitize_answers(answers)
         profile = self._catalog.get_profile(request.document_type)
@@ -139,7 +148,7 @@ class GenerateDraftUseCase:
                 draft_id=draft_id,
                 document_type=document.document_type.value,
                 payload=document.model_dump(mode="json"),
-                prompt=original_prompt,
+                prompt=source_text,
                 title=document.title,
                 issuer=document.issuer,
                 status=status,
@@ -152,13 +161,10 @@ class GenerateDraftUseCase:
         answers: dict[str, str] | None,
     ) -> str:
         parts = [
-            request.prompt,
             request.title,
             request.preamble,
             request.body,
             request.conclusion,
-            request.validity_term,
-            request.legal_bases,
         ]
         if answers:
             parts.extend(answers.values())

@@ -26,7 +26,6 @@ class Settings(BaseSettings):
 
     # --- Приложение ---
     app_name: str = "docflow-agent"
-    environment: str = "local"
     debug: bool = False
     log_level: str = "INFO"
     api_token: str | None = None
@@ -36,11 +35,6 @@ class Settings(BaseSettings):
         "postgresql+asyncpg://docflow:docflow@localhost:5434/docflow_fts"
     )
     auto_create_tables: bool = True
-
-    # --- PostgreSQL + pgvector (эмбеддинги, следующий этап) ---
-    vector_database_url: str = (
-        "postgresql+asyncpg://docflow:docflow@localhost:5433/docflow_vector"
-    )
 
     # --- Файловое хранилище оригиналов ---
     storage_dir: Path = Field(default=Path("data/originals"))
@@ -108,10 +102,6 @@ class Settings(BaseSettings):
     @property
     def pravo_block_list(self) -> list[str]:
         return [block.strip() for block in self.pravo_blocks.split(",") if block.strip()]
-
-    @property
-    def is_production(self) -> bool:
-        return self.environment.lower() in {"prod", "production"}
 
 
 @lru_cache

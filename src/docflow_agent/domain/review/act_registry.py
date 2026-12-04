@@ -10,9 +10,6 @@ class ActRegistry:
     def __init__(self, acts: list[ActRecord]) -> None:
         self._acts = acts
 
-    def count(self) -> int:
-        return len(self._acts)
-
     def find(self, reference: NormativeReference) -> ActRecord | None:
         if not reference.number:
             return None

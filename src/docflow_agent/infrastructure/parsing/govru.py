@@ -163,7 +163,6 @@ class GovRuSource:
             mime_type=mime_type,
             text=text or None,
             needs_ocr=not bool(text),
-            has_attachments=bool(attachments),
             raw_meta={
                 "guid": item.guid,
                 "description": item.description,

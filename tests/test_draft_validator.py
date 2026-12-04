@@ -16,7 +16,9 @@ def test_validator_forces_draft_metadata_and_collects_questions() -> None:
     profile = catalog.get_profile(DraftType.GOVERNOR_DECREE)
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNOR_DECREE,
-        prompt="Подготовь указ о мерах поддержки семей.",
+        preamble="В целях поддержки семей с детьми.",
+        body="1. Утвердить порядок предоставления мер поддержки семьям.",
+        conclusion="Настоящий указ вступает в силу со дня опубликования.",
         draft_year=2027,
     )
 
@@ -59,13 +61,16 @@ def test_validator_drops_empty_clauses_and_renumbers() -> None:
     document = DraftDocument.model_validate(data)
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNMENT_ORDER,
-        prompt="Подготовь распоряжение о плане мероприятий.",
+        preamble="В целях реализации плана мероприятий.",
+        body="1. Утвердить план мероприятий по реализации проекта.",
+        conclusion="Настоящее распоряжение вступает в силу со дня подписания.",
     )
 
     result = DraftValidator().apply(document, profile=profile, request=request)
 
-    assert [clause.number for clause in result.clauses] == [1, 2]
+    assert [clause.number for clause in result.clauses] == [1, 2, 3]
     assert result.clauses[0].text == "Утвердить план мероприятий."
+    assert result.clauses[2].section == "conclusion"
 
 
 def test_validator_removes_questions_when_fields_are_filled() -> None:
@@ -97,7 +102,9 @@ def test_validator_removes_questions_when_fields_are_filled() -> None:
     document = DraftDocument.model_validate(data)
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNMENT_RESOLUTION,
-        prompt="Подготовь постановление о субсидиях.",
+        preamble="В целях поддержки получателей субсидий.",
+        body="1. Утвердить порядок предоставления субсидий.",
+        conclusion="Настоящее постановление вступает в силу со дня опубликования.",
     )
 
     result = DraftValidator().apply(document, profile=profile, request=request)
@@ -130,18 +137,24 @@ def test_validator_drops_placeholder_content() -> None:
     document = DraftDocument.model_validate(data)
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNMENT_RESOLUTION,
-        prompt="Подготовь постановление о мерах поддержки.",
+        preamble="В целях поддержки граждан.",
+        body="1. Утвердить порядок предоставления мер поддержки.",
+        conclusion="Настоящее постановление вступает в силу со дня опубликования.",
     )
 
     result = DraftValidator().apply(document, profile=profile, request=request)
 
     assert result.title is None
-    assert result.preamble is None
+    assert result.preamble == request.preamble
+    assert result.input_preamble == request.preamble
     assert result.legal_bases == []
-    assert result.clauses == []
+    assert all(
+        "придумай сам" not in (clause.text or "").casefold()
+        for clause in result.clauses
+    )
+    assert len(result.clauses) == 2
     assert {item.path for item in result.missing_fields} >= {
         "/title",
-        "/clauses",
         "/legal_bases",
     }
     assert any(
@@ -155,9 +168,10 @@ def test_validator_ignores_placeholder_request_fields() -> None:
     document = _template_document()
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNMENT_RESOLUTION,
-        prompt="Подготовь постановление о мерах поддержки.",
+        preamble="В целях поддержки граждан.",
+        body="1. Утвердить порядок предоставления мер поддержки.",
+        conclusion="Настоящее постановление вступает в силу со дня опубликования.",
         title="1",
-        legal_bases="Придумай Сам",
         executor_name="1",
         executor_phone="хз",
         signer_name="тест",
@@ -180,7 +194,9 @@ def test_validator_applies_document_metadata_from_request() -> None:
     document = _template_document()
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNMENT_RESOLUTION,
-        prompt="Подготовь постановление о мерах поддержки.",
+        preamble="В целях поддержки граждан.",
+        body="1. Утвердить порядок предоставления мер поддержки.",
+        conclusion="Настоящее постановление вступает в силу со дня опубликования.",
         document_date="2026-12-04",
         registration_number="123-п",
         place="Калининград",
@@ -220,8 +236,6 @@ def test_validator_applies_structured_parts() -> None:
     document = _template_document()
     request = DraftCreateRequest(
         document_type=DraftType.GOVERNMENT_RESOLUTION,
-        prompt="О регулировании выгула домашних собак",
-        structured=True,
         preamble=(
             "В целях обеспечения безопасности граждан и охраны "
             "общественного порядка"
@@ -234,13 +248,14 @@ def test_validator_applies_structured_parts() -> None:
             "Контроль за исполнением возложить на заместителя "
             "Председателя Правительства Калининградской области."
         ),
-        validity_term="до 31.12.2027",
     )
 
     result = DraftValidator().apply(document, profile=profile, request=request)
 
     assert result.preamble == request.preamble
-    assert result.validity_term == "до 31.12.2027"
+    assert result.input_preamble == request.preamble
+    assert result.input_body == request.body
+    assert result.input_conclusion == request.conclusion
     assert any(clause.section == "body" for clause in result.clauses)
     assert any(clause.section == "conclusion" for clause in result.clauses)
 

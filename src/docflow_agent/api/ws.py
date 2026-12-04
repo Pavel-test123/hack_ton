@@ -13,6 +13,7 @@ from ..domain.use_cases.analyze_document import AnalyzeDocumentUseCase
 from ..domain.use_cases.ingest_document import IngestDocumentUseCase
 from ..infrastructure.postgres.database import Database
 from ..infrastructure.postgres.repositories.document_repository import DocumentRepository
+from .depends import is_token_valid
 
 logger = get_logger(__name__)
 
@@ -21,9 +22,7 @@ _analysis_lock = asyncio.Lock()
 
 
 def _is_authorized(settings: Settings, token: str | None) -> bool:
-    if not settings.api_token:
-        return True
-    return token == settings.api_token
+    return is_token_valid(settings, token)
 
 
 async def _send_stats(websocket: WebSocket, container: AsyncContainer) -> None:

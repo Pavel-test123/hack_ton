@@ -23,9 +23,9 @@
 ### 1. Установить зависимости
 
 ```powershell
-cd C:\Users\Bunshe\Desktop\Хакатон\docflow-agent
+cd C:\path\to\docflow-agent
 python -m venv .venv
-.\.venv\Scripts\pip install -r requirements.txt
+.\.venv\Scripts\pip install -r requirements-dev.txt
 ```
 
 ### 2. Запустить приложение
@@ -100,7 +100,6 @@ docker compose --env-file env/postgres.env up -d --build
 | POST | `/api/v1/drafts` | Сгенерировать проект акта |
 | WS | `/api/v1/drafts/ws` | Генерация и доработка с прогрессом |
 | POST | `/api/v1/drafts/example` | Распознать пример PDF/DOCX/TXT |
-| POST | `/api/v1/drafts/improve-prompt` | Улучшить описание через LLM |
 | GET | `/api/v1/drafts` | Список проектов |
 | GET | `/api/v1/drafts/{id}` | Проект: JSON + ссылка на PDF |
 | PATCH | `/api/v1/drafts/{id}` | Доработать проект по инструкции |
@@ -118,7 +117,6 @@ docker compose --env-file env/postgres.env up -d --build
 | PATCH | `/api/v1/checks/{id}/approval` | Подтвердить или отклонить проверку |
 | GET | `/api/v1/checks/{id}/json` | Скачать отчёт проверки в JSON |
 | GET | `/api/v1/checks/ui` | Минимальный UI проверки PDF |
-| GET | `/api/v1/metrics` | Простые метрики приложения |
 
 ---
 
@@ -471,7 +469,9 @@ Content-Type: application/json
 ```json
 {
   "document_type": "government_resolution",
-  "prompt": "Утвердить порядок предоставления субсидий на жильё",
+  "preamble": "В соответствии с Бюджетным кодексом Российской Федерации",
+  "body": "1. Утвердить порядок предоставления субсидий на жильё.",
+  "conclusion": "Настоящее постановление вступает в силу со дня опубликования.",
   "executor_name": "Иванов Иван Иванович",
   "executor_phone": "+7 (4012) 00-00-00",
   "signer_position": "Губернатор Калининградской области",
@@ -479,15 +479,15 @@ Content-Type: application/json
 }
 ```
 
+`preamble`, `body` и `conclusion` — обязательные части документа.
+
 Дополнительные поля:
 
 - `draft_year`;
 - `deadline`;
 - `title`;
 - `executor_department`;
-- `legal_bases`;
 - `attachments_note`;
-- `extra_requirements`;
 - `example_text` — текст примера документа, который LLM использует только как образец стиля и структуры.
 
 ### Пример документа
@@ -506,22 +506,7 @@ curl -X POST http://127.0.0.1:8000/api/v1/drafts/example \
 Поддерживаются PDF, DOCX, TXT и MD. Ответ содержит `filename`, `text` и `chars`.
 Полученный текст можно передать в поле `example_text` при создании проекта.
 
-### Улучшить запрос
-
-```http
-POST /api/v1/drafts/improve-prompt
-Content-Type: application/json
-```
-
-```json
-{
-  "document_type": "government_resolution",
-  "prompt": "Сделать постановление о субсидиях на воду"
-}
-```
-
-LLM переписывает описание в структурированное техническое задание. В интерфейсе
-для этого есть кнопка «Улучшить запрос».
+### Пример запроса
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/v1/drafts \
@@ -529,7 +514,9 @@ curl -X POST http://127.0.0.1:8000/api/v1/drafts \
   -H "Content-Type: application/json" \
   -d '{
     "document_type": "government_resolution",
-    "prompt": "Утвердить порядок предоставления субсидий на жильё",
+    "preamble": "В соответствии с Бюджетным кодексом Российской Федерации",
+    "body": "1. Утвердить порядок предоставления субсидий на жильё.",
+    "conclusion": "Настоящее постановление вступает в силу со дня опубликования.",
     "executor_name": "Иванов Иван Иванович",
     "executor_phone": "+7 (4012) 00-00-00",
     "signer_position": "Губернатор Калининградской области",
@@ -679,14 +666,6 @@ GET /ready
 
 ```json
 {"status": "ready"}
-```
-
-```http
-GET /api/v1/metrics
-```
-
-```json
-{"documents_total": 123}
 ```
 
 ---
@@ -1288,7 +1267,7 @@ LLM нужна для:
 ## Тесты
 
 ```powershell
-cd C:\Users\Bunshe\Desktop\Хакатон\docflow-agent
+cd C:\path\to\docflow-agent
 .\.venv\Scripts\python -m pytest -q
 ```
 
@@ -1301,7 +1280,7 @@ cd C:\Users\Bunshe\Desktop\Хакатон\docflow-agent
 Ожидаемый результат текущей версии:
 
 ```text
-270 passed
+298 passed
 ruff: All checks passed
 ```
 
@@ -1310,7 +1289,6 @@ ruff: All checks passed
 ## Ограничения текущей версии
 
 - корпус внешней сверки v0 маленький;
-- отчёты проверки хранятся in-memory и теряются после перезапуска;
 - автоправки документа не выполняются, только рекомендации;
 - LLM-судьи не являются юридическим заключением;
 - OCR может ошибаться на плохих сканах;

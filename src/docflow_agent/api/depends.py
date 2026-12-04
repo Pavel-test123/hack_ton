@@ -16,7 +16,6 @@ from ..domain.use_cases.ask_documents import AskDocumentUseCase
 from ..domain.use_cases.extract_draft_example import ExtractDraftExampleUseCase
 from ..domain.use_cases.generate_draft import GenerateDraftUseCase
 from ..domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
-from ..domain.use_cases.improve_draft_prompt import ImproveDraftPromptUseCase
 from ..domain.use_cases.review_document import ReviewDocumentUseCase
 from ..domain.use_cases.revise_draft import ReviseDraftUseCase
 from ..infrastructure.drafts.pdf_renderer import DraftPdfRenderer
@@ -44,6 +43,12 @@ async def get_settings_dep(
     return await container.get(Settings)
 
 
+def is_token_valid(settings: Settings, token: str | None) -> bool:
+    if not settings.api_token:
+        return True
+    return token == settings.api_token
+
+
 async def get_current_user(
     settings: Annotated[Settings, Depends(get_settings_dep)],
     x_api_token: Annotated[str | None, Header(alias="X-API-Token")] = None,
@@ -57,7 +62,7 @@ async def get_current_user(
     if not token and authorization and authorization.lower().startswith("bearer "):
         token = authorization[7:].strip()
 
-    if token != settings.api_token:
+    if not is_token_valid(settings, token):
         raise Unauthorized()
     return "api-user"
 
@@ -128,12 +133,6 @@ async def get_extract_draft_example_use_case(
     container: Annotated[AsyncContainer, Depends(get_container)],
 ) -> ExtractDraftExampleUseCase:
     return await container.get(ExtractDraftExampleUseCase)
-
-
-async def get_improve_draft_prompt_use_case(
-    container: Annotated[AsyncContainer, Depends(get_container)],
-) -> ImproveDraftPromptUseCase:
-    return await container.get(ImproveDraftPromptUseCase)
 
 
 async def get_scheduler(

@@ -1,7 +1,6 @@
 """Статистика пакетного анализа документов."""
 
 from datetime import UTC, datetime
-from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -21,14 +20,3 @@ class AnalysisStats(BaseModel):
         self.failed += 1
         if len(self.errors) < 20:
             self.errors.append(message)
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "started_at": self.started_at,
-            "finished_at": self.finished_at,
-            "processed": self.processed,
-            "analyzed": self.analyzed,
-            "failed": self.failed,
-            "skipped": self.skipped,
-            "errors": self.errors,
-        }

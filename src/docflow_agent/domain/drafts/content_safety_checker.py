@@ -55,7 +55,6 @@ class ContentSafetyChecker:
             "преамбула": request.preamble,
             "суть": request.body,
             "заключение": request.conclusion,
-            "предмет": request.prompt,
         }
         issues: list[str] = []
         for name, value in fields.items():

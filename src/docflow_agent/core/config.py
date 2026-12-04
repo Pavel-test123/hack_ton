@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     draft_storage_dir: Path = Field(default=Path("data/generated"))
     draft_font_path: str | None = None
 
+    # --- Оригиналы проверяемых PDF и исправленные версии ---
+    review_storage_dir: Path = Field(default=Path("data/reviews"))
+
     # --- Срок хранения отчётов и черновиков ---
     retention_enabled: bool = True
     review_retention_days: int = 90

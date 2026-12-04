@@ -1,15 +1,18 @@
 """HTTP API проверки PDF-документов."""
 
+import re
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import quote
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, WebSocket
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.websockets import WebSocketDisconnect
 
 from ..api.depends import (
     get_current_user,
+    get_review_file_store,
     get_review_store,
     get_review_use_case,
     get_settings_dep,
@@ -23,8 +26,12 @@ from ..core.logger import get_logger
 from ..domain.use_cases.review_document import ReviewDocumentUseCase
 from ..infrastructure.llm.fix_planner import LLMFixPlanner
 from ..infrastructure.postgres.models.review import Review
+from ..infrastructure.review.fixed_document_builder import FixedDocumentBuilder
+from ..infrastructure.review.review_file_store import ReviewFileStore
 from ..infrastructure.review.review_store import ReviewStore
+from ..infrastructure.review.source_text import extract_source_text
 from ..schemas.drafts.draft_type import DraftType
+from ..schemas.review.fix_apply_request import FixApplyRequest
 from ..schemas.review.fix_plan import FixPlan
 from ..schemas.review.fix_request import FixRequest
 from ..schemas.review.review_approval_request import ReviewApprovalRequest
@@ -40,9 +47,22 @@ logger = get_logger(__name__)
 
 router = APIRouter(prefix="/api/v1/checks", tags=["checks"])
 
+_DOCX_MEDIA_TYPE = (
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+)
+_FIXED_NAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
+
 
 def get_fix_planner() -> LLMFixPlanner:
     return LLMFixPlanner()
+
+
+def _fixed_filename(source_file: str | None) -> tuple[str, str]:
+    """Возвращает ASCII-имя и полное имя для Content-Disposition."""
+    stem = Path(source_file).stem if source_file else "document"
+    raw_name = f"{stem}-fixed.docx"
+    ascii_name = _FIXED_NAME_RE.sub("_", raw_name).strip("_") or "document-fixed.docx"
+    return ascii_name, raw_name
 
 
 def _to_list_item(review: Review) -> ReviewListItem:
@@ -104,6 +124,7 @@ async def create_check(
     file: Annotated[UploadFile, File(...)],
     use_case: Annotated[ReviewDocumentUseCase, Depends(get_review_use_case)],
     store: Annotated[ReviewStore, Depends(get_review_store)],
+    files: Annotated[ReviewFileStore, Depends(get_review_file_store)],
     settings: Annotated[Settings, Depends(get_settings_dep)],
     _user: Annotated[str, Depends(get_current_user)],
 ) -> ReviewReport:
@@ -118,6 +139,7 @@ async def create_check(
             detail="PDF превышает допустимый размер",
         )
     report = await use_case.execute(data, source_file=file.filename)
+    await files.save_source(report.review_id, data)
     await store.save(report, created_by=_user)
     return report
 
@@ -136,6 +158,7 @@ async def check_ws(
     settings = await container.get(Settings)
     use_case = await container.get(ReviewDocumentUseCase)
     store = await container.get(ReviewStore)
+    files = ReviewFileStore(settings.review_storage_dir)
 
     if settings.api_token and token != settings.api_token:
         await websocket.close(code=1008)
@@ -160,6 +183,7 @@ async def check_ws(
             source_file=filename,
             progress=send_progress,
         )
+        await files.save_source(report.review_id, data)
         await store.save(report, created_by="api-user")
         await websocket.send_json(
             ReviewProgressEvent(
@@ -217,6 +241,54 @@ async def fix_check(
     return await planner.plan(
         report,
         payload.instruction if payload is not None else None,
+    )
+
+
+@router.post("/{review_id}/fix/apply")
+async def apply_fix(
+    review_id: UUID,
+    payload: FixApplyRequest,
+    store: Annotated[ReviewStore, Depends(get_review_store)],
+    files: Annotated[ReviewFileStore, Depends(get_review_file_store)],
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+    _user: Annotated[str, Depends(get_current_user)],
+) -> Response:
+    report = await store.get(review_id)
+    if report is None:
+        raise ReviewNotFound()
+
+    source = await files.read_source(review_id)
+    if source is None:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Оригинал проверки не сохранён. Загрузите PDF повторно, "
+                "чтобы скачать исправленную версию."
+            ),
+        )
+
+    text = await extract_source_text(source, settings)
+    data, applied = FixedDocumentBuilder().build(
+        text,
+        source_file=report.document.metadata.source_file,
+        items=payload.items,
+    )
+    await files.save_fixed(review_id, data)
+
+    ascii_name, raw_name = _fixed_filename(
+        report.document.metadata.source_file
+    )
+    disposition = (
+        f'attachment; filename="{ascii_name}"; '
+        f"filename*=UTF-8''{quote(raw_name)}"
+    )
+    return Response(
+        content=data,
+        media_type=_DOCX_MEDIA_TYPE,
+        headers={
+            "Content-Disposition": disposition,
+            "X-Applied-Fixes": str(applied),
+        },
     )
 
 

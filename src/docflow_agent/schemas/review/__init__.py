@@ -23,6 +23,7 @@ from .external_conflict_verdict_status import ExternalConflictVerdictStatus
 from .finding_evidence import FindingEvidence
 from .finding_severity import FindingSeverity
 from .finding_status import FindingStatus
+from .fix_apply_request import FixApplyRequest
 from .fix_item import FixItem
 from .fix_plan import FixPlan
 from .fix_plan_batch import FixPlanBatch
@@ -92,6 +93,7 @@ __all__ = [
     "FindingEvidence",
     "FindingSeverity",
     "FindingStatus",
+    "FixApplyRequest",
     "FixItem",
     "FixPlan",
     "FixPlanBatch",

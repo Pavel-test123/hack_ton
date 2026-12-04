@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from pathlib import Path
 from uuid import UUID
 
 from fastapi import FastAPI
@@ -8,6 +9,7 @@ from docflow_agent.api.checks import get_fix_planner
 from docflow_agent.api.checks import router as checks_router
 from docflow_agent.api.depends import (
     get_current_user,
+    get_review_file_store,
     get_review_store,
     get_review_use_case,
     get_settings_dep,
@@ -16,6 +18,7 @@ from docflow_agent.api.errors import register_exception_handlers
 from docflow_agent.core.config import Settings
 from docflow_agent.domain.use_cases.review_document import ReviewDocumentUseCase
 from docflow_agent.infrastructure.postgres.models.review import Review
+from docflow_agent.infrastructure.review.review_file_store import ReviewFileStore
 from docflow_agent.infrastructure.review.review_store import ReviewStore
 from docflow_agent.schemas.review.fix_plan import FixPlan
 from docflow_agent.schemas.review.review_progress_event import ReviewProgressEvent
@@ -150,11 +153,12 @@ class _FakeContainer:
         raise LookupError(type_)
 
 
-def _client() -> tuple[TestClient, _FakeStore]:
+def _client(tmp_path: Path) -> tuple[TestClient, _FakeStore]:
     store = _FakeStore()
     settings = Settings(
         api_token="dev-token",
         max_download_bytes=1024 * 1024,
+        review_storage_dir=tmp_path,
     )
     app = FastAPI()
     app.state.container = _FakeContainer(_FakeUseCase(), store, settings)
@@ -165,11 +169,14 @@ def _client() -> tuple[TestClient, _FakeStore]:
     app.dependency_overrides[get_current_user] = lambda: "test-user"
     app.dependency_overrides[get_settings_dep] = lambda: settings
     app.dependency_overrides[get_fix_planner] = lambda: _FakeFixPlanner()
+    app.dependency_overrides[get_review_file_store] = lambda: ReviewFileStore(
+        tmp_path
+    )
     return TestClient(app), store
 
 
-def test_create_check_and_read_it_back() -> None:
-    client, _store = _client()
+def test_create_check_and_read_it_back(tmp_path: Path) -> None:
+    client, _store = _client(tmp_path)
 
     response = client.post(
         "/api/v1/checks",
@@ -192,8 +199,8 @@ def test_create_check_and_read_it_back() -> None:
     assert f"review-{review_id}.json" in third.headers["content-disposition"]
 
 
-def test_rejects_non_pdf_and_missing_check() -> None:
-    client, _store = _client()
+def test_rejects_non_pdf_and_missing_check(tmp_path: Path) -> None:
+    client, _store = _client(tmp_path)
 
     response = client.post(
         "/api/v1/checks",
@@ -205,8 +212,8 @@ def test_rejects_non_pdf_and_missing_check() -> None:
     assert missing.status_code == 404
 
 
-def test_websocket_streams_progress_and_report() -> None:
-    client, _store = _client()
+def test_websocket_streams_progress_and_report(tmp_path: Path) -> None:
+    client, _store = _client(tmp_path)
 
     with client.websocket_connect(
         "/api/v1/checks/ws?token=dev-token&filename=act.pdf"
@@ -222,8 +229,8 @@ def test_websocket_streams_progress_and_report() -> None:
     assert final["report"]["status"] == "ready_for_review"
 
 
-def test_fix_endpoint_returns_plan() -> None:
-    client, _store = _client()
+def test_fix_endpoint_returns_plan(tmp_path: Path) -> None:
+    client, _store = _client(tmp_path)
     created = client.post(
         "/api/v1/checks",
         files={"file": ("act.pdf", b"%PDF-1.4 test", "application/pdf")},
@@ -240,8 +247,77 @@ def test_fix_endpoint_returns_plan() -> None:
     assert response.json()["summary"].startswith("Правки для")
 
 
-def test_lists_saved_checks_and_filters_by_status() -> None:
-    client, _store = _client()
+def test_apply_fix_returns_docx(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    async def _fake_extract(_data: bytes, _settings: Settings) -> str:
+        return "Отчёт предоставляется ежеквартально в срок до 10 числа."
+
+    monkeypatch.setattr(
+        "docflow_agent.api.checks.extract_source_text",
+        _fake_extract,
+    )
+    client, _store = _client(tmp_path)
+    created = client.post(
+        "/api/v1/checks",
+        files={"file": ("act.pdf", b"%PDF-1.4 test", "application/pdf")},
+        headers={"X-API-Token": "dev-token"},
+    ).json()
+
+    response = client.post(
+        f"/api/v1/checks/{created['review_id']}/fix/apply",
+        json={
+            "items": [
+                {
+                    "id": "FIX-001",
+                    "title": "Единый срок отчётности",
+                    "original": "ежеквартально",
+                    "suggested": "ежемесячно",
+                    "requires_legal_review": True,
+                }
+            ]
+        },
+    )
+
+    assert response.status_code == 200
+    assert "wordprocessingml" in response.headers["content-type"]
+    assert "filename*=UTF-8''" in response.headers["content-disposition"]
+    assert response.headers["x-applied-fixes"] == "1"
+    assert response.content.startswith(b"PK")
+
+
+def test_apply_fix_requires_saved_source(tmp_path: Path) -> None:
+    client, store = _client(tmp_path)
+    report = ReviewReport(
+        created_at=datetime.now(UTC),
+        status=ReviewStatus.READY_FOR_REVIEW,
+        document={"metadata": {"source_file": "old.pdf"}},
+    )
+    import asyncio
+
+    asyncio.run(store.save(report))
+
+    response = client.post(
+        f"/api/v1/checks/{report.review_id}/fix/apply",
+        json={
+            "items": [
+                {
+                    "id": "FIX-001",
+                    "title": "Правка",
+                    "original": "старое",
+                    "suggested": "новое",
+                }
+            ]
+        },
+    )
+
+    assert response.status_code == 409
+    assert "Загрузите PDF повторно" in response.json()["detail"]
+
+
+def test_lists_saved_checks_and_filters_by_status(tmp_path: Path) -> None:
+    client, _store = _client(tmp_path)
     for name in ("first.pdf", "second.pdf"):
         response = client.post(
             "/api/v1/checks",
@@ -269,8 +345,8 @@ def test_lists_saved_checks_and_filters_by_status() -> None:
     assert empty.json()["total"] == 0
 
 
-def test_approval_updates_history_and_filter() -> None:
-    client, _store = _client()
+def test_approval_updates_history_and_filter(tmp_path: Path) -> None:
+    client, _store = _client(tmp_path)
     created = client.post(
         "/api/v1/checks",
         files={"file": ("approve.pdf", b"%PDF-1.4 test", "application/pdf")},
@@ -291,8 +367,8 @@ def test_approval_updates_history_and_filter() -> None:
     assert rejected.json()["total"] == 0
 
 
-def test_review_list_item_contains_score_and_counts() -> None:
-    client, _store = _client()
+def test_review_list_item_contains_score_and_counts(tmp_path: Path) -> None:
+    client, _store = _client(tmp_path)
     report = ReviewReport(
         created_at=datetime.now(UTC),
         status=ReviewStatus.BLOCKED,

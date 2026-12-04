@@ -27,6 +27,7 @@ from ..infrastructure.postgres.repositories.draft_repository import DraftReposit
 from ..infrastructure.postgres.repositories.press_release_repository import (
     PressReleaseRepository,
 )
+from ..infrastructure.review.review_file_store import ReviewFileStore
 from ..infrastructure.review.review_store import ReviewStore
 
 
@@ -163,3 +164,9 @@ async def get_review_store(
     container: Annotated[AsyncContainer, Depends(get_container)],
 ) -> ReviewStore:
     return await container.get(ReviewStore)
+
+
+def get_review_file_store(
+    settings: Annotated[Settings, Depends(get_settings_dep)],
+) -> ReviewFileStore:
+    return ReviewFileStore(settings.review_storage_dir)

@@ -444,6 +444,7 @@ function renderReport() {
   renderFindings();
   renderRecommendations();
   ensureFixBlock();
+  resetFixBlock();
   renderCoverage();
   els.download.hidden = false;
 }
@@ -676,21 +677,35 @@ function ensureFixBlock() {
       placeholder="Что исправить? Например: сделай формулировки короче и официальнее"></textarea>
     <div class="fix-actions">
       <button id="fix-btn" class="btn btn-accent" type="button">Исправить с ИИ</button>
+      <button id="fix-download" class="btn" type="button" disabled>Скачать исправленную версию (.docx)</button>
       <span id="fix-status" class="muted"></span>
     </div>
     <div id="fix-plan" class="fix-plan"></div>`;
   els.recommendationsPanel.insertBefore(block, els.recommendations);
   document.getElementById("fix-btn").addEventListener("click", requestFix);
+  document.getElementById("fix-download").addEventListener("click", downloadFixed);
   return block;
+}
+
+function resetFixBlock() {
+  state.fixItems = [];
+  const plan = document.getElementById("fix-plan");
+  const status = document.getElementById("fix-status");
+  const button = document.getElementById("fix-download");
+  if (plan) plan.innerHTML = "";
+  if (status) status.textContent = "";
+  if (button) button.disabled = true;
 }
 
 async function requestFix() {
   if (!state.report) return;
   const button = document.getElementById("fix-btn");
+  const download = document.getElementById("fix-download");
   const status = document.getElementById("fix-status");
   const plan = document.getElementById("fix-plan");
   const instruction = document.getElementById("fix-instruction")?.value.trim();
   button.disabled = true;
+  download.disabled = true;
   status.textContent = "Готовлю правки...";
   plan.innerHTML = "";
   try {
@@ -709,7 +724,14 @@ async function requestFix() {
       throw new Error(await readErrorMessage(response));
     }
     const data = await response.json();
+    state.fixItems = data.items || [];
+    const ready = state.fixItems.filter((item) => item.suggested && item.original);
     status.textContent = data.summary || "";
+    if (!ready.length) {
+      status.textContent +=
+        " Готовых правок для DOCX нет — нужна ручная правка.";
+    }
+    download.disabled = !ready.length;
     plan.innerHTML = renderFixPlan(data);
   } catch (error) {
     status.textContent = `Ошибка: ${error.message}`;
@@ -738,6 +760,69 @@ function renderFixPlan(plan) {
         </article>`,
     )
     .join("");
+}
+
+async function downloadFixed() {
+  if (!state.report) return;
+  const items = (state.fixItems || []).filter(
+    (item) => item.suggested && item.original,
+  );
+  const status = document.getElementById("fix-status");
+  if (!items.length) {
+    status.textContent = "ИИ не предложил готовых правок — нужна ручная правка.";
+    return;
+  }
+  const button = document.getElementById("fix-download");
+  button.disabled = true;
+  status.textContent = "Собираю исправленную версию...";
+  try {
+    const response = await fetch(
+      `/api/v1/checks/${state.report.review_id}/fix/apply`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-API-Token": state.token,
+        },
+        body: JSON.stringify({ items }),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(await readErrorMessage(response));
+    }
+    const blob = await response.blob();
+    const name =
+      filenameFromDisposition(response.headers.get("Content-Disposition")) ||
+      `review-${state.report.review_id}-fixed.docx`;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    link.click();
+    URL.revokeObjectURL(url);
+    const applied = response.headers.get("X-Applied-Fixes");
+    status.textContent = applied
+      ? `Готово: применено правок ${applied}. Файл скачан.`
+      : "Готово. Файл скачан.";
+  } catch (error) {
+    status.textContent = `Ошибка: ${error.message}`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function filenameFromDisposition(value) {
+  if (!value) return "";
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(value);
+  if (utf8) {
+    try {
+      return decodeURIComponent(utf8[1]);
+    } catch {
+      return "";
+    }
+  }
+  const plain = /filename="?([^";]+)"?/i.exec(value);
+  return plain ? plain[1] : "";
 }
 
 function renderCoverage() {

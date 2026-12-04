@@ -113,6 +113,8 @@ docker compose --env-file env/postgres.env up -d --build
 | POST | `/api/v1/checks` | Загрузить PDF и получить отчёт проверки |
 | WS | `/api/v1/checks/ws` | Проверка PDF с прогрессом в реальном времени |
 | GET | `/api/v1/checks/{id}` | Получить отчёт проверки |
+| POST | `/api/v1/checks/{id}/fix` | Получить план правок от ИИ |
+| POST | `/api/v1/checks/{id}/fix/apply` | Скачать исправленную версию в DOCX |
 | PATCH | `/api/v1/checks/{id}/approval` | Подтвердить или отклонить проверку |
 | GET | `/api/v1/checks/{id}/json` | Скачать отчёт проверки в JSON |
 | GET | `/api/v1/checks/ui` | Минимальный UI проверки PDF |
@@ -705,6 +707,8 @@ GET /api/v1/metrics
 - находки с фильтром по severity;
 - цитаты, страницы и ссылки на нормы;
 - рекомендации;
+- кнопка «Исправить с ИИ» и список правок «было / предлагается»;
+- кнопка «Скачать исправленную версию (.docx)»;
 - границы проверки;
 - кнопка «Скачать JSON».
 
@@ -791,6 +795,47 @@ curl http://127.0.0.1:8000/api/v1/checks/{review_id}/json \
   -H "X-API-Token: dev-token" \
   -o review.json
 ```
+
+### Исправить с ИИ
+
+```http
+POST /api/v1/checks/{review_id}/fix
+Content-Type: application/json
+```
+
+```json
+{"instruction": "Сделай формулировки короче и официальнее"}
+```
+
+Ответ — план правок: для каждой правки возвращаются `original`,
+`suggested`, `explanation` и `requires_legal_review`. Если ИИ не может
+безопасно предложить текст, `suggested` остаётся `null`.
+
+### Скачать исправленную версию
+
+```http
+POST /api/v1/checks/{review_id}/fix/apply
+Content-Type: application/json
+```
+
+```json
+{
+  "items": [
+    {
+      "id": "FIX-001",
+      "title": "Единый срок отчётности",
+      "original": "Отчёт предоставляется ежеквартально.",
+      "suggested": "Отчёт предоставляется ежемесячно.",
+      "requires_legal_review": true
+    }
+  ]
+}
+```
+
+Ответ — `application/vnd.openxmlformats-officedocument.wordprocessingml.document`.
+В DOCX попадают текст оригинала с применёнными правками и журнал правок.
+Для скачивания нужен сохранённый оригинал PDF: новые проверки сохраняют его
+автоматически, старые проверки нужно загрузить повторно.
 
 ### История проверок
 

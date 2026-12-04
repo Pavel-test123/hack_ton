@@ -1,34 +1,16 @@
-"""Регистрация, вход и текущий пользователь."""
+"""Вход и текущий пользователь. Самостоятельной регистрации нет."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends
 
-from ..api.depends import (
-    get_current_identity,
-    get_login_user_use_case,
-    get_register_user_use_case,
-)
+from ..api.depends import get_current_identity, get_login_user_use_case
 from ..domain.use_cases.login_user import LoginUserUseCase
-from ..domain.use_cases.register_user import RegisterUserUseCase
 from ..schemas.auth.auth_identity import AuthIdentity
 from ..schemas.auth.auth_response import AuthResponse
 from ..schemas.auth.login_request import LoginRequest
-from ..schemas.auth.register_request import RegisterRequest
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
-
-
-@router.post(
-    "/register",
-    response_model=AuthResponse,
-    status_code=status.HTTP_201_CREATED,
-)
-async def register(
-    request: RegisterRequest,
-    use_case: Annotated[RegisterUserUseCase, Depends(get_register_user_use_case)],
-) -> AuthResponse:
-    return await use_case.execute(request)
 
 
 @router.post("/login", response_model=AuthResponse)

@@ -8,7 +8,6 @@ from docflow_agent.api.auth import router as auth_router
 from docflow_agent.api.depends import (
     get_current_identity,
     get_login_user_use_case,
-    get_register_user_use_case,
 )
 from docflow_agent.schemas.auth.auth_identity import AuthIdentity
 from docflow_agent.schemas.auth.auth_response import AuthResponse
@@ -30,12 +29,6 @@ def make_response() -> AuthResponse:
     )
 
 
-class FakeRegister:
-    async def execute(self, request) -> AuthResponse:
-        assert request.username == "tester"
-        return make_response()
-
-
 class FakeLogin:
     async def execute(self, request) -> AuthResponse:
         assert request.password == "password123"
@@ -45,7 +38,6 @@ class FakeLogin:
 def make_client() -> TestClient:
     app = FastAPI()
     app.include_router(auth_router)
-    app.dependency_overrides[get_register_user_use_case] = lambda: FakeRegister()
     app.dependency_overrides[get_login_user_use_case] = lambda: FakeLogin()
     app.dependency_overrides[get_current_identity] = lambda: AuthIdentity(
         username="tester",
@@ -54,26 +46,28 @@ def make_client() -> TestClient:
     return TestClient(app)
 
 
-def test_register_login_and_me() -> None:
+def test_login_and_me() -> None:
     client = make_client()
 
-    registered = client.post(
-        "/api/v1/auth/register",
-        json={
-            "username": "tester",
-            "password": "password123",
-            "display_name": "Тестовый",
-        },
-    )
     logged_in = client.post(
         "/api/v1/auth/login",
         json={"username": "tester", "password": "password123"},
     )
     me = client.get("/api/v1/auth/me")
 
-    assert registered.status_code == 201
-    assert registered.json()["access_token"] == "token-value"
     assert logged_in.status_code == 200
+    assert logged_in.json()["access_token"] == "token-value"
     assert me.status_code == 200
     assert me.json()["username"] == "tester"
     assert me.json()["role"] == "admin"
+
+
+def test_registration_endpoint_is_absent() -> None:
+    client = make_client()
+
+    response = client.post(
+        "/api/v1/auth/register",
+        json={"username": "new", "password": "password123"},
+    )
+
+    assert response.status_code == 404

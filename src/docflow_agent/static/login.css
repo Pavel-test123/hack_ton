@@ -13,29 +13,6 @@
   padding: 22px;
 }
 
-.auth-tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 18px;
-}
-
-.auth-tab {
-  flex: 1;
-  padding: 10px 12px;
-  border-radius: 9px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  color: var(--muted);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.auth-tab.active {
-  border-color: var(--accent);
-  color: var(--text);
-  background: rgba(91, 140, 255, 0.12);
-}
-
 .auth-form {
   display: grid;
   gap: 12px;

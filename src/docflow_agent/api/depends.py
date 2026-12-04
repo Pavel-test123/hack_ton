@@ -17,7 +17,6 @@ from ..domain.use_cases.generate_draft import GenerateDraftUseCase
 from ..domain.use_cases.generate_press_release import GeneratePressReleaseUseCase
 from ..domain.use_cases.improve_draft_prompt import ImproveDraftPromptUseCase
 from ..domain.use_cases.login_user import LoginUserUseCase
-from ..domain.use_cases.register_user import RegisterUserUseCase
 from ..domain.use_cases.review_document import ReviewDocumentUseCase
 from ..domain.use_cases.revise_draft import ReviseDraftUseCase
 from ..infrastructure.drafts.template_catalog import DraftTemplateCatalog
@@ -156,12 +155,6 @@ async def get_review_store(
     container: Annotated[AsyncContainer, Depends(get_container)],
 ) -> ReviewStore:
     return await container.get(ReviewStore)
-
-
-async def get_register_user_use_case(
-    container: Annotated[AsyncContainer, Depends(get_container)],
-) -> RegisterUserUseCase:
-    return await container.get(RegisterUserUseCase)
 
 
 async def get_login_user_use_case(

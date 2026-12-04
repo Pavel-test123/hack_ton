@@ -46,7 +46,6 @@ from ...domain.use_cases.generate_press_release import GeneratePressReleaseUseCa
 from ...domain.use_cases.improve_draft_prompt import ImproveDraftPromptUseCase
 from ...domain.use_cases.ingest_document import IngestDocumentUseCase
 from ...domain.use_cases.login_user import LoginUserUseCase
-from ...domain.use_cases.register_user import RegisterUserUseCase
 from ...domain.use_cases.review_document import ReviewDocumentUseCase
 from ...domain.use_cases.revise_draft import ReviseDraftUseCase
 from ...infrastructure.drafts.draft_generator import DraftGenerator
@@ -93,15 +92,6 @@ class AppProvider(Provider):
     @provide(scope=Scope.APP)
     def token_service(self, settings: Settings) -> TokenService:
         return TokenService(settings)
-
-    @provide(scope=Scope.APP)
-    def register_user_use_case(
-        self,
-        database: Database,
-        settings: Settings,
-        token_service: TokenService,
-    ) -> RegisterUserUseCase:
-        return RegisterUserUseCase(database, settings, token_service)
 
     @provide(scope=Scope.APP)
     def login_user_use_case(

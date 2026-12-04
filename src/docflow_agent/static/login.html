@@ -20,11 +20,6 @@
 
   <main class="login-main">
     <section class="login-card">
-      <div class="auth-tabs" role="tablist">
-        <button id="tab-login" class="auth-tab active" type="button">Вход</button>
-        <button id="tab-register" class="auth-tab" type="button">Регистрация</button>
-      </div>
-
       <div id="current-user" class="current-user hidden">
         <p>Вы вошли как <strong id="current-name"></strong></p>
         <p id="current-role" class="muted"></p>
@@ -46,28 +41,7 @@
                  autocomplete="current-password" required>
         </div>
         <button class="btn btn-accent" type="submit">Войти</button>
-      </form>
-
-      <form id="register-form" class="auth-form hidden">
-        <h2>Регистрация</h2>
-        <div class="field">
-          <label for="register-name">Имя и фамилия</label>
-          <input id="register-name" name="display_name" autocomplete="name"
-                 placeholder="Иван Иванов">
-        </div>
-        <div class="field">
-          <label for="register-username">Логин</label>
-          <input id="register-username" name="username" autocomplete="username"
-                 pattern="[A-Za-z0-9_.-]+" minlength="3" maxlength="64" required>
-          <small class="hint">Латиница, цифры, точка, дефис или подчёркивание.</small>
-        </div>
-        <div class="field">
-          <label for="register-password">Пароль</label>
-          <input id="register-password" name="password" type="password"
-                 autocomplete="new-password" minlength="8" required>
-          <small class="hint">Минимум 8 символов.</small>
-        </div>
-        <button class="btn btn-accent" type="submit">Создать аккаунт</button>
+        <small class="hint">Учётные записи создаёт администратор.</small>
       </form>
 
       <div id="status" class="status" role="status"></div>

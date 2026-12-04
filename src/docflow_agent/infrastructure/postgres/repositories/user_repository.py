@@ -18,26 +18,3 @@ class UserRepository:
 
     async def get(self, user_id: UUID) -> User | None:
         return await self._session.get(User, user_id)
-
-    async def count(self) -> int:
-        stmt = select(func.count()).select_from(User)
-        return (await self._session.execute(stmt)).scalar_one()
-
-    async def create(
-        self,
-        *,
-        username: str,
-        password_hash: str,
-        display_name: str | None,
-        role: str,
-    ) -> User:
-        user = User(
-            username=username,
-            password_hash=password_hash,
-            display_name=display_name,
-            role=role,
-        )
-        self._session.add(user)
-        await self._session.flush()
-        await self._session.refresh(user)
-        return user

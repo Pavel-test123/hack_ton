@@ -240,6 +240,19 @@
   background: rgba(0, 0, 0, 0.16);
 }
 .fix-after blockquote { border-color: var(--info); }
+.fix-suggested {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid var(--info);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.16);
+  color: var(--text);
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+}
 .fix-item p { margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
 
 .coverage { display: grid; gap: 10px; font-size: 13px; }

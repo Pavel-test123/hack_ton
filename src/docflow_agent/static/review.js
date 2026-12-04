@@ -726,12 +726,13 @@ async function requestFix() {
     const data = await response.json();
     state.fixItems = data.items || [];
     const ready = state.fixItems.filter((item) => item.suggested && item.original);
+    const canDownload = state.fixItems.some((item) => item.original);
     status.textContent = data.summary || "";
-    if (!ready.length) {
+    if (canDownload && !ready.length) {
       status.textContent +=
-        " Готовых правок для DOCX нет — нужна ручная правка.";
+        " Впишите свой вариант правки в поле под находкой и скачайте DOCX.";
     }
-    download.disabled = !ready.length;
+    download.disabled = !canDownload;
     plan.innerHTML = renderFixPlan(data);
   } catch (error) {
     status.textContent = `Ошибка: ${error.message}`;
@@ -754,7 +755,7 @@ function renderFixPlan(plan) {
             ${item.target ? `<span class="muted"> · ${escapeHtml(item.target)}</span>` : ""}
           </div>
           ${item.original ? `<div class="fix-before"><span>Было</span><blockquote>${escapeHtml(item.original)}</blockquote></div>` : ""}
-          ${item.suggested ? `<div class="fix-after"><span>Предлагается</span><blockquote>${escapeHtml(item.suggested)}</blockquote></div>` : '<div class="muted">Нужна ручная правка</div>'}
+          ${item.original ? `<div class="fix-after"><span>${item.suggested ? "Предлагается" : "Ваш вариант"}</span><textarea class="fix-suggested" data-fix-id="${escapeHtml(item.id)}" rows="3" placeholder="Введите исправленный текст для замены">${escapeHtml(item.suggested || "")}</textarea></div>` : '<div class="muted">Нет точной цитаты — правку нужно внести в файл вручную.</div>'}
           ${item.explanation ? `<p>${escapeHtml(item.explanation)}</p>` : ""}
           ${item.requires_legal_review ? '<span class="badge major">нужна проверка юриста</span>' : ""}
         </article>`,
@@ -764,12 +765,23 @@ function renderFixPlan(plan) {
 
 async function downloadFixed() {
   if (!state.report) return;
-  const items = (state.fixItems || []).filter(
-    (item) => item.suggested && item.original,
+  const inputs = new Map(
+    Array.from(document.querySelectorAll(".fix-suggested")).map((input) => [
+      input.dataset.fixId,
+      input.value.trim(),
+    ]),
   );
+  const items = (state.fixItems || [])
+    .filter((item) => item.original)
+    .map((item) => ({
+      ...item,
+      suggested: inputs.get(item.id) || item.suggested || "",
+    }))
+    .filter((item) => item.suggested);
   const status = document.getElementById("fix-status");
   if (!items.length) {
-    status.textContent = "ИИ не предложил готовых правок — нужна ручная правка.";
+    status.textContent =
+      "Впишите хотя бы один вариант правки в поле под находкой.";
     return;
   }
   const button = document.getElementById("fix-download");
@@ -801,9 +813,14 @@ async function downloadFixed() {
     link.click();
     URL.revokeObjectURL(url);
     const applied = response.headers.get("X-Applied-Fixes");
-    status.textContent = applied
-      ? `Готово: применено правок ${applied}. Файл скачан.`
-      : "Готово. Файл скачан.";
+    if (applied === "0") {
+      status.textContent =
+        "Файл скачан, но автоматически заменить фрагменты не удалось — проверьте журнал правок.";
+    } else if (applied) {
+      status.textContent = `Готово: применено правок ${applied}. Файл скачан.`;
+    } else {
+      status.textContent = "Готово. Файл скачан.";
+    }
   } catch (error) {
     status.textContent = `Ошибка: ${error.message}`;
   } finally {

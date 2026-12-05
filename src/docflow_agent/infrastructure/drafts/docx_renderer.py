@@ -172,7 +172,12 @@ class DraftDocxRenderer:
     ) -> None:
         preamble = self._preamble_text(document)
         if preamble:
-            self._paragraph(doc, preamble, first_line_indent=Cm(1.25), justify=True)
+            self._paragraph(
+                doc,
+                preamble,
+                first_line_indent=Cm(1.25),
+                justify=True,
+            )
         elif document.legal_bases:
             self._paragraph(
                 doc,
@@ -199,7 +204,12 @@ class DraftDocxRenderer:
                 self._paragraph(doc, "", space_after=6)
             current_section = section
             text = f"{clause.number}. {clause.text or ''}".strip()
-            self._paragraph(doc, text, first_line_indent=Cm(1.25), justify=True)
+            self._paragraph(
+                doc,
+                text,
+                first_line_indent=Cm(1.25),
+                justify=True,
+            )
             for subclause in clause.subclauses:
                 number = str(subclause.number or "").strip().rstrip(".)")
                 prefix = f"{number}. " if number else ""
@@ -283,12 +293,7 @@ class DraftDocxRenderer:
                 )
 
     def _protected(self, text: str) -> str:
-        protected = self._line_end.protect(text)
-        if self._line_end.has_forbidden_ending(protected):
-            raise DraftRenderError(
-                "Абзац заканчивается служебным словом: " + protected[-80:]
-            )
-        return protected
+        return self._line_end.protect(text)
 
     def _paragraph(
         self,

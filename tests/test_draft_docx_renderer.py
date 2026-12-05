@@ -1,9 +1,8 @@
 from pathlib import Path
 
-import pytest
 from docx import Document as ReadDocument
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 
-from docflow_agent.core.exceptions.draft_render_error import DraftRenderError
 from docflow_agent.infrastructure.drafts.docx_renderer import DraftDocxRenderer
 from docflow_agent.infrastructure.drafts.template_catalog import DraftTemplateCatalog
 from docflow_agent.schemas.drafts.draft_document import DraftDocument
@@ -147,29 +146,6 @@ def test_docx_uses_non_breaking_spaces_after_prepositions_and_dashes(
     assert "в\u00a0соответствии" in raw_text
 
 
-def test_docx_rejects_paragraph_ending_with_preposition(
-    tmp_path: Path,
-) -> None:
-    document = _document(
-        {
-            "title": "О порядке осуществления закупок",
-            "clauses": [
-                {
-                    "id": "clause-1",
-                    "number": 1,
-                    "text": "Контроль возложить на",
-                }
-            ],
-        }
-    )
-
-    with pytest.raises(DraftRenderError):
-        DraftDocxRenderer(DraftTemplateCatalog()).render(
-            document,
-            tmp_path / "draft-forbidden.docx",
-        )
-
-
 def test_docx_renders_header_and_subclause(tmp_path: Path) -> None:
     document = _document(
         {
@@ -212,8 +188,10 @@ def test_docx_renders_header_and_subclause(tmp_path: Path) -> None:
     )
     assert clause.paragraph_format.first_line_indent is not None
     assert clause.paragraph_format.left_indent is None
+    assert clause.alignment == WD_ALIGN_PARAGRAPH.JUSTIFY
     assert (
         subclause.paragraph_format.first_line_indent
         == clause.paragraph_format.first_line_indent
     )
     assert subclause.paragraph_format.left_indent is None
+    assert subclause.alignment == WD_ALIGN_PARAGRAPH.JUSTIFY

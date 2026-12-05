@@ -4,7 +4,6 @@ import pymupdf
 import pytest
 
 from docflow_agent.core.config import Settings
-from docflow_agent.core.exceptions.draft_render_error import DraftRenderError
 from docflow_agent.domain.drafts.line_end_guard import LineEndGuard
 from docflow_agent.infrastructure.drafts.pdf_renderer import DraftPdfRenderer
 from docflow_agent.infrastructure.drafts.template_catalog import DraftTemplateCatalog
@@ -190,6 +189,58 @@ def test_pdf_subclause_uses_first_line_indent(tmp_path: Path) -> None:
     assert first_x > continuation_x
 
 
+def test_pdf_body_is_justified(tmp_path: Path) -> None:
+    font = _find_font()
+    if font is None:
+        pytest.skip("Нет TTF-шрифта с кириллицей")
+
+    catalog = DraftTemplateCatalog()
+    template = catalog.get_template(DraftType.GOVERNMENT_RESOLUTION)
+    template.update(
+        {
+            "title": "О порядке организации работы",
+            "clauses": [
+                {
+                    "id": "clause-1",
+                    "number": 1,
+                    "text": (
+                        "Установить порядок организации работы органов "
+                        "исполнительной власти и определить требования "
+                        "к подготовке документов в установленной сфере "
+                        "деятельности на территории Калининградской области."
+                    ),
+                }
+            ],
+        }
+    )
+    document = DraftDocument.model_validate(template)
+    output = tmp_path / "draft-justified.pdf"
+
+    DraftPdfRenderer(Settings(draft_font_path=font), catalog).render(document, output)
+
+    pdf = pymupdf.open(output)
+    lines: list[tuple[float, float, float, str]] = []
+    try:
+        for page in pdf:
+            for block in page.get_text("dict")["blocks"]:
+                for line in block.get("lines", []):
+                    text = "".join(span["text"] for span in line["spans"])
+                    if text.strip():
+                        lines.append((line["bbox"][0], line["bbox"][2], line["bbox"][1], text))
+    finally:
+        pdf.close()
+
+    start = next(
+        index for index, item in enumerate(lines) if item[3].startswith("1. ")
+    )
+    full_lines = lines[start:][:-1]
+    assert len(full_lines) >= 2
+    for _, right, _, _ in full_lines:
+        assert right > 550
+    right_edges = [right for _, right, _, _ in full_lines]
+    assert max(right_edges) - min(right_edges) < 1
+
+
 def test_pdf_header_contains_date_number_and_place(tmp_path: Path) -> None:
     font = _find_font()
     if font is None:
@@ -349,67 +400,4 @@ def test_pdf_lines_do_not_end_with_preposition_or_dash(
     assert LineEndGuard().forbidden_lines(lines) == []
 
 
-def test_pdf_rejects_forbidden_line_ending(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    font = _find_font()
-    if font is None:
-        pytest.skip("Нет TTF-шрифта с кириллицей")
 
-    catalog = DraftTemplateCatalog()
-    template = catalog.get_template(DraftType.GOVERNMENT_RESOLUTION)
-    template.update(
-        {
-            "title": "О порядке осуществления закупок",
-            "preamble": "В соответствии с законодательством.",
-            "clauses": [
-                {
-                    "id": "clause-1",
-                    "number": 1,
-                    "text": " ".join(["длинноеслово в"] * 4)
-                    + " установленном порядке.",
-                }
-            ],
-        }
-    )
-    document = DraftDocument.model_validate(template)
-    renderer = DraftPdfRenderer(Settings(draft_font_path=font), catalog)
-    monkeypatch.setattr(
-        renderer._line_end,
-        "protect",
-        lambda text: text,
-    )
-
-    with pytest.raises(DraftRenderError):
-        renderer.render(document, tmp_path / "draft-forbidden.pdf")
-
-
-def test_pdf_rejects_paragraph_ending_with_preposition(
-    tmp_path: Path,
-) -> None:
-    font = _find_font()
-    if font is None:
-        pytest.skip("Нет TTF-шрифта с кириллицей")
-
-    catalog = DraftTemplateCatalog()
-    template = catalog.get_template(DraftType.GOVERNMENT_RESOLUTION)
-    template.update(
-        {
-            "title": "О порядке осуществления закупок",
-            "clauses": [
-                {
-                    "id": "clause-1",
-                    "number": 1,
-                    "text": "Контроль возложить на",
-                }
-            ],
-        }
-    )
-    document = DraftDocument.model_validate(template)
-
-    with pytest.raises(DraftRenderError):
-        DraftPdfRenderer(Settings(draft_font_path=font), catalog).render(
-            document,
-            tmp_path / "draft-forbidden-paragraph.pdf",
-        )

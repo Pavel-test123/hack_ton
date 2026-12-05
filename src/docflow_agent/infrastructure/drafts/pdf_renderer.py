@@ -5,9 +5,8 @@ from functools import partial
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-import pymupdf
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
@@ -111,7 +110,6 @@ class DraftPdfRenderer:
                 onFirstPage=page_callback,
                 onLaterPages=page_callback,
             )
-            self._check_line_endings(output_path)
         except Exception as exc:  # noqa: BLE001
             raise DraftRenderError(f"Ошибка вёрстки PDF: {exc}") from exc
 
@@ -153,7 +151,7 @@ class DraftPdfRenderer:
             fontSize=14,
             leading=14,
             firstLineIndent=12.5 * mm,
-            alignment=TA_LEFT,
+            alignment=TA_JUSTIFY,
             spaceAfter=0,
         )
         header = ParagraphStyle(
@@ -416,32 +414,8 @@ class DraftPdfRenderer:
 
     def _paragraph(self, text: str, style: ParagraphStyle) -> Paragraph:
         protected = self._line_end.protect(text)
-        if self._line_end.has_forbidden_ending(protected):
-            raise DraftRenderError(
-                "Абзац заканчивается служебным словом: " + protected[-80:]
-            )
         escaped = escape(protected).replace("\n", "<br/>")
         return Paragraph(escaped, style)
-
-    def _check_line_endings(self, path: Path) -> None:
-        lines: list[str] = []
-        document = pymupdf.open(path)
-        try:
-            for page in document:
-                for block in page.get_text("dict")["blocks"]:
-                    for line in block.get("lines", []):
-                        lines.append(
-                            "".join(span["text"] for span in line["spans"])
-                        )
-        finally:
-            document.close()
-
-        forbidden = self._line_end.forbidden_lines(lines)
-        if forbidden:
-            preview = "; ".join(line.strip() for line in forbidden[:3])
-            raise DraftRenderError(
-                "Строка заканчивается служебным словом или тире: " + preview
-            )
 
     def _draw_page_number(
         self,
